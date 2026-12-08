@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { marked } from 'marked'
-import { sanitizeHtml } from '../utils/htmlSanitizer.js'
-import { parseFrontmatter, sanitizeFileName, titleFromPath } from '../vault/note.js'
+import { renderPreview } from './previewHtml.js'
+import { sanitizeFileName, titleFromPath } from '../vault/note.js'
 import '../styles/shell/shell.css'
 
 const SAVED = 'Saved'
@@ -39,16 +38,26 @@ export default function NotePane({ note, onSave, onRename, onDelete, autosaveMs 
     setDeleteError('')
   }
 
+
   const timerRef = useRef(null)
   const pendingRef = useRef(null)
   const noteRef = useRef(note)
   const onSaveRef = useRef(onSave)
-  const renamingRef = useRef(false)
+  const busyRef = useRef(false)
+  const mountedRef = useRef(true)
 
   useEffect(() => {
     noteRef.current = note
     onSaveRef.current = onSave
   })
+
+  // Declared before the flush effect so its cleanup runs first on unmount.
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
 
   // Cleanup runs when the note changes or the pane unmounts, before the refs above update.
   useEffect(() => {
@@ -56,21 +65,30 @@ export default function NotePane({ note, onSave, onRename, onDelete, autosaveMs 
       clearTimeout(timerRef.current)
       const pending = pendingRef.current
       pendingRef.current = null
-      if (pending) {
-        Promise.resolve(onSaveRef.current({ ...noteRef.current, body: pending.body })).catch(() => {})
-      }
+      if (!pending) return
+      Promise.resolve(onSaveRef.current({ ...noteRef.current, body: pending.body })).catch((err) => {
+        if (mountedRef.current) setStatus(`Not saved: ${err?.message || 'unknown error'}`)
+        else console.error('Rootbook: could not save note on close', err)
+      })
     }
   }, [note.id])
 
+  const schedule = () => {
+    clearTimeout(timerRef.current)
+    timerRef.current = setTimeout(flush, autosaveMs)
+  }
+
+  // Saves the latest pending body. Held back while a rename or delete is in flight.
   const flush = async () => {
     const pending = pendingRef.current
-    if (!pending) return
+    if (!pending || busyRef.current) return
     pendingRef.current = null
     setStatus(SAVING)
     try {
       await onSaveRef.current({ ...noteRef.current, body: pending.body })
       if (!pendingRef.current) setStatus(SAVED)
     } catch (err) {
+      if (!pendingRef.current) pendingRef.current = pending
       setStatus(`Not saved: ${err?.message || 'unknown error'}`)
     }
   }
@@ -80,20 +98,23 @@ export default function NotePane({ note, onSave, onRename, onDelete, autosaveMs 
     setBody(next)
     setStatus(SAVING)
     pendingRef.current = { body: next }
-    clearTimeout(timerRef.current)
-    timerRef.current = setTimeout(flush, autosaveMs)
+    schedule()
   }
 
   const commitRename = async () => {
     const value = name.trim()
-    if (renamingRef.current || !value || value === title) {
+    if (busyRef.current || !value || value === title) {
       setName(title)
       return
     }
-    renamingRef.current = true
+    const newPath = `${folderOf(note.path)}${sanitizeFileName(value)}.md`
+    clearTimeout(timerRef.current)
+    const latestBody = pendingRef.current ? pendingRef.current.body : noteRef.current.body
+    busyRef.current = true
     setRenameError('')
     try {
-      await onRename(noteRef.current, `${folderOf(note.path)}${sanitizeFileName(value)}.md`)
+      const renamed = await onRename({ ...noteRef.current, body: latestBody }, newPath)
+      noteRef.current = { ...noteRef.current, ...(renamed || {}), path: newPath }
     } catch (err) {
       setName(title)
       setRenameError(
@@ -102,24 +123,33 @@ export default function NotePane({ note, onSave, onRename, onDelete, autosaveMs 
           : `Could not rename: ${err?.message || 'unknown error'}`,
       )
     } finally {
-      renamingRef.current = false
+      busyRef.current = false
+      if (pendingRef.current) schedule()
     }
   }
 
   const confirmDelete = async () => {
     clearTimeout(timerRef.current)
-    pendingRef.current = null
+    busyRef.current = true
     setDeleteError('')
     try {
       await onDelete(note)
+      pendingRef.current = null
     } catch (err) {
       setDeleteError(`Could not delete: ${err?.message || 'unknown error'}`)
       setConfirming(false)
+      if (pendingRef.current) {
+        setStatus(SAVING)
+        schedule()
+      }
+    } finally {
+      busyRef.current = false
     }
   }
 
+
   const previewHtml = useMemo(
-    () => (mode === 'preview' ? sanitizeHtml(marked(parseFrontmatter(body).content)) : ''),
+    () => (mode === 'preview' ? renderPreview(body) : ''),
     [mode, body],
   )
 

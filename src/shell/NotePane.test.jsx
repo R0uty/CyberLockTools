@@ -39,6 +39,71 @@ describe('NotePane', () => {
     expect(container.innerHTML).not.toMatch(/onerror|javascript:|<script/i)
   })
 
+  it('blocks remote images and opens links safely in preview', () => {
+    const md = { ...base, body: '![x](https://evil.test/p.png)\n\n[l](https://example.test)\n\n![d](data:image/png;base64,AAAA)' }
+    const { container } = render(<NotePane note={md} onSave={vi.fn()} onRename={vi.fn()} onDelete={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
+    expect(container.innerHTML).not.toContain('evil.test')
+    expect(container.innerHTML).toContain('[remote image blocked]')
+    expect(container.innerHTML).toContain('data:image/png')
+    const link = container.querySelector('a')
+    expect(link.getAttribute('target')).toBe('_blank')
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer')
+  })
+
+  it('keeps a failed save pending and retries or reports it on note switch', async () => {
+    vi.useFakeTimers()
+    const onSave = vi.fn(async () => { throw new Error('disk full') })
+    const props = { onSave, onRename: vi.fn(), onDelete: vi.fn(), autosaveMs: 400 }
+    const { rerender } = render(<NotePane note={base} {...props} />)
+    fireEvent.change(screen.getByLabelText('Note text'), { target: { value: 'x' } })
+    await act(() => vi.advanceTimersByTimeAsync(400))
+    expect(screen.getByText('Not saved: disk full')).toBeTruthy()
+    expect(onSave).toHaveBeenCalledTimes(1)
+    await act(async () => { rerender(<NotePane note={{ ...base, id: 'n2', path: 'b.md' }} {...props} />) })
+    expect(onSave).toHaveBeenCalledTimes(2)
+    expect(onSave).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'n1', body: 'x' }))
+    expect(screen.getByText('Not saved: disk full')).toBeTruthy()
+    vi.useRealTimers()
+  })
+
+  it('keeps unsaved text and does not stick on Saving… when delete fails', async () => {
+    vi.useFakeTimers()
+    const onSave = vi.fn(async n => n)
+    const onDelete = vi.fn(async () => { throw new Error('locked') })
+    render(<NotePane note={base} onSave={onSave} onRename={vi.fn()} onDelete={onDelete} autosaveMs={400} />)
+    fireEvent.change(screen.getByLabelText('Note text'), { target: { value: 'draft' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Delete note' }))
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Delete' })) })
+    expect(screen.getByText('Could not delete: locked')).toBeTruthy()
+    expect(screen.getByLabelText('Note text').value).toBe('draft')
+    await act(() => vi.advanceTimersByTimeAsync(400))
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ body: 'draft' }))
+    expect(screen.getByText('Saved')).toBeTruthy()
+    vi.useRealTimers()
+  })
+
+  it('renames with the latest body and never saves a stale path afterwards', async () => {
+    vi.useFakeTimers()
+    const onSave = vi.fn(async n => n)
+    let finish
+    const onRename = vi.fn(() => new Promise((resolve) => { finish = resolve }))
+    render(<NotePane note={base} onSave={onSave} onRename={onRename} onDelete={vi.fn()} autosaveMs={400} />)
+    fireEvent.change(screen.getByLabelText('Note text'), { target: { value: 'draft' } })
+    const title = screen.getByLabelText('Note name')
+    fireEvent.change(title, { target: { value: 'F-01' } })
+    fireEvent.blur(title)
+    expect(onRename).toHaveBeenCalledWith(expect.objectContaining({ body: 'draft' }), 'Findings/F-01.md')
+    fireEvent.change(screen.getByLabelText('Note text'), { target: { value: 'draft more' } })
+    await act(() => vi.advanceTimersByTimeAsync(800))
+    expect(onSave).not.toHaveBeenCalled()
+    await act(async () => { finish({ ...base, path: 'Findings/F-01.md' }) })
+    await act(() => vi.advanceTimersByTimeAsync(400))
+    expect(onSave).toHaveBeenCalledTimes(1)
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ path: 'Findings/F-01.md', body: 'draft more' }))
+    vi.useRealTimers()
+  })
+
   it('shows an error and restores the name on PATH_TAKEN', async () => {
     const onRename = vi.fn(async () => { throw Object.assign(new Error('taken'), { code: 'PATH_TAKEN' }) })
     render(<NotePane note={base} onSave={vi.fn()} onRename={onRename} onDelete={vi.fn()} />)
