@@ -36,6 +36,24 @@ export function runStoreContract(name, makeStore) {
       await store.deleteNote(n.id)
       expect(await store.getNote(n.id)).toBeNull()
     })
+    it('returns copies', async () => {
+      const put = await store.putNote(createNote({ vaultId: vault.id, path: 'x.md', body: 'orig' }))
+      put.body = 'mutated-put'
+      expect((await store.getNote(put.id)).body).toBe('orig')
+      const got = await store.getNote(put.id)
+      got.body = 'mutated-get'
+      expect((await store.getNote(put.id)).body).toBe('orig')
+      const listed = await store.listNotes(vault.id)
+      listed[0].body = 'mutated-list'
+      expect((await store.getNote(put.id)).body).toBe('orig')
+      const vaults = await store.listVaults()
+      vaults[0].name = 'mutated'
+      expect((await store.listVaults())[0].name).toBe('acme')
+      await store.setMeta('m', { v: 1 })
+      const meta = await store.getMeta('m')
+      meta.v = 2
+      expect(await store.getMeta('m')).toEqual({ v: 1 })
+    })
     it('stores meta values', async () => {
       await store.setMeta('migration', { v: 1 })
       expect(await store.getMeta('migration')).toEqual({ v: 1 })
