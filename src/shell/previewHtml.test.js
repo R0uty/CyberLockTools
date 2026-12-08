@@ -45,6 +45,11 @@ describe('renderPreview', () => {
     expect(html).toContain('href="https://example.com"')
   })
 
+  it('allows src only on <img>', () => {
+    const html = renderPreview('x\n\n<video src="data:video/mp4;base64,AAAA"></video><audio src="blob:abc"></audio><input type=image src="data:image/png;base64,AAAA">')
+    expect(html).not.toMatch(/src=/i)
+  })
+
   it('keeps local data: images and safe links', () => {
     const html = renderPreview('![a](data:image/png;base64,AAAA)\n\n[l](https://example.com)')
     expect(html).toContain('src="data:image/png;base64,AAAA"')

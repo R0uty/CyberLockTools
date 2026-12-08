@@ -28,7 +28,7 @@ const URL_ATTRIBUTES = new Set([
   'usemap',
 ])
 
-// `src` is left for the media pass below, which keeps only data: and blob: sources.
+// `src` is left for the media pass below, which keeps it only on <img> with a data: or blob: source.
 function stripAttributes(el) {
   for (const { name } of [...el.attributes]) {
     const lower = name.toLowerCase()
@@ -46,7 +46,11 @@ function lockDown(html) {
   for (const el of doc.body.querySelectorAll('[src], [srcset], [poster]')) {
     const src = el.getAttribute('src')
     const local = src !== null && LOCAL_URL.test(src) && !el.hasAttribute('srcset') && !el.hasAttribute('poster')
-    if (local) continue
+    if (local) {
+      // Only <img> may keep a src, and only a local one.
+      if (el.tagName !== 'IMG') el.removeAttribute('src')
+      continue
+    }
     if (el.tagName === 'IMG') {
       el.removeAttribute('src')
       el.removeAttribute('srcset')
