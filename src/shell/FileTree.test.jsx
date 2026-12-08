@@ -38,6 +38,15 @@ describe('FileTree', () => {
     expect(screen.queryByRole('treeitem', { name: 'F-03' })).toBeNull()
   })
 
+  it('exposes folders as expandable tree items named by the folder', () => {
+    render(<FileTree notes={notes} activeNoteId={null} onOpen={() => {}} onCreate={() => {}} />)
+    const folder = screen.getByRole('treeitem', { name: 'Findings' })
+    expect(folder.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByRole('treeitem', { name: 'F-03' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Findings' }))
+    expect(screen.getByRole('treeitem', { name: 'Findings' }).getAttribute('aria-expanded')).toBe('false')
+  })
+
   it('shows an empty state with a working New note button', () => {
     const onCreate = vi.fn()
     render(<FileTree notes={[]} activeNoteId={null} onOpen={() => {}} onCreate={onCreate} />)
