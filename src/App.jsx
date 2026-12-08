@@ -2,19 +2,25 @@ import React, { useEffect, useRef, useState } from 'react'
 import Shell from './shell/Shell.jsx'
 import FeedbackToast from './components/FeedbackToast'
 import { openVaultStore } from './vault/indexedDbStore.js'
-import { migrateLabNotes } from './vault/migrateLabNotes.js'
+import { LAB_NOTES_VAULT_ID, migrateLabNotes } from './vault/migrateLabNotes.js'
 import { createNote } from './vault/note.js'
 import { readWorkspaceCases } from './utils/labWorkspace'
 import { showFeedback } from './utils/feedback'
 
-const WELCOME_BODY = `# Welcome to Rootbook
+const WELCOME_INTRO = `# Welcome to Rootbook
 
-Rootbook is a workbook for security notes. Three things to know:
+Rootbook is a workbook for security notes. A few things to know:
 
 - **Your notes stay in this browser.** They are stored on this device and are never sent anywhere. Clearing site data removes them.
 - **The Library holds every tool.** Open the Tools, Flow Map, guides and skills from the Library list in the left pane.
-- **Lab Notes cases were imported.** Any saved Lab Notes case files now live in the vault named "Lab Notes (imported)". The originals are left untouched.
 `
+
+const WELCOME_IMPORT = `- **Your Lab Notes cases were imported into "Lab Notes (imported)".** Switch between it and this vault with the vault list in the left pane. The originals are left untouched.
+`
+
+function welcomeBody(includeImport) {
+  return includeImport ? WELCOME_INTRO + WELCOME_IMPORT : WELCOME_INTRO
+}
 
 async function bootVault(openStore, readCases) {
   const store = await openStore()
@@ -28,10 +34,13 @@ async function bootVault(openStore, readCases) {
     migrationError = err
   }
 
+  // The Lab Notes import vault is not the user's own: every user gets a personal vault to start in.
   const vaults = await store.listVaults()
-  if (vaults.length === 0) {
+  const hasImport = vaults.some((v) => v.id === LAB_NOTES_VAULT_ID)
+  if (!vaults.some((v) => v.id !== LAB_NOTES_VAULT_ID)) {
     const vault = await store.createVault({ name: 'My vault', kind: 'personal' })
-    await store.putNote(createNote({ vaultId: vault.id, path: 'Welcome.md', body: WELCOME_BODY }))
+    const body = welcomeBody(migrated > 0 || hasImport)
+    await store.putNote(createNote({ vaultId: vault.id, path: 'Welcome.md', body }))
   }
 
   return { store, migrated, migrationError }
