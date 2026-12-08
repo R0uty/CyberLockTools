@@ -36,3 +36,64 @@ describe('workspace', () => {
     expect(loadWorkspace(() => JSON.stringify({ vaultId: 'v', tabs: [{ kind: 'evil' }, n('a')], activeKey: 'note:a' })).tabs).toEqual([n('a')])
   })
 })
+
+describe('workspace edge cases', () => {
+  const load = value => loadWorkspace(() => JSON.stringify(value))
+
+  it('reopening a view tab replaces its category and focuses it', () => {
+    let s = open(initialWorkspace, { kind: 'view', view: 'tools', category: 'web' })
+    s = open(s, n('a'))
+    s = open(s, { kind: 'view', view: 'tools', category: 'crypto' })
+    expect(s.tabs).toHaveLength(2)
+    expect(s.tabs[0]).toEqual({ kind: 'view', view: 'tools', category: 'crypto' })
+    expect(s.activeKey).toBe('view:tools')
+  })
+  it('loadWorkspace drops tabs with the wrong shape', () => {
+    const tabs = [
+      { kind: 'note' },
+      { kind: 'note', noteId: 5 },
+      { kind: 'view', view: 'nope' },
+      { kind: 'view' },
+      { kind: 'tool' },
+      { kind: 'tool', title: 7 },
+      null,
+      { kind: 'view', view: 'about' },
+      { kind: 'tool', title: 'Base64' },
+    ]
+    expect(load({ vaultId: null, tabs, activeKey: null }).tabs.map(tabKey)).toEqual(['view:about', 'tool:Base64'])
+  })
+  it('loadWorkspace falls back when activeKey dangles', () => {
+    expect(load({ vaultId: 'v', tabs: [n('a'), n('b')], activeKey: 'note:zzz' }).activeKey).toBe('note:a')
+    expect(load({ vaultId: 'v', tabs: [], activeKey: 'note:zzz' }).activeKey).toBeNull()
+  })
+  it('loadWorkspace drops duplicate tabs', () => {
+    expect(load({ vaultId: 'v', tabs: [n('a'), n('a'), n('b')], activeKey: 'note:b' }).tabs.map(tabKey)).toEqual(['note:a', 'note:b'])
+  })
+  it('pruneNotes falls back to the first tab, or null, when the active tab is pruned', () => {
+    const s = [{ kind: 'tool', title: 'T' }, n('a'), n('gone')].reduce(open, initialWorkspace)
+    expect(workspaceReducer(s, { type: 'pruneNotes', existingIds: ['a'] }).activeKey).toBe('tool:T')
+    const only = open(initialWorkspace, n('gone'))
+    expect(workspaceReducer(only, { type: 'pruneNotes', existingIds: [] }).activeKey).toBeNull()
+  })
+  it('setVault falls back when the active note tab is dropped', () => {
+    const s = [{ kind: 'view', view: 'about' }, n('a')].reduce(open, initialWorkspace)
+    const next = workspaceReducer(s, { type: 'setVault', vaultId: 'v2' })
+    expect(next.vaultId).toBe('v2')
+    expect(next.activeKey).toBe('view:about')
+    expect(workspaceReducer(open(initialWorkspace, n('a')), { type: 'setVault', vaultId: 'v3' }).activeKey).toBeNull()
+  })
+  it('closing a background tab keeps the active tab', () => {
+    const s = [n('a'), n('b'), n('c')].reduce(open, initialWorkspace)
+    const next = workspaceReducer(s, { type: 'close', key: 'note:a' })
+    expect(next.tabs.map(tabKey)).toEqual(['note:b', 'note:c'])
+    expect(next.activeKey).toBe('note:c')
+  })
+  it('activate on an unknown key is a no-op', () => {
+    const s = open(initialWorkspace, n('a'))
+    expect(workspaceReducer(s, { type: 'activate', key: 'note:zzz' })).toBe(s)
+  })
+  it('unknown action returns the same state object', () => {
+    const s = open(initialWorkspace, n('a'))
+    expect(workspaceReducer(s, { type: 'bogus' })).toBe(s)
+  })
+})
