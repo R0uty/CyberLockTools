@@ -303,9 +303,8 @@
   grid-template-columns: 240px minmax(0, 1fr);
 }
 
-.rb-shell button,
-.rb-shell select,
-.rb-shell input {
+/* Zero specificity so component rules (e.g. the 30px note title) still win. */
+:where(.rb-shell button, .rb-shell select, .rb-shell input) {
   font: inherit;
 }
 
@@ -334,6 +333,68 @@
   outline-offset: -2px;
 }
 
+/*
+ * App.css styles bare section, h1-h3 and p elements for the legacy pages.
+ * Undo that on the shell's own chrome (never inside .rb-legacy).
+ */
+.rb-shell .rb-note,
+.rb-shell .rb-side__section,
+.rb-shell .rb-library {
+  margin-bottom: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  animation: none;
+  transition: none;
+  color: var(--ink);
+}
+
+.rb-shell .rb-note,
+.rb-shell .rb-side__section {
+  padding: 0;
+}
+
+.rb-shell .rb-side__heading,
+.rb-shell .rb-library__heading {
+  color: inherit;
+}
+
+.rb-shell :is(.rb-tree__empty, .rb-side__empty, .rb-side__error, .rb-note__error,
+  .rb-empty__text, .rb-left__hint, .rb-left__storage, .rb-main__placeholder, .rb-error) {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.rb-shell .rb-side__empty {
+  color: var(--ink);
+}
+
+.rb-shell .rb-note__preview :is(h1, h2, h3, h4, h5, h6, p, li) {
+  margin: 0 0 0.75em;
+  color: inherit;
+  font-size: 1em;
+  line-height: 1.6;
+  letter-spacing: normal;
+}
+
+.rb-shell .rb-note__preview h1 {
+  font-size: 1.6em;
+}
+
+.rb-shell .rb-note__preview h2 {
+  font-size: 1.35em;
+}
+
+.rb-shell .rb-note__preview h3 {
+  font-size: 1.15em;
+}
+
+.rb-shell .rb-note__preview li {
+  margin: 0;
+}
+
 .rb-shell .rb-error {
   margin: 8px;
   color: var(--red);
@@ -350,6 +411,9 @@
 }
 
 .rb-shell .rb-left__brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   padding: 12px 12px 4px;
   font-weight: 700;
   letter-spacing: 0.01em;
@@ -382,7 +446,9 @@
 }
 
 .rb-shell .rb-left__hint {
+  margin: 0;
   padding: 12px 8px;
+  color: var(--ink);
   opacity: 0.7;
 }
 
@@ -392,6 +458,7 @@
 }
 
 .rb-shell .rb-library__heading {
+  margin: 0;
   padding: 4px 12px;
   font-size: 12px;
   font-weight: 600;
@@ -426,7 +493,8 @@
 }
 
 .rb-shell .rb-left__storage {
-  margin-top: auto;
+  margin: auto 0 0;
+  color: var(--ink);
   padding: 12px;
   font-size: 12px;
   opacity: 0.6;
@@ -448,7 +516,8 @@
   background: var(--panel);
 }
 
-.rb-shell .rb-main__files {
+.rb-shell .rb-main__files,
+.rb-shell .rb-left__close {
   display: none;
   align-self: center;
   margin: 0 6px;
@@ -465,7 +534,9 @@
 }
 
 .rb-shell .rb-main__placeholder {
+  margin: 0;
   padding: 24px;
+  color: var(--ink);
   opacity: 0.7;
 }
 
@@ -543,7 +614,9 @@
 }
 
 .rb-shell .rb-empty__text {
+  margin: 0;
   padding: 4px 10px;
+  color: var(--ink);
   font-size: 16px;
   background: var(--paper);
   border-radius: 6px;
@@ -594,7 +667,8 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .rb-shell .rb-main__files {
+  .rb-shell .rb-main__files,
+  .rb-shell .rb-left__close {
     display: inline-block;
   }
 
@@ -605,11 +679,13 @@
     left: 0;
     z-index: 20;
     width: 240px;
+    visibility: hidden;
     transform: translateX(-100%);
-    transition: transform 160ms ease-out;
+    transition: transform 160ms ease-out, visibility 160ms;
   }
 
   .rb-shell.is-drawer-open .rb-left {
+    visibility: visible;
     transform: translateX(0);
   }
 }

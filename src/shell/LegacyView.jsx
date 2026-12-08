@@ -128,10 +128,12 @@ export default function LegacyView({ tab, onOpenTab }) {
   }
 
   return (
-    <div className="rb-legacy main-content">
-      <Suspense fallback={<div className="page-loading" role="status" aria-live="polite">Loading…</div>}>
-        {content}
-      </Suspense>
+    <div className="rb-legacy">
+      <div className="main-content">
+        <Suspense fallback={<div className="page-loading" role="status" aria-live="polite">Loading…</div>}>
+          {content}
+        </Suspense>
+      </div>
     </div>
   )
 }

@@ -160,7 +160,12 @@ export default function Shell({ store, storageKind }) {
   return (
     <div className={shellClass}>
       <nav className="rb-left" id="rb-left-pane" aria-label="Files and library">
-        <div className="rb-left__brand">Rootbook</div>
+        <div className="rb-left__brand">
+          Rootbook
+          <button type="button" className="rb-button rb-left__close" onClick={() => setDrawerOpen(false)}>
+            Close
+          </button>
+        </div>
 
         <div className="rb-vault">
           <select
