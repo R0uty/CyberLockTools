@@ -32,6 +32,36 @@ describe('NotePane', () => {
     expect(onSave).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'n2', body: 'two' }))
   })
 
+  it('flushes a pending autosave when the page is hidden', async () => {
+    vi.useFakeTimers()
+    const onSave = vi.fn(async n => n)
+    render(<NotePane note={base} onSave={onSave} onRename={vi.fn()} onDelete={vi.fn()} autosaveMs={400} />)
+    fireEvent.change(screen.getByLabelText('Note text'), { target: { value: 'typed just now' } })
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+    await act(async () => { document.dispatchEvent(new Event('visibilitychange')) })
+    expect(onSave).toHaveBeenCalledTimes(1)
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ body: 'typed just now' }))
+    await act(() => vi.advanceTimersByTimeAsync(400))
+    expect(onSave).toHaveBeenCalledTimes(1)
+    visibility.mockRestore()
+    vi.useRealTimers()
+  })
+
+  it('flushes a pending autosave on pagehide and stops listening after unmount', async () => {
+    const onSave = vi.fn(async n => n)
+    const { unmount } = render(<NotePane note={base} onSave={onSave} onRename={vi.fn()} onDelete={vi.fn()} autosaveMs={400} />)
+    fireEvent.change(screen.getByLabelText('Note text'), { target: { value: 'last words' } })
+    await act(async () => { window.dispatchEvent(new Event('pagehide')) })
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ body: 'last words' }))
+    const removeWindow = vi.spyOn(window, 'removeEventListener')
+    const removeDocument = vi.spyOn(document, 'removeEventListener')
+    unmount()
+    expect(removeWindow).toHaveBeenCalledWith('pagehide', expect.any(Function))
+    expect(removeDocument).toHaveBeenCalledWith('visibilitychange', expect.any(Function))
+    removeWindow.mockRestore()
+    removeDocument.mockRestore()
+  })
+
   it('preview strips script vectors', () => {
     const evil = { ...base, body: '<img src=x onerror="alert(1)">\n\n[x](javascript:alert(1))\n\n<script>alert(1)</script>' }
     const { container } = render(<NotePane note={evil} onSave={vi.fn()} onRename={vi.fn()} onDelete={vi.fn()} />)

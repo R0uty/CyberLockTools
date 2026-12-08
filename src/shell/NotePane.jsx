@@ -93,6 +93,29 @@ export default function NotePane({ note, onSave, onRename, onDelete, autosaveMs 
     }
   }
 
+  const flushRef = useRef(flush)
+  useEffect(() => {
+    flushRef.current = flush
+  })
+
+  // React does not unmount on reload or tab close, so save the pending body as the page goes away.
+  useEffect(() => {
+    const flushNow = () => {
+      if (!pendingRef.current) return
+      clearTimeout(timerRef.current)
+      flushRef.current()
+    }
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') flushNow()
+    }
+    document.addEventListener('visibilitychange', onVisibility)
+    window.addEventListener('pagehide', flushNow)
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility)
+      window.removeEventListener('pagehide', flushNow)
+    }
+  }, [])
+
   const handleBodyChange = (event) => {
     const next = event.target.value
     setBody(next)
