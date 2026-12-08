@@ -62,6 +62,17 @@ describe('Shell', () => {
     await waitFor(async () => expect((await store.listNotes(v.id)).map(n => n.path)).toContain('Findings/Untitled.md'))
   })
 
+  it('shows the loading text for a persisted note tab while vaults load', () => {
+    window.localStorage.setItem('rootbook-workspace-v1', JSON.stringify({
+      vaultId: 'v1',
+      tabs: [{ kind: 'note', noteId: 'n1' }],
+      activeKey: 'note:n1',
+    }))
+    const store = { ...createMemoryStore(), listVaults: () => new Promise(() => {}) }
+    render(<Shell store={store} storageKind="indexeddb" />)
+    expect(screen.getByText('Loading note…')).toBeTruthy()
+  })
+
   it('closing a tab removes it', async () => {
     await setup()
     fireEvent.click(await screen.findByRole('treeitem', { name: 'F-03' }))

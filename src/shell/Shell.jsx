@@ -269,7 +269,7 @@ export default function Shell({ store, storageKind }) {
             <NotePane note={activeNote} onSave={vault.saveNote} onRename={vault.renameNote} onDelete={deleteNote} />
           ) : null}
           {activeTab?.kind === 'note' && !activeNote ? (
-            <p className="rb-main__placeholder">{notesLoading ? 'Loading note…' : 'This note is not in the open vault'}</p>
+            <p className="rb-main__placeholder">{vaults === null || notesLoading ? 'Loading note…' : 'This note is not in the open vault'}</p>
           ) : null}
           {activeTab && activeTab.kind !== 'note' ? (
             <LegacyView tab={activeTab} onOpenTab={openTab} />

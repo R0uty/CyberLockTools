@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createNote as buildNote } from '../vault/note.js'
 
 const UNTITLED = 'Untitled'
@@ -13,20 +13,33 @@ export function useVault(store, vaultId) {
   const [state, setState] = useState({ vaultId: null, notes: [], error: null })
   const requestRef = useRef(0)
   const deletedRef = useRef(new Set())
+  const openVaultRef = useRef(vaultId)
 
-  // Only the latest request may update state, so a stale vault never wins.
+  // Layout effect, so the ref is current before any passive effect or late save runs.
+  useLayoutEffect(() => {
+    openVaultRef.current = vaultId
+  }, [vaultId])
+
+  // Only the latest request for the open vault may update state. A refresh from a
+  // vault that is no longer open (e.g. a save flushed on switch) just returns the list.
   const refresh = useCallback(() => {
     if (!store || !vaultId) return Promise.resolve([])
+    if (vaultId !== openVaultRef.current) {
+      return Promise.resolve()
+        .then(() => store.listNotes(vaultId))
+        .catch(() => [])
+    }
     const request = ++requestRef.current
+    const isLatest = () => request === requestRef.current && vaultId === openVaultRef.current
     return Promise.resolve()
       .then(() => store.listNotes(vaultId))
       .then(
         (notes) => {
-          if (request === requestRef.current) setState({ vaultId, notes, error: null })
+          if (isLatest()) setState({ vaultId, notes, error: null })
           return notes
         },
         (err) => {
-          if (request === requestRef.current) {
+          if (isLatest()) {
             setState({ vaultId, notes: [], error: err?.message || 'Could not load notes' })
           }
           return []
