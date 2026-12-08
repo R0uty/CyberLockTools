@@ -540,6 +540,30 @@
   opacity: 0.7;
 }
 
+.rb-shell .rb-tab-error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 24px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.rb-shell .rb-tab-error p {
+  margin: 0;
+}
+
+.rb-shell .rb-tab-error__title {
+  font-weight: 600;
+  color: var(--red);
+}
+
+.rb-shell .rb-tab-error__message {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px;
+}
+
 /* Tabs */
 .rb-shell .rb-tabs {
   display: flex;

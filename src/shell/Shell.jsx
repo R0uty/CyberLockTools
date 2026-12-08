@@ -4,6 +4,7 @@ import NotePane from './NotePane.jsx'
 import SidePane from './SidePane.jsx'
 import TabBar from './TabBar.jsx'
 import LegacyView from './LegacyView.jsx'
+import TabErrorBoundary from './TabErrorBoundary.jsx'
 import { useVault } from './useVault.js'
 import { loadWorkspace, saveWorkspace, tabKey, workspaceReducer } from './workspace.js'
 import { titleFromPath } from '../vault/note.js'
@@ -265,14 +266,21 @@ export default function Shell({ store, storageKind }) {
           role={activeTab ? 'tabpanel' : undefined}
           aria-label={activeTab ? titles[workspace.activeKey] : undefined}
         >
-          {activeNote ? (
-            <NotePane note={activeNote} onSave={vault.saveNote} onRename={vault.renameNote} onDelete={deleteNote} />
-          ) : null}
-          {activeTab?.kind === 'note' && !activeNote ? (
-            <p className="rb-main__placeholder">{vaults === null || notesLoading ? 'Loading note…' : 'This note is not in the open vault'}</p>
-          ) : null}
-          {activeTab && activeTab.kind !== 'note' ? (
-            <LegacyView tab={activeTab} onOpenTab={openTab} />
+          {activeTab ? (
+            <TabErrorBoundary
+              key={workspace.activeKey}
+              onClose={() => dispatch({ type: 'close', key: workspace.activeKey })}
+            >
+              {activeNote ? (
+                <NotePane note={activeNote} onSave={vault.saveNote} onRename={vault.renameNote} onDelete={deleteNote} />
+              ) : null}
+              {activeTab.kind === 'note' && !activeNote ? (
+                <p className="rb-main__placeholder">{vaults === null || notesLoading ? 'Loading note…' : 'This note is not in the open vault'}</p>
+              ) : null}
+              {activeTab.kind !== 'note' ? (
+                <LegacyView tab={activeTab} onOpenTab={openTab} />
+              ) : null}
+            </TabErrorBoundary>
           ) : null}
           {!activeTab ? (
             <div className="rb-empty">
