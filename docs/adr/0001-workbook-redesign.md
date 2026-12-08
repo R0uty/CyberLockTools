@@ -35,6 +35,8 @@ Rebuild the app shell as a **local-first vault**:
 - Tools become **live blocks**: a fenced block such as ` ```tool:jwt ` renders the JWT debugger inline. Its input and output are saved in the note. Every tool is also reachable from a command palette (Ctrl/⌘ K).
 - Accounts arrive in a later phase **only to sync and share**. Sync is end-to-end encrypted: the server stores ciphertext plus the minimum metadata needed to route it. Tools never call the server, logged in or not.
 
+**Update 2026-12-08:** phase 0 ships IndexedDB as the local store. SQLite-WASM on OPFS (and FTS5 search) moves to phase 2, behind the same `VaultStore` interface, so the shell and notes do not change when the store does.
+
 ## Options considered
 
 ### Option A: Local-first vault, optional E2EE sync (recommended)

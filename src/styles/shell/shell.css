@@ -695,3 +695,33 @@
     transition: none;
   }
 }
+
+/* App boot wrapper: optional not-saved banner above the shell. */
+.rb-app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.rb-app > .rb-shell {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+}
+
+.rb-app .rb-banner {
+  margin: 0;
+  padding: 6px 14px;
+  font: 500 14px/1.5 'IBM Plex Sans', system-ui, sans-serif;
+  color: var(--paper);
+  background: var(--red);
+}
+
+.rb-app .rb-boot {
+  margin: 0;
+  padding: 24px;
+  font: 400 14px/1.5 'IBM Plex Sans', system-ui, sans-serif;
+}

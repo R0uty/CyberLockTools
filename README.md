@@ -1,10 +1,12 @@
-# R0uty's Cyber Lab
+# Rootbook
 
-R0uty's Cyber Lab is a browser-based toolkit for developers, security practitioners, and students.
+Rootbook (formerly R0uty's Cyber Lab) is a local-first workbook for developers, security practitioners, and students.
 
-## What this is
+## What it is
 
-This project is a single web app that brings many small security and utility tools into one place.
+Rootbook is a web app where notes are the main surface and the security tools sit beside them. Notes are Markdown files grouped into vaults, shown in a three-pane shell with a file tree, tabs, and a preview.
+
+Phase 0 status: the new shell is in place with vaults, notes (autosave, preview, rename, delete), and the existing tools, flows, guides and skills reachable from the Library. Existing Lab Notes cases are copied into a vault named "Lab Notes (imported)" on first load. Live tool blocks inside notes, the editor, search and sync come in later phases. See `docs/adr/0001-workbook-redesign.md`.
 
 ## What's inside
 
@@ -28,10 +30,12 @@ This project is a single web app that brings many small security and utility too
 
 ## Privacy model
 
-All processing happens in the browser. Input data is not sent to a backend service.
+All processing happens in the browser. No data is sent anywhere, and the app makes no network calls for your notes.
 
+- Notes and vaults are stored in IndexedDB on this device. If IndexedDB is unavailable, Rootbook falls back to memory and shows a "Not saved" banner, because notes are then lost when the tab closes.
+- The old Lab Notes localStorage key (`lab-workspace-cases`) is left untouched. Migration only copies cases into a vault.
 - Active Flow Map progress is stored in browser session storage so a workflow can resume after navigation or refresh.
-- Saved Lab Notes case files are stored in browser local storage on the current device until they are exported or cleared.
+- Clearing site data removes your notes, so export anything you need to keep.
 
 ## Who it is for
 
@@ -84,6 +88,8 @@ GitHub Actions runs tests, lint, and a production build on Node.js 22 for every 
 
 ## Project structure
 
+- `src/vault` - the vault storage interface, its IndexedDB and memory stores, and the Lab Notes migration
+- `src/shell` - the three-pane shell: file tree, tabs, note pane, and the legacy views
 - `src/pages` - top-level pages such as Flow Map, Lab Notes, and Agent Skills
 - `src/tools` - one component per tool, loaded lazily
 - `src/data` - tool registry, flow definitions, tool guides, and tool context

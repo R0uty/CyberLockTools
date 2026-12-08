@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { APP_FEEDBACK_EVENT } from '../utils/feedback'
 
 export default function FeedbackToast() {
