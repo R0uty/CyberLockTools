@@ -286,3 +286,336 @@
 .rb-side__item--h2 {
   padding-left: 14px;
 }
+
+/* Shell layout. Scoped under .rb-shell so it never collides with the legacy App.css. */
+.rb-shell {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr) 260px;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 14px/1.5 'IBM Plex Sans', system-ui, sans-serif;
+}
+
+.rb-shell--no-side {
+  grid-template-columns: 240px minmax(0, 1fr);
+}
+
+.rb-shell button,
+.rb-shell select,
+.rb-shell input {
+  font: inherit;
+}
+
+.rb-shell .rb-button {
+  height: 28px;
+  padding: 0 10px;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.rb-shell .rb-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.rb-shell .rb-button:focus-visible,
+.rb-shell .rb-library__item:focus-visible,
+.rb-shell .rb-vault__select:focus-visible,
+.rb-shell .rb-vault__name:focus-visible,
+.rb-shell .rb-tabs__tab:focus-visible,
+.rb-shell .rb-tabs__close:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+
+.rb-shell .rb-error {
+  margin: 8px;
+  color: var(--red);
+}
+
+/* Left pane */
+.rb-shell .rb-left {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+  background: var(--panel);
+  border-right: 1px solid var(--rule);
+}
+
+.rb-shell .rb-left__brand {
+  padding: 12px 12px 4px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.rb-shell .rb-vault {
+  padding: 8px;
+}
+
+.rb-shell .rb-vault__select,
+.rb-shell .rb-vault__name {
+  width: 100%;
+  height: 30px;
+  padding: 0 8px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+}
+
+.rb-shell .rb-vault__form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.rb-shell .rb-left__tree {
+  border-top: 1px solid var(--rule);
+}
+
+.rb-shell .rb-left__hint {
+  padding: 12px 8px;
+  opacity: 0.7;
+}
+
+.rb-shell .rb-library {
+  padding: 8px 0;
+  border-top: 1px solid var(--rule);
+}
+
+.rb-shell .rb-library__heading {
+  padding: 4px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  opacity: 0.6;
+}
+
+.rb-shell .rb-library__list {
+  list-style: none;
+}
+
+.rb-shell .rb-library__item {
+  display: block;
+  width: 100%;
+  height: 28px;
+  padding: 0 12px;
+  color: var(--ink);
+  text-align: left;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.rb-shell .rb-library__item:hover {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+.rb-shell .rb-library__item.is-active {
+  color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 12%, transparent);
+}
+
+.rb-shell .rb-left__storage {
+  margin-top: auto;
+  padding: 12px;
+  font-size: 12px;
+  opacity: 0.6;
+  border-top: 1px solid var(--rule);
+}
+
+/* Main pane */
+.rb-shell .rb-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.rb-shell .rb-main__bar {
+  display: flex;
+  align-items: stretch;
+  border-bottom: 1px solid var(--rule);
+  background: var(--panel);
+}
+
+.rb-shell .rb-main__files {
+  display: none;
+  align-self: center;
+  margin: 0 6px;
+}
+
+.rb-shell .rb-main__error {
+  margin: 8px 16px;
+}
+
+.rb-shell .rb-main__content {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.rb-shell .rb-main__placeholder {
+  padding: 24px;
+  opacity: 0.7;
+}
+
+/* Tabs */
+.rb-shell .rb-tabs {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.rb-shell .rb-tabs__item {
+  display: flex;
+  align-items: center;
+  max-width: 220px;
+  border-right: 1px solid var(--rule);
+}
+
+.rb-shell .rb-tabs__item.is-active {
+  background: var(--paper);
+  border-bottom: 2px solid var(--blue);
+}
+
+.rb-shell .rb-tabs__tab {
+  min-width: 0;
+  height: 34px;
+  padding: 0 4px 0 12px;
+  overflow: hidden;
+  color: var(--ink);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.rb-shell .rb-tabs__item:not(.is-active) .rb-tabs__tab {
+  opacity: 0.7;
+}
+
+.rb-shell .rb-tabs__close {
+  width: 22px;
+  height: 22px;
+  margin-right: 6px;
+  padding: 0;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  opacity: 0.6;
+}
+
+.rb-shell .rb-tabs__close:hover {
+  opacity: 1;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
+/* Empty state: the only place the paper grid shows */
+.rb-shell .rb-main__content--empty {
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.rb-shell .rb-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 100%;
+}
+
+.rb-shell .rb-empty__text {
+  padding: 4px 10px;
+  font-size: 16px;
+  background: var(--paper);
+  border-radius: 6px;
+}
+
+.rb-shell .rb-empty__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.rb-shell .rb-empty__actions .rb-button {
+  background: var(--paper);
+}
+
+/* Legacy pages keep their own dark styling inside the main pane */
+.rb-shell .rb-legacy {
+  min-height: 100%;
+  background: var(--color-bg-base);
+  color: var(--color-text-primary);
+}
+
+.rb-shell .rb-legacy__missing {
+  padding: 24px;
+}
+
+/* Right pane */
+.rb-shell .rb-right {
+  min-height: 0;
+  overflow: auto;
+  background: var(--panel);
+  border-left: 1px solid var(--rule);
+}
+
+@media (max-width: 999px) {
+  .rb-shell,
+  .rb-shell--no-side {
+    grid-template-columns: 240px minmax(0, 1fr);
+  }
+
+  .rb-shell .rb-right {
+    display: none;
+  }
+}
+
+@media (max-width: 699px) {
+  .rb-shell,
+  .rb-shell--no-side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rb-shell .rb-main__files {
+    display: inline-block;
+  }
+
+  .rb-shell .rb-left {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 20;
+    width: 240px;
+    transform: translateX(-100%);
+    transition: transform 160ms ease-out;
+  }
+
+  .rb-shell.is-drawer-open .rb-left {
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rb-shell .rb-left {
+    transition: none;
+  }
+}

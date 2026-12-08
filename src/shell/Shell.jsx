@@ -1,0 +1,295 @@
+import React, { useCallback, useEffect, useMemo, useReducer, useState } from 'react'
+import FileTree from './FileTree.jsx'
+import NotePane from './NotePane.jsx'
+import SidePane from './SidePane.jsx'
+import TabBar from './TabBar.jsx'
+import LegacyView from './LegacyView.jsx'
+import { useVault } from './useVault.js'
+import { loadWorkspace, saveWorkspace, tabKey, workspaceReducer } from './workspace.js'
+import { titleFromPath } from '../vault/note.js'
+import '../styles/app/App.css'
+import '../styles/shell/tokens.css'
+import '../styles/shell/shell.css'
+
+const VIEW_LABELS = {
+  tools: 'Tools',
+  'flow-map': 'Flow Map',
+  skills: 'Agent skills',
+  'tool-guides': 'Pentesting tools',
+  'lab-notes': 'Lab Notes (classic)',
+  about: 'About',
+}
+
+const LIBRARY = ['tools', 'flow-map', 'tool-guides', 'skills', 'lab-notes', 'about']
+
+const NEW_VAULT = '__new_vault__'
+
+const byCreatedAt = (a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0)
+
+function errorText(err, fallback) {
+  return err?.message || fallback
+}
+
+export default function Shell({ store, storageKind }) {
+  const [workspace, dispatch] = useReducer(workspaceReducer, undefined, () => loadWorkspace())
+  const [vaults, setVaults] = useState(null)
+  const [vaultsError, setVaultsError] = useState(null)
+  const [newVaultOpen, setNewVaultOpen] = useState(false)
+  const [newVaultName, setNewVaultName] = useState('')
+  const [shellError, setShellError] = useState(null)
+  const [drawerOpen, setDrawerOpen] = useState(false)
+
+  const loadVaults = useCallback(() => (
+    Promise.resolve()
+      .then(() => store.listVaults())
+      .then(
+        (list) => {
+          setVaults([...list].sort(byCreatedAt))
+          setVaultsError(null)
+        },
+        (err) => {
+          setVaults([])
+          setVaultsError(errorText(err, 'Could not load vaults'))
+        },
+      )
+  ), [store])
+
+  useEffect(() => {
+    loadVaults()
+  }, [loadVaults])
+
+  const openVault = vaults
+    ? vaults.find((vault) => vault.id === workspace.vaultId) ?? vaults[0] ?? null
+    : null
+  const vaultId = openVault?.id ?? null
+
+  useEffect(() => {
+    if (vaultId && vaultId !== workspace.vaultId) dispatch({ type: 'setVault', vaultId })
+  }, [vaultId, workspace.vaultId])
+
+  const vault = useVault(store, vaultId)
+  const { notes, loading: notesLoading, error: notesError } = vault
+
+  // Prune only once notes are loaded for the vault the workspace points at.
+  useEffect(() => {
+    if (!vaultId || vaultId !== workspace.vaultId || notesLoading || notesError) return
+    dispatch({ type: 'pruneNotes', existingIds: notes.map((note) => note.id) })
+  }, [notes, notesLoading, notesError, vaultId, workspace.vaultId])
+
+  useEffect(() => {
+    saveWorkspace(workspace)
+  }, [workspace])
+
+  const notesById = useMemo(() => new Map(notes.map((note) => [note.id, note])), [notes])
+
+  const titles = useMemo(() => {
+    const result = {}
+    for (const tab of workspace.tabs) {
+      const key = tabKey(tab)
+      if (tab.kind === 'note') {
+        const note = notesById.get(tab.noteId)
+        result[key] = note ? titleFromPath(note.path) : 'Note'
+      } else if (tab.kind === 'tool') {
+        result[key] = tab.title
+      } else {
+        result[key] = VIEW_LABELS[tab.view] ?? tab.view
+      }
+    }
+    return result
+  }, [workspace.tabs, notesById])
+
+  const activeTab = workspace.tabs.find((tab) => tabKey(tab) === workspace.activeKey) ?? null
+  const activeNote = activeTab?.kind === 'note' ? notesById.get(activeTab.noteId) ?? null : null
+
+  const openTab = useCallback((tab) => {
+    dispatch({ type: 'open', tab })
+    setDrawerOpen(false)
+  }, [])
+
+  const openNote = (noteId) => openTab({ kind: 'note', noteId })
+
+  const createNoteIn = async (folderPath) => {
+    if (!vaultId) return
+    setShellError(null)
+    try {
+      const note = await vault.createNote(folderPath)
+      openTab({ kind: 'note', noteId: note.id })
+    } catch (err) {
+      setShellError(`Could not create note: ${errorText(err, 'unknown error')}`)
+    }
+  }
+
+  const deleteNote = async (note) => {
+    await vault.deleteNote(note)
+    dispatch({ type: 'close', key: tabKey({ kind: 'note', noteId: note.id }) })
+  }
+
+  const handleVaultChange = (event) => {
+    const value = event.target.value
+    if (value === NEW_VAULT) {
+      setNewVaultOpen(true)
+      return
+    }
+    setNewVaultOpen(false)
+    dispatch({ type: 'setVault', vaultId: value })
+  }
+
+  const submitNewVault = async (event) => {
+    event.preventDefault()
+    const name = newVaultName.trim()
+    if (!name) return
+    setShellError(null)
+    try {
+      const created = await store.createVault({ name, kind: 'personal' })
+      await loadVaults()
+      dispatch({ type: 'setVault', vaultId: created.id })
+      setNewVaultOpen(false)
+      setNewVaultName('')
+    } catch (err) {
+      setShellError(`Could not create vault: ${errorText(err, 'unknown error')}`)
+    }
+  }
+
+  const showSide = Boolean(activeNote)
+  const shellClass = [
+    'rb-shell',
+    showSide ? '' : 'rb-shell--no-side',
+    drawerOpen ? 'is-drawer-open' : '',
+  ].filter(Boolean).join(' ')
+
+  return (
+    <div className={shellClass}>
+      <nav className="rb-left" id="rb-left-pane" aria-label="Files and library">
+        <div className="rb-left__brand">Rootbook</div>
+
+        <div className="rb-vault">
+          <select
+            className="rb-vault__select"
+            aria-label="Vault"
+            value={newVaultOpen ? NEW_VAULT : vaultId ?? ''}
+            onChange={handleVaultChange}
+            disabled={vaults === null}
+          >
+            {vaults !== null && !vaultId && !newVaultOpen && <option value="">No vault</option>}
+            {(vaults ?? []).map((item) => (
+              <option key={item.id} value={item.id}>{item.name}</option>
+            ))}
+            <option value={NEW_VAULT}>New vault…</option>
+          </select>
+          {newVaultOpen && (
+            <form className="rb-vault__form" onSubmit={submitNewVault}>
+              <input
+                className="rb-vault__name"
+                aria-label="Vault name"
+                placeholder="Vault name"
+                value={newVaultName}
+                onChange={(event) => setNewVaultName(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') setNewVaultOpen(false)
+                }}
+                autoFocus
+              />
+              <button type="submit" className="rb-button">Create</button>
+              <button type="button" className="rb-button" onClick={() => setNewVaultOpen(false)}>Cancel</button>
+            </form>
+          )}
+          {vaultsError && <p className="rb-error" role="alert">{vaultsError}</p>}
+        </div>
+
+        <div className="rb-left__tree">
+          {notesError ? (
+            <p className="rb-error" role="alert">{`Could not load notes: ${notesError}`}</p>
+          ) : vaultId ? (
+            <FileTree
+              notes={notes}
+              activeNoteId={activeTab?.kind === 'note' ? activeTab.noteId : null}
+              onOpen={openNote}
+              onCreate={createNoteIn}
+            />
+          ) : (
+            vaults !== null && <p className="rb-left__hint">Create a vault to start writing notes</p>
+          )}
+        </div>
+
+        <section className="rb-library" aria-labelledby="rb-library-heading">
+          <h2 className="rb-library__heading" id="rb-library-heading">Library</h2>
+          <ul className="rb-library__list">
+            {LIBRARY.map((view) => (
+              <li key={view}>
+                <button
+                  type="button"
+                  className={`rb-library__item${activeTab?.kind === 'view' && activeTab.view === view ? ' is-active' : ''}`}
+                  onClick={() => openTab({ kind: 'view', view })}
+                >
+                  {VIEW_LABELS[view]}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <p className="rb-left__storage">
+          {storageKind === 'indexeddb'
+            ? 'Notes are stored in this browser'
+            : 'Notes are kept in memory only and are lost on reload'}
+        </p>
+      </nav>
+
+      <main className="rb-main">
+        <div className="rb-main__bar">
+          <button
+            type="button"
+            className="rb-button rb-main__files"
+            aria-expanded={drawerOpen}
+            aria-controls="rb-left-pane"
+            onClick={() => setDrawerOpen((open) => !open)}
+          >
+            Files
+          </button>
+          <TabBar
+            tabs={workspace.tabs}
+            activeKey={workspace.activeKey}
+            titles={titles}
+            onActivate={(key) => dispatch({ type: 'activate', key })}
+            onClose={(key) => dispatch({ type: 'close', key })}
+          />
+        </div>
+        {shellError && <p className="rb-error rb-main__error" role="alert">{shellError}</p>}
+        <div
+          className={`rb-main__content${activeTab ? '' : ' rb-main__content--empty'}`}
+          role={activeTab ? 'tabpanel' : undefined}
+          aria-label={activeTab ? titles[workspace.activeKey] : undefined}
+        >
+          {activeNote ? (
+            <NotePane note={activeNote} onSave={vault.saveNote} onRename={vault.renameNote} onDelete={deleteNote} />
+          ) : null}
+          {activeTab?.kind === 'note' && !activeNote ? (
+            <p className="rb-main__placeholder">{notesLoading ? 'Loading note…' : 'This note is not in the open vault'}</p>
+          ) : null}
+          {activeTab && activeTab.kind !== 'note' ? (
+            <LegacyView tab={activeTab} onOpenTab={openTab} />
+          ) : null}
+          {!activeTab ? (
+            <div className="rb-empty">
+              <p className="rb-empty__text">Open a note or a tool from the left</p>
+              <div className="rb-empty__actions">
+                <button type="button" className="rb-button" onClick={() => createNoteIn('')} disabled={!vaultId}>
+                  New note
+                </button>
+                <button type="button" className="rb-button" onClick={() => openTab({ kind: 'view', view: 'tools' })}>
+                  Open Tools
+                </button>
+              </div>
+            </div>
+          ) : null}
+        </div>
+      </main>
+
+      {showSide && (
+        <div className="rb-right">
+          <SidePane note={activeNote} />
+        </div>
+      )}
+    </div>
+  )
+}

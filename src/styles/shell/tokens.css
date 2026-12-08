@@ -1,0 +1,32 @@
+/* Rootbook colour tokens. Light by default, dark by system preference or data-theme. */
+:root {
+  --paper: #ffffff;
+  --ink: #0c1b24;
+  --grid: #dbe7f3;
+  --rule: #d3dde4;
+  --panel: #f5f8fb;
+  --red: #d62f26;
+  --blue: #2453d1;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #0e1519;
+    --ink: #e4ecef;
+    --grid: #18242b;
+    --rule: #24333b;
+    --panel: #131d22;
+    --red: #ff5f52;
+    --blue: #7ea2ff;
+  }
+}
+
+:root[data-theme="dark"] {
+  --paper: #0e1519;
+  --ink: #e4ecef;
+  --grid: #18242b;
+  --rule: #24333b;
+  --panel: #131d22;
+  --red: #ff5f52;
+  --blue: #7ea2ff;
+}
