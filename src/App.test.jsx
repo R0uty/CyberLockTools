@@ -98,6 +98,8 @@ describe('App boot', () => {
       />
     )
     expect(await screen.findByRole('option', { name: 'My vault' })).toBeTruthy()
+    // A first-time Lab Notes user opens on My vault and sees Welcome.
+    expect(await screen.findByRole('treeitem', { name: 'Welcome' })).toBeTruthy()
     const vaults = await store.listVaults()
     expect(vaults.map((v) => v.name).sort()).toEqual(['Lab Notes (imported)', 'My vault'])
     const mine = vaults.find((v) => v.name === 'My vault')

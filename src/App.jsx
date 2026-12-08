@@ -24,6 +24,15 @@ function welcomeBody(includeImport) {
 
 async function bootVault(openStore, readCases) {
   const store = await openStore()
+
+  // The Lab Notes import vault is not the user's own: every user gets a personal vault to start in.
+  // Create it before migrating so it sorts first and a new user opens on Welcome.
+  // (On a createdAt tie, a random UUID id still sorts before LAB_NOTES_VAULT_ID.)
+  const before = await store.listVaults()
+  const myVault = before.some((v) => v.id !== LAB_NOTES_VAULT_ID)
+    ? null
+    : await store.createVault({ name: 'My vault', kind: 'personal' })
+
   let migrated = 0
   let migrationError = null
   try {
@@ -34,13 +43,10 @@ async function bootVault(openStore, readCases) {
     migrationError = err
   }
 
-  // The Lab Notes import vault is not the user's own: every user gets a personal vault to start in.
-  const vaults = await store.listVaults()
-  const hasImport = vaults.some((v) => v.id === LAB_NOTES_VAULT_ID)
-  if (!vaults.some((v) => v.id !== LAB_NOTES_VAULT_ID)) {
-    const vault = await store.createVault({ name: 'My vault', kind: 'personal' })
+  if (myVault) {
+    const hasImport = (await store.listVaults()).some((v) => v.id === LAB_NOTES_VAULT_ID)
     const body = welcomeBody(migrated > 0 || hasImport)
-    await store.putNote(createNote({ vaultId: vault.id, path: 'Welcome.md', body }))
+    await store.putNote(createNote({ vaultId: myVault.id, path: 'Welcome.md', body }))
   }
 
   return { store, migrated, migrationError }
