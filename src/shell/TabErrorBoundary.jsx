@@ -1,15 +1,21 @@
 import React from 'react'
 
 // Keeps a tab that throws while rendering (or a lazy chunk that fails to load) from taking down the shell.
-// Key it by tab so switching tabs resets the error.
+// The error resets when `tabKey` changes. A React `key` is not used, so that switching notes
+// does not remount NotePane and lose its on-switch save error reporting.
 export default class TabErrorBoundary extends React.Component {
   constructor(props) {
     super(props)
-    this.state = { error: null }
+    this.state = { error: null, tabKey: props.tabKey }
   }
 
   static getDerivedStateFromError(error) {
     return { error }
+  }
+
+  static getDerivedStateFromProps(props, state) {
+    if (props.tabKey !== state.tabKey) return { error: null, tabKey: props.tabKey }
+    return null
   }
 
   componentDidCatch(error, info) {

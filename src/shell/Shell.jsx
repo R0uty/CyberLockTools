@@ -268,7 +268,7 @@ export default function Shell({ store, storageKind }) {
         >
           {activeTab ? (
             <TabErrorBoundary
-              key={workspace.activeKey}
+              tabKey={workspace.activeKey}
               onClose={() => dispatch({ type: 'close', key: workspace.activeKey })}
             >
               {activeNote ? (
