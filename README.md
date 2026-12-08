@@ -35,7 +35,7 @@ All processing happens in the browser. No data is sent anywhere, and the app mak
 - Notes and vaults are stored in IndexedDB on this device. If IndexedDB is unavailable, Rootbook falls back to memory and shows a "Not saved" banner, because notes are then lost when the tab closes.
 - The old Lab Notes localStorage key (`lab-workspace-cases`) is left untouched. Migration only copies cases into a vault.
 - Active Flow Map progress is stored in browser session storage so a workflow can resume after navigation or refresh.
-- Clearing site data removes your notes, so export anything you need to keep.
+- Clearing site data removes your notes.
 
 ## Who it is for
 

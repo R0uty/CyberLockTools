@@ -18,7 +18,15 @@ Rootbook is a workbook for security notes. Three things to know:
 
 async function bootVault(openStore, readCases) {
   const store = await openStore()
-  const result = await migrateLabNotes(store, readCases)
+  let migrated = 0
+  let migrationError = null
+  try {
+    const result = await migrateLabNotes(store, readCases)
+    migrated = result.migrated
+  } catch (err) {
+    // The migration is idempotent, so a failure here is safe to retry on the next load.
+    migrationError = err
+  }
 
   const vaults = await store.listVaults()
   if (vaults.length === 0) {
@@ -26,7 +34,7 @@ async function bootVault(openStore, readCases) {
     await store.putNote(createNote({ vaultId: vault.id, path: 'Welcome.md', body: WELCOME_BODY }))
   }
 
-  return { store, migrated: result.migrated }
+  return { store, migrated, migrationError }
 }
 
 export default function App({ openStore = openVaultStore, readCases = readWorkspaceCases }) {
@@ -42,7 +50,12 @@ export default function App({ openStore = openVaultStore, readCases = readWorksp
     bootVault(openStore, readCases).then(
       (result) => {
         setBoot(result)
-        if (result.migrated > 0) {
+        if (result.migrationError) {
+          showFeedback(
+            `Could not import Lab Notes: ${result.migrationError.message || 'unknown error'}`,
+            'error'
+          )
+        } else if (result.migrated > 0) {
           showFeedback(`Imported ${result.migrated} Lab Notes case files`)
         }
       },

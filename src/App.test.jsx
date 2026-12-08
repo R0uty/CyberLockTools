@@ -52,6 +52,34 @@ describe('App boot', () => {
       />
     )
     expect(await screen.findByRole('option', { name: 'Lab Notes (imported)' })).toBeTruthy()
+    expect(await screen.findByText('Imported 1 Lab Notes case files')).toBeTruthy()
+  })
+
+  it('still boots into a vault when the Lab Notes import fails', async () => {
+    render(
+      <App
+        openStore={async () => createMemoryStoreAs('indexeddb')}
+        readCases={() => {
+          throw new Error('bad data')
+        }}
+      />
+    )
+    expect(await screen.findByRole('treeitem', { name: 'Welcome' })).toBeTruthy()
+    expect(await screen.findByText('Could not import Lab Notes: bad data')).toBeTruthy()
+  })
+
+  it('shows a boot error and no status when the store cannot open', async () => {
+    render(
+      <App
+        openStore={async () => {
+          throw new Error('disk full')
+        }}
+        readCases={() => []}
+      />
+    )
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toBe('disk full')
+    expect(screen.queryByText('Opening your vault…')).toBeNull()
   })
 
   it('shows not-saved banner on memory store', async () => {
