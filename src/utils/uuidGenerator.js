@@ -21,9 +21,9 @@ export function generateUUIDv1() {
   const node = 'xxxxxxxxxxxx'.replace(/x/g, () => Math.floor(Math.random() * 16).toString(16))
 
   return [
-    timestamp.substring(-8),
-    timestamp.substring(-12, -8),
-    timestamp.substring(0, 4),
+    timestamp.slice(-8),
+    timestamp.slice(-12, -8),
+    timestamp.slice(0, 4),
     clockSeq.toString(16),
     node
   ].join('-')

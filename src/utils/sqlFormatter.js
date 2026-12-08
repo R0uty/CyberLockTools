@@ -70,8 +70,8 @@ function formatSQLString(sql) {
     formatted = formatted.replace(regex, `\n${keyword}`)
   })
 
-  // Clean up multiple spaces
-  formatted = formatted.replace(/\s+/g, ' ')
+  // Clean up multiple spaces without collapsing the newlines added above
+  formatted = formatted.replace(/[^\S\n]+/g, ' ')
 
   // Split by newlines and indent
   const lines = formatted.split('\n').filter(line => line.trim())

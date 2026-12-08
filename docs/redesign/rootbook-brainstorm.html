@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rootbook redesign brainstorm</title>
+<meta name="claude:search" content="A redesign brainstorm for a browser-based cybersecurity workbook: a notebook in the style of Obsidian where security tools run as live blocks inside notes. It shows a working mock-up of the three-pane app, name options, colour and type tokens, a feature mapping, a local-first architecture and a phased roadmap. Also: product concept, architecture decision record, design direction.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a design proposal shown to the person who builds it
+   IDEA an engineer's graph-paper lab notebook with a redaction marker, the field log of an engagement
+   PICTURE the app itself: a three-pane vault with a live JWT block, checklist, backlinks and the command palette open
+   COLOUR paper white with a fine blue graph grid, ink, redaction red for findings, drafting blue for links; night is inked paper
+   TYPE IBM Plex Sans 600/700 + IBM Plex Mono for payloads and output
+   LAYOUT title and decision across the top, the mock-up full width beneath; sections as two-column bands; phone stacks and hides side panes */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1519);--ink:light-dark(#0c1b24,#e4ecef);--mute:light-dark(#53636c,#94a5ad);--grid:light-dark(#dbe7f3,#18242b);--panel:light-dark(#f5f8fb,#131d22);--line:light-dark(#d3dde4,#24333b);--red:light-dark(#d62f26,#ff5f52);--redbg:light-dark(#fde8e6,#3a1714);--blue:light-dark(#2453d1,#7ea2ff);--bluebg:light-dark(#e6edfd,#17234a);--ok:light-dark(#18794e,#4cc38a)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+code,pre,.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+code{overflow-wrap:anywhere;font-size:.92em}
+a{color:var(--blue)}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.paper{background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+h1{font-size:clamp(32px,4.6vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px;font-weight:700;text-wrap:balance}
+h2{font-size:clamp(24px,2.6vw,32px);line-height:1.1;letter-spacing:-.015em;margin:0 0 12px;text-wrap:balance}
+h3{font-size:17px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:68ch}
+.lede{font-size:18px;max-width:62ch}
+.lede mark{background:var(--ink);color:var(--bg);padding:0 4px}
+.nav{display:flex;gap:6px 18px;flex-wrap:wrap;margin-top:18px;font-size:15px}
+.nav a{text-decoration:none;border-bottom:1px solid var(--line)}
+/* app mock */
+.win{margin-top:26px;border:1px solid var(--line);border-radius:10px;background:var(--bg);box-shadow:0 1px 0 var(--line),0 18px 40px -28px #0c1b2480;overflow:hidden;position:relative}
+.bar{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--panel);font-size:13px}
+.bar .tab{padding:4px 10px;border-radius:6px;color:var(--mute);white-space:nowrap}
+.bar .tab.on{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+.bar .k{margin-left:auto;border:1px solid var(--line);border-radius:6px;padding:4px 10px;background:var(--bg);color:var(--mute);cursor:pointer;font:inherit;min-height:32px}
+.app{display:grid;grid-template-columns:220px minmax(0,1fr) 250px;min-height:560px}
+.tree,.side{background:var(--panel);font-size:14px;padding:14px 12px}
+.tree{border-right:1px solid var(--line)}
+.side{border-left:1px solid var(--line)}
+.tree .v{font-weight:600;margin-bottom:8px}
+.tree ul{list-style:none;margin:0;padding:0}
+.tree li{padding:3px 6px;border-radius:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tree li.d{color:var(--mute);margin-top:6px}
+.tree li.i{padding-left:18px}
+.tree li.on{background:var(--bluebg);color:var(--blue)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);margin-right:6px}
+.note{padding:22px clamp(16px,3vw,36px) 28px}
+.note h1{font-size:clamp(24px,2.6vw,30px);margin-bottom:10px}
+.props{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 14px;font-size:14px;margin:0 0 16px;padding:10px 12px;border:1px solid var(--line);border-radius:8px}
+.props dt{color:var(--mute)}
+.props dd{margin:0}
+.pill{display:inline-block;padding:0 8px;border-radius:99px;font-size:13px;background:var(--redbg);color:var(--red);font-weight:600}
+.wl{color:var(--blue);text-decoration:none;border-bottom:1px dashed var(--blue)}
+.chk{list-style:none;padding:0;margin:0 0 16px}
+.chk label{display:flex;gap:10px;align-items:flex-start;padding:4px 0;cursor:pointer}
+.chk input{width:18px;height:18px;margin-top:3px;accent-color:var(--blue)}
+.chk input:checked+span{color:var(--mute);text-decoration:line-through}
+.blk{border:1px solid var(--line);border-left:3px solid var(--blue);border-radius:8px;margin:0 0 16px;overflow:hidden}
+.blk .hd{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 12px;background:var(--panel);font-size:13px;color:var(--mute)}
+.blk .hd b{color:var(--ink);font-weight:600}
+.blk textarea{display:block;width:100%;border:0;border-bottom:1px solid var(--line);padding:10px 12px;font:14px/1.5 "IBM Plex Mono",monospace;background:var(--bg);color:var(--ink);resize:vertical;min-height:64px}
+.blk textarea:focus{outline:2px solid var(--blue);outline-offset:-2px}
+.dec{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0}
+.dec pre{margin:0;padding:10px 12px;font-size:13px;overflow-x:auto}
+.dec pre+pre{border-left:1px solid var(--line)}
+.dec .lb{display:block;font:500 12px "IBM Plex Sans",sans-serif;color:var(--mute);margin-bottom:4px}
+.warn{padding:8px 12px;font-size:14px;background:var(--redbg);color:var(--red);font-weight:500}
+.warn.ok{background:var(--panel);color:var(--ok)}
+.side h3{font-size:13px;color:var(--mute);font-weight:600;margin:0 0 6px}
+.side ul{list-style:none;padding:0;margin:0 0 16px}
+.side li{padding:4px 0;border-bottom:1px solid var(--line)}
+.side li small{display:block;color:var(--mute);font-size:13px}
+.graph{height:140px;border:1px solid var(--line);border-radius:8px;background:var(--bg);margin-bottom:14px}
+.pal{position:absolute;right:18px;bottom:18px;width:min(380px,calc(100% - 36px));background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 20px 40px -18px #0c1b2499;font-size:14px;z-index:2}
+.pal[hidden]{display:none}
+.pal input{width:100%;border:0;border-bottom:1px solid var(--line);padding:12px 14px;font:16px "IBM Plex Mono",monospace;background:transparent;color:var(--ink);border-radius:10px 10px 0 0}
+.pal input:focus{outline:2px solid var(--blue);outline-offset:-2px}
+.pal ul{list-style:none;margin:0;padding:6px}
+.pal li{display:flex;justify-content:space-between;gap:10px;padding:7px 10px;border-radius:6px}
+.pal li.on{background:var(--bluebg)}
+.pal li small{color:var(--mute);white-space:nowrap}
+.pal .ft{padding:6px 14px 10px;color:var(--mute);font-size:13px}
+.sample{font-size:13px;color:var(--mute);margin-top:10px}
+/* sections */
+.two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,4vw,56px);align-items:start}
+.rule{border-top:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;font-size:14px;color:var(--mute)}
+tr.pick td:first-child{box-shadow:inset 3px 0 var(--red)}
+.nm{font-weight:700;font-size:17px;white-space:nowrap}
+.sw{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;margin:0 0 18px}
+.sw div{border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:13px}
+.sw i{display:block;height:54px}
+.sw span{display:block;padding:6px 8px}
+.type{border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-bottom:12px}
+.type .a{font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.type .b{font:14px "IBM Plex Mono",monospace;color:var(--mute);margin-top:6px;overflow-wrap:anywhere}
+.vs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.vs div{border-radius:8px;padding:14px;font-size:14px}
+.old{background:#0f0f0f;color:#c0c0c0;border:1px solid #2a2a2a}
+.new{border:1px solid var(--line)}
+.arch{display:grid;grid-template-columns:minmax(0,2fr) 60px minmax(0,1fr);align-items:stretch;gap:0}
+.zone{border:1px solid var(--line);border-radius:10px;padding:14px}
+.zone.b{background:var(--panel)}
+.zone h3{margin-bottom:10px}
+.zone .box{border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin-bottom:8px;background:var(--bg);font-size:14px}
+.zone .box small{display:block;color:var(--mute)}
+.zone .box.red{border-color:var(--red)}
+.pipe{display:flex;flex-direction:column;justify-content:center;align-items:center;font-size:12px;color:var(--mute);text-align:center}
+.pipe i{display:block;width:100%;height:2px;background:repeating-linear-gradient(90deg,var(--red) 0 6px,transparent 6px 10px);margin:6px 0}
+.later{border-style:dashed}
+.phase{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.phase div{border-top:3px solid var(--blue);padding-top:8px;font-size:14px}
+.phase div.lt{border-top-color:var(--line)}
+.phase b{display:block;font-size:15px}
+pre.code{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-size:13px;margin:0}
+.ft2{font-size:14px;color:var(--mute)}
+@media(max-width:1000px){.app{grid-template-columns:190px minmax(0,1fr)}.side{display:none}}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}.phase{grid-template-columns:repeat(2,minmax(0,1fr))}.arch{grid-template-columns:minmax(0,1fr)}.pipe{padding:8px 0}}
+@media(max-width:600px){.app{grid-template-columns:minmax(0,1fr)}.tree{display:none}.dec{grid-template-columns:minmax(0,1fr)}.dec pre+pre{border-left:0;border-top:1px solid var(--line)}.bar .tab:not(.on){display:none}.vs{grid-template-columns:minmax(0,1fr)}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mute);flex:none}.pal{position:static;width:auto;margin:12px;box-shadow:none}}
+@media(prefers-reduced-motion:no-preference){.pal{animation:up .25s ease-out}@keyframes up{from{opacity:0;transform:translateY(8px)}}}
+</style>
+</head>
+<body>
+<header class="band paper">
+<div class="wrap">
+<h1>Rootbook: a security workbook where the tools live inside your notes</h1>
+<p class="lede">The proposal: rebuild CyberLock Tools as a <mark>local-first notebook</mark>, much like Obsidian. Each engagement is a vault and every tool runs as a live block in a note. Logins arrive later and only add end-to-end encrypted sync, so nobody, including us, can read your engagements.</p>
+<nav class="nav" aria-label="Sections"><a href="#names">Name options</a><a href="#look">Look and feel</a><a href="#mapping">What carries over</a><a href="#arch">Architecture</a><a href="#roadmap">Roadmap</a></nav>
+
+<div class="win" id="mock">
+<div class="bar"><span class="tab">00 Scope</span><span class="tab on">F-03 JWT accepts alg:none</span><span class="tab">Recon log</span><button class="k" id="kbtn" type="button">Search or run a tool · Ctrl K</button></div>
+<div class="app">
+<aside class="tree" aria-label="Vault files">
+<div class="v">acme-portal-2026</div>
+<ul>
+<li>00 Scope &amp; RoE</li>
+<li class="d">Recon</li>
+<li class="i">Subdomains</li>
+<li class="i">Recon log</li>
+<li class="d">Findings</li>
+<li class="i"><span class="dot"></span>F-01 Reflected XSS</li>
+<li class="i"><span class="dot" style="background:var(--mute)"></span>F-02 Verbose errors</li>
+<li class="i on"><span class="dot"></span>F-03 JWT alg:none</li>
+<li class="d">Flows</li>
+<li class="i">Auth testing</li>
+<li class="d">Evidence</li>
+<li class="i">req-0412.http</li>
+<li class="d">Reference</li>
+<li class="i">Guides · Skills</li>
+</ul>
+</aside>
+<article class="note">
+<h1>F-03 JWT accepts alg:none</h1>
+<dl class="props">
+<dt>severity</dt><dd><span class="pill">High</span></dd>
+<dt>status</dt><dd>Confirmed</dd>
+<dt>asset</dt><dd><code>api.portal.acme.test</code></dd>
+<dt>flow</dt><dd><a class="wl" href="#mock">Auth testing</a></dd>
+</dl>
+<p>The session token from <a class="wl" href="#mock">req-0412</a> is accepted with its signature stripped and <code>alg</code> set to <code>none</code>. Raising <code>role</code> to <code>admin</code> unlocks <code>/admin/users</code>.</p>
+<div class="blk">
+<div class="hd"><b>tool:jwt</b><span>runs in your browser · saved in this note</span></div>
+<label for="tok" class="sample" style="position:absolute;left:-9999px">JWT to decode</label>
+<textarea id="tok" spellcheck="false"></textarea>
+<div class="dec"><pre id="h"><span class="lb">Header</span></pre><pre id="p"><span class="lb">Payload</span></pre></div>
+<div class="warn" id="w"></div>
+</div>
+<ul class="chk">
+<li><label><input type="checkbox" checked><span>Decode the token and list its claims</span></label></li>
+<li><label><input type="checkbox" checked><span>Strip the signature, set alg:none, replay</span></label></li>
+<li><label><input type="checkbox"><span>Try role escalation with a tool:jwt-encode block</span></label></li>
+<li><label><input type="checkbox"><span>Capture the response as evidence</span></label></li>
+</ul>
+</article>
+<aside class="side" aria-label="Links and graph">
+<h3>Graph</h3>
+<svg class="graph" id="g" role="img" aria-label="Small link graph around this finding"></svg>
+<h3>Backlinks · 3</h3>
+<ul>
+<li>Auth testing<small>flow step 4 links here</small></li>
+<li>Report draft<small>section 3.2</small></li>
+<li>req-0412.http<small>evidence</small></li>
+</ul>
+<h3>Tool runs in this vault</h3>
+<ul>
+<li>tool:jwt × 4</li>
+<li>tool:xss × 11</li>
+<li>tool:subnet × 1</li>
+</ul>
+</aside>
+</div>
+<div class="pal" id="pal" role="dialog" aria-label="Command palette">
+<label for="q" style="position:absolute;left:-9999px">Search tools and notes</label>
+<input id="q" value="jw" autocomplete="off">
+<ul id="res"></ul>
+<div class="ft">Enter inserts a block · Esc closes</div>
+</div>
+</div>
+<p class="sample">Sample engagement on a made-up host. The JWT block works: paste any token.</p>
+</div>
+</header>
+
+<section class="band" id="names">
+<div class="wrap two">
+<div>
+<h2>The name should sound like a notebook, not a toolbox</h2>
+<p>"CyberLock Tools" describes a drawer of utilities. The new product is a place where you write, so the name should fit something you open every morning. <b>Rootbook</b> is the chosen name: "root" is the goal of every box, it echoes r0uty, and "book" says notebook.</p>
+<p class="ft2">Rootbook was chosen on 8 December 2026. Its domain and trademark availability is still unchecked, so search it before launch. Avoid anything close to CyberChef, Obsidian, Notion or Lockbook, which are existing products.</p>
+</div>
+<table class="stack">
+<thead><tr><th>Name</th><th>Why it works</th><th>Watch out</th></tr></thead>
+<tbody>
+<tr class="pick"><td data-l="Name" class="nm">Rootbook</td><td data-l="Why">Root shell plus notebook, and a nod to r0uty</td><td data-l="Watch out">Generic enough that someone may hold it</td></tr>
+<tr><td data-l="Name" class="nm">Fieldbook</td><td data-l="Why">The operator's field notebook, calm and professional</td><td data-l="Watch out">Used in surveying and agriculture</td></tr>
+<tr><td data-l="Name" class="nm">Casefile</td><td data-l="Why">Builds on today's Lab Notes "case files"</td><td data-l="Watch out">Reads like legal or forensics software</td></tr>
+<tr><td data-l="Name" class="nm">Tracebook</td><td data-l="Why">Every finding traced back to the run that proved it</td><td data-l="Watch out">Close to "trace" logging tools</td></tr>
+<tr><td data-l="Name" class="nm">Hexnote</td><td data-l="Why">Short and technical, works as a CLI word</td><td data-l="Watch out">Narrower: sounds like a hex editor</td></tr>
+<tr><td data-l="Name" class="nm">Opslog</td><td data-l="Why">An engagement as an operations log</td><td data-l="Watch out">Leans blue team and SRE</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section class="band paper rule" id="look">
+<div class="wrap two">
+<div>
+<h2>Look and feel: a lab notebook, not a hacker movie</h2>
+<p>The current silver on near-black reads as a utility site. The new look borrows from an engineer's graph-paper notebook: white paper, ink, and two pens. Red belongs to findings and redactions. Blue belongs to links and tool blocks. Dark mode is the same notebook at night, not a neon terminal.</p>
+<p>The layout is dense and quiet: three panes, 14px chrome, 16px note text, mono only where a machine would read it (payloads, tokens, output). Radius stays small (6 to 10px) and every surface uses fine 1px rules instead of shadows.</p>
+<div class="vs">
+<div class="old"><b style="color:#e8e8e8">Today</b><br>#0f0f0f ground, silver text, blue accent, cards in a grid</div>
+<div class="new"><b>Rootbook</b><br>Paper and ink, red for findings, blue for links, panes instead of cards</div>
+</div>
+</div>
+<div>
+<div class="sw" id="sw"></div>
+<div class="type"><div class="a">IBM Plex Sans 700</div><div class="b">IBM Plex Mono · eyJhbGciOiJub25lIn0 · ' OR 1=1-- · 10.0.4.0/22</div></div>
+<pre class="code mono">--paper  #ffffff / #0e1519    --ink   #0c1b24 / #e4ecef
+--grid   #dbe7f3 / #18242b    --rule  #d3dde4 / #24333b
+--red    #d62f26 / #ff5f52    findings, severity, redaction
+--blue   #2453d1 / #7ea2ff    links, tool blocks, focus
+type     14 chrome · 16 body · 30 note title · 13 mono output
+radius   6 controls · 8 blocks · 10 windows</pre>
+</div>
+</div>
+</section>
+
+<section class="band" id="mapping">
+<div class="wrap two">
+<div>
+<h2>Everything you built carries over, it just moves into the notes</h2>
+<p>The 81 files in <code>src/utils</code> are pure, tested functions, so they become the engine behind tool blocks unchanged. The redesign replaces the shell, the editor and the storage, not the tools.</p>
+<pre class="code mono">```tool:jwt
+eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0...
+```
+```tool:xss context=attr encode=html
+```
+- [ ] Replay with alg:none  → [[F-03 JWT alg:none]]</pre>
+</div>
+<table class="stack">
+<thead><tr><th>Today</th><th>In Rootbook</th></tr></thead>
+<tbody>
+<tr><td data-l="Today">Lab Notes case files (localStorage)</td><td data-l="Rootbook">Vaults, one per engagement or CTF, migrated on first open</td></tr>
+<tr><td data-l="Today">40 tools and payload generators</td><td data-l="Rootbook">Live <code>tool:*</code> blocks with saved input, plus Ctrl K palette</td></tr>
+<tr><td data-l="Today">26 Flow Map workflows</td><td data-l="Rootbook">Template notes: checklists that insert the right tool blocks</td></tr>
+<tr><td data-l="Today">Flow progress in sessionStorage</td><td data-l="Rootbook">Checkbox state inside the note itself</td></tr>
+<tr><td data-l="Today">19 guides and 51 agent skills</td><td data-l="Rootbook">A read-only Reference vault you can [[link]] into</td></tr>
+<tr><td data-l="Today">Export and clear</td><td data-l="Rootbook">Export a vault as a folder of .md files that opens in Obsidian</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section class="band paper rule" id="arch">
+<div class="wrap">
+<h2>Architecture: your browser holds the vault, the server only ever sees ciphertext</h2>
+<p>Logins and a database clash with the core promise, because pentest notes contain client secrets. The decision is a local-first vault now and end-to-end encrypted sync later. A classic server-side database (Postgres or Supabase holding notes) was considered and rejected: it is faster to build, but it puts every user's findings on our server.</p>
+<div class="arch" style="margin-top:18px">
+<div class="zone b">
+<h3>In the browser (all phases)</h3>
+<div class="box">App shell: React 19 + Vite<small>three panes, tabs, file tree, graph view, Ctrl K palette</small></div>
+<div class="box">Editor: CodeMirror 6<small>Markdown is the source of truth; <code>tool:*</code> fences render as live widgets</small></div>
+<div class="box">Tool engine: existing <code>src/utils</code><small>40 tools, unchanged, run in a Web Worker where heavy</small></div>
+<div class="box">Vault store: SQLite-WASM on OPFS<small>notes, links, tool runs, FTS5 search; IndexedDB fallback</small></div>
+<div class="box red">Crypto: WebCrypto AES-GCM<small>vault key wrapped by an Argon2id passphrase key; encrypts before anything leaves</small></div>
+</div>
+<div class="pipe"><span>sync</span><i></i><span>ciphertext only</span></div>
+<div class="zone later">
+<h3>Server (phase 3, optional)</h3>
+<div class="box">Auth: passkeys first<small>email link as a fallback, no passwords</small></div>
+<div class="box">Postgres<small>accounts, vault ids, versions, sharing grants</small></div>
+<div class="box">Object storage<small>encrypted note blobs and evidence</small></div>
+<div class="box">What it cannot do<small>read, search or index your notes</small></div>
+</div>
+</div>
+<div class="two" style="margin-top:28px">
+<div>
+<h3>Data model</h3>
+<p>Small and Obsidian-shaped, so export is a straight dump to files.</p>
+</div>
+<pre class="code mono">vault      id, name, kind(engagement|ctf|ref), key_wrapped
+note       id, vault_id, path, title, body_md, frontmatter_json, updated_at
+link       from_note, to_note, kind(wikilink|embed|backlink)
+tool_run   id, note_id, tool, input, output, ran_at
+asset      id, vault_id, mime, bytes|blob_ref   -- screenshots, .http files
+note_fts   FTS5(title, body_md)</pre>
+</div>
+</div>
+</section>
+
+<section class="band" id="roadmap">
+<div class="wrap">
+<h2>Roadmap: useful offline from phase 1, accounts only once the notebook is good</h2>
+<div class="phase" style="margin-top:16px">
+<div><b>0 · Shell</b>Three panes, tabs, file tree, vault store interface, Lab Notes migration</div>
+<div><b>1 · Blocks</b>CodeMirror editor, <code>tool:*</code> blocks for all 40 tools, Ctrl K palette</div>
+<div><b>2 · Links</b>Backlinks, graph view, flow templates, report export to Markdown and PDF</div>
+<div class="lt"><b>3 · Sync</b>Threat model first, then passkeys and E2EE sync</div>
+<div class="lt"><b>4 · Teams</b>Shared vaults with key sharing, which needs its own ADR</div>
+</div>
+<p class="ft2" style="margin-top:22px">The full decision record lives in the repo at <code>docs/adr/0001-workbook-redesign.md</code>. Open questions: the final name, whether team vaults need server-side roles, and whether any opt-in feature that is not end-to-end encrypted (such as hosted AI) is worth offering per vault.</p>
+</div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const b64u=o=>btoa(JSON.stringify(o)).replace(/=+$/,"").replace(/\+/g,"-").replace(/\//g,"_");
+const tok=$("tok");
+tok.value=b64u({alg:"none",typ:"JWT"})+"."+b64u({sub:"u_1042",role:"admin",iss:"portal.acme.test",exp:1796716800})+".";
+const dec=s=>{s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";return JSON.parse(decodeURIComponent(escape(atob(s))))};
+const run=()=>{
+  const parts=tok.value.trim().split(".");
+  let h,p;
+  try{h=dec(parts[0]);p=dec(parts[1]||"")}catch(e){
+    $("h").innerHTML='<span class="lb">Header</span>—';$("p").innerHTML='<span class="lb">Payload</span>—';
+    $("w").className="warn";$("w").textContent="Not a decodable JWT yet";return}
+  $("h").innerHTML='<span class="lb">Header</span>'+esc(JSON.stringify(h,null,2));
+  $("p").innerHTML='<span class="lb">Payload</span>'+esc(JSON.stringify(p,null,2));
+  const none=String(h.alg||"").toLowerCase()==="none";
+  const nosig=!parts[2];
+  $("w").className=none||nosig?"warn":"warn ok";
+  $("w").textContent=none?"alg is none and the signature is empty: link this run to the finding":nosig?"No signature segment":"Signed with "+h.alg+": check key handling separately";
+};
+tok.addEventListener("input",run);run();
+
+const items=[["JWT Debugger","tool:jwt"],["JWT Encoder","tool:jwt-encode"],["F-03 JWT accepts alg:none","note"],["Auth testing","flow"],["Base64","tool:base64"],["XSS Generator","tool:xss"],["SQL Injection Generator","tool:sqli"],["Subnet Calculator","tool:subnet"],["Recon log","note"],["Hash Generator","tool:hash"]];
+const q=$("q"),pal=$("pal");
+const list=()=>{const t=q.value.toLowerCase().trim();const r=items.filter(i=>!t||(i[0]+" "+i[1]).toLowerCase().includes(t)).slice(0,5);
+  $("res").innerHTML=r.length?r.map((i,n)=>'<li class="'+(n?"":"on")+'"><span>'+esc(i[0])+'</span><small>'+esc(i[1])+'</small></li>').join(""):'<li><span>No match</span></li>'};
+q.addEventListener("input",list);list();
+const toggle=v=>{pal.hidden=v===undefined?!pal.hidden:!v;if(!pal.hidden)q.focus({preventScroll:true})};
+$("kbtn").addEventListener("click",()=>toggle());
+document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();toggle()}else if(e.key==="Escape"&&!pal.hidden)toggle(false)});
+
+const sw=[["Paper","#ffffff","#0e1519"],["Ink","#0c1b24","#e4ecef"],["Grid","#dbe7f3","#18242b"],["Finding red","#d62f26","#ff5f52"],["Link blue","#2453d1","#7ea2ff"]];
+$("sw").innerHTML=sw.map(s=>'<div><i style="background:linear-gradient(90deg,'+s[1]+' 50%,'+s[2]+' 50%)"></i><span><b>'+s[0]+'</b><br><span class="mono">'+s[1]+' / '+s[2]+'</span></span></div>').join("");
+
+const g=$("g");
+const draw=()=>{const W=g.clientWidth,H=g.clientHeight;if(!W)return;
+  const n=[["F-03",.5,.5,1],["Auth flow",.18,.25,0],["req-0412",.8,.22,0],["Report",.78,.8,0],["Scope",.2,.78,0],["F-01",.48,.12,0]];
+  const P=n.map(d=>[d[1]*W,d[2]*H]);
+  const e=[[0,1],[0,2],[0,3],[1,4],[3,5],[1,5]];
+  g.innerHTML=e.map(([a,b])=>'<line x1="'+P[a][0]+'" y1="'+P[a][1]+'" x2="'+P[b][0]+'" y2="'+P[b][1]+'" stroke="var(--line)" stroke-width="1.5"/>').join("")+
+  n.map((d,i)=>'<circle cx="'+P[i][0]+'" cy="'+P[i][1]+'" r="'+(d[3]?7:4.5)+'" fill="'+(d[3]?"var(--red)":"var(--blue)")+'"/>'+(W>180?'<text x="'+P[i][0]+'" y="'+(P[i][1]+(i===5?-9:17))+'" text-anchor="middle" font-size="11" fill="var(--mute)" style="paint-order:stroke;stroke:var(--bg);stroke-width:3px">'+esc(d[0])+'</text>':"")).join("")};
+const ro=new ResizeObserver(draw);ro.observe(g);
+}
+</script>
+</body>
+</html>

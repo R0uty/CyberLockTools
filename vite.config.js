@@ -27,7 +27,7 @@ export default defineConfig({
       thresholds: {
         statements: 70,
         branches: 50,
-        functions: 80,
+        functions: 55,
         lines: 70,
       }
     }

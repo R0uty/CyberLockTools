@@ -15,7 +15,6 @@ import { restoreWorkspaceCaseSession } from './utils/labWorkspace'
 import { writeFlowMapRouteState } from './utils/flowMapSession'
 import { readSessionValue, writeSessionValue } from './utils/sessionStorage'
 import './styles/app/App.css'
-import './styles/app/App.extra.css'
 
 const TOOL_MODULE_LOADERS = import.meta.glob('./tools/*.jsx')
 const TOOL_COMPONENTS = buildToolComponentsFromModules(TOOL_MODULE_LOADERS, (moduleLoader) => lazy(moduleLoader))
@@ -288,7 +287,7 @@ export default function App() {
         title="A Practical Cyber Lab I Built for Real Testing Work"
         subtitle="Flow maps, browser tools, payload helpers, and agent skills — built for authorized testing with zero signup friction."
         pills={[
-          { label: 'Flows', value: '13 paths' },
+          { label: 'Flows', value: '26 paths' },
           { label: 'Tools', value: `${tools.length}+` },
           { label: 'Skills', value: '51' },
           { label: 'Privacy', value: '100 %' },
