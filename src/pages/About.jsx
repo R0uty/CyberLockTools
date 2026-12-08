@@ -4,16 +4,16 @@ import '../styles/pages/About.css'
 
 export default function About() {
   useSEO({
-    title: 'About R0uty\'s Cyber Lab',
+    title: 'About Rootbook',
     description: 'Why I built this personal cyber lab, how I use it, and what you can expect from the flows, tools, and skill references.',
-    keywords: 'about r0utys cyber lab, security workflow tools, browser-first lab, recon tools'
+    keywords: 'about rootbook, security workflow tools, browser-first lab, recon tools'
   })
 
   return (
     <div className="tool-page about-page">
       <PageHeader
         kicker="About the lab"
-        title="About R0uty's Cyber Lab"
+        title="About Rootbook"
         subtitle="A practical workspace I keep refining for authorized security testing and learning."
         pills={[
           { label: 'Privacy', value: 'Browser-first' },
