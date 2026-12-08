@@ -1,0 +1,100 @@
+.rb-tree {
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.rb-tree__header {
+  display: flex;
+  padding: 8px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.rb-tree__new {
+  height: 28px;
+  padding: 0 10px;
+  font: inherit;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.rb-tree__list,
+.rb-tree__group {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rb-tree__row {
+  display: flex;
+  align-items: center;
+  height: 28px;
+  box-sizing: border-box;
+  font-size: 14px;
+  line-height: 28px;
+  padding-right: 8px;
+  cursor: pointer;
+}
+
+.rb-tree__note {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rb-tree__note.is-active {
+  color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 12%, transparent);
+}
+
+.rb-tree__toggle {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.rb-tree__add {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  font: inherit;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.rb-tree__folder:hover .rb-tree__add,
+.rb-tree__add:focus-visible {
+  opacity: 1;
+}
+
+.rb-tree__row:focus-visible,
+.rb-tree__toggle:focus-visible,
+.rb-tree__add:focus-visible,
+.rb-tree__new:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+
+.rb-tree__empty {
+  margin: 0;
+  padding: 12px 8px;
+  color: var(--ink);
+  opacity: 0.6;
+}
