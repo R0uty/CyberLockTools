@@ -1,0 +1,75 @@
+import React, { useMemo } from 'react'
+import { parseFrontmatter } from '../vault/note.js'
+import '../styles/shell/shell.css'
+
+const HIDDEN_PROPERTIES = new Set(['snapshot'])
+const HEADING = /^(#{1,2})\s+(.+?)\s*#*\s*$/
+const FENCE = /^\s*(```|~~~)/
+
+function formatValue(value) {
+  return typeof value === 'string' ? value : JSON.stringify(value)
+}
+
+function outlineOf(content) {
+  const headings = []
+  let fence = null
+  for (const line of String(content ?? '').split(/\r?\n/)) {
+    const fenceMatch = FENCE.exec(line)
+    if (fenceMatch) {
+      if (!fence) fence = fenceMatch[1]
+      else if (fence === fenceMatch[1]) fence = null
+      continue
+    }
+    if (fence) continue
+    const match = HEADING.exec(line)
+    if (match) headings.push({ level: match[1].length, text: match[2] })
+  }
+  return headings
+}
+
+export default function SidePane({ note }) {
+  const { properties, error, outline } = useMemo(() => {
+    const parsed = parseFrontmatter(note?.body)
+    return {
+      properties: Object.entries(parsed.data).filter(([key]) => !HIDDEN_PROPERTIES.has(key)),
+      error: parsed.error,
+      outline: outlineOf(parsed.content),
+    }
+  }, [note?.body])
+
+  return (
+    <aside className="rb-side" aria-label="Note details">
+      <section className="rb-side__section">
+        <h2 className="rb-side__heading">Properties</h2>
+        {error ? (
+          <p className="rb-side__error">Properties could not be read: the YAML is invalid</p>
+        ) : properties.length === 0 ? (
+          <p className="rb-side__empty">No properties</p>
+        ) : (
+          <dl className="rb-side__props">
+            {properties.map(([key, value]) => (
+              <div key={key} className="rb-side__prop">
+                <dt>{key}</dt>
+                <dd>{formatValue(value)}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </section>
+      <section className="rb-side__section">
+        <h2 className="rb-side__heading">Outline</h2>
+        {outline.length === 0 ? (
+          <p className="rb-side__empty">No headings</p>
+        ) : (
+          <ul className="rb-side__outline">
+            {outline.map((heading, index) => (
+              <li key={index} className={`rb-side__item rb-side__item--h${heading.level}`}>
+                {heading.text}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </aside>
+  )
+}
