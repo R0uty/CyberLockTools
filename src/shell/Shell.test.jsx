@@ -1,10 +1,14 @@
 /* @vitest-environment jsdom */
 import React from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, configure, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import Shell from './Shell.jsx'
 import { createMemoryStore } from '../vault/store.js'
 import { createNote } from '../vault/note.js'
+
+// The full shell is a large tree, and role queries over it can take more than
+// the default 1s when the suite runs cold.
+configure({ asyncUtilTimeout: 5000 })
 
 function createStorageMock() {
   let store = {}
