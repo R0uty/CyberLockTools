@@ -312,7 +312,7 @@ describe('adapter loading', () => {
     const doc = noteWith(serializeBlock('hash', { input: { text: 'a' }, output: '' }))
     mount(doc)
     expect(screen.getByText('Loading…')).toBeTruthy()
-    expect(screen.queryByText("This tool's input is not saved in the note yet.")).toBeNull()
+    expect(screen.queryByText("This tool has no saved form, so its input is not saved in the note.")).toBeNull()
     expect(screen.queryByText("This tool's saved form could not be loaded.")).toBeNull()
     expect(screen.queryByRole('button', { name: 'Generate Hash' })).toBeNull()
     await act(async () => {

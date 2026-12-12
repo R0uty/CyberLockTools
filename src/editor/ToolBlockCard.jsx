@@ -4,7 +4,7 @@ import { adapterFor, hasAdapter, loadAdapter } from '../blocks/adapters'
 import { SeoContext } from '../hooks/seoContext'
 import { TOOL_COMPONENTS } from '../shell/toolComponents'
 
-const FALLBACK = "This tool's input is not saved in the note yet."
+const FALLBACK = "This tool has no saved form, so its input is not saved in the note."
 const LOAD_FAILED = "This tool's saved form could not be loaded."
 const SECRET_HINT = 'Not saved in the note'
 
@@ -205,7 +205,7 @@ class EmbedBoundary extends React.Component {
   }
 }
 
-// The tool is shown as-is: nothing it does is saved in the note, and it must not change the page title or meta.
+// The embedded tool is shown when a tool has no adapter or its adapter failed to load; nothing it does is saved in the note, and it must not change the page title or meta.
 function EmbeddedTool({ title }) {
   const Component = TOOL_COMPONENTS[title]
   if (!Component) return null

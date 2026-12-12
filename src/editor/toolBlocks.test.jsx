@@ -98,7 +98,7 @@ describe('tool blocks', () => {
   it('known tool without an adapter shows the fallback', () => {
     const doc = noteWith('```tool:hash\n```')
     mount(doc)
-    expect(screen.getByText("This tool's input is not saved in the note yet.")).toBeTruthy()
+    expect(screen.getByText("This tool has no saved form, so its input is not saved in the note.")).toBeTruthy()
     expect(screen.getByText('Hash Generator')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Edit source' })).toBeTruthy()
     expect(getEditorText(LABEL)).toBe(doc)
@@ -189,7 +189,7 @@ describe('embedded tools', () => {
     const doc = noteWith('```tool:hash\n```')
     const view = mount(doc)
     expect(await screen.findByRole('button', { name: 'Generate Hash' })).toBeTruthy()
-    expect(view.contentDOM.textContent).toContain("This tool's input is not saved in the note yet.")
+    expect(view.contentDOM.textContent).toContain("This tool has no saved form, so its input is not saved in the note.")
     expect(document.title).toBe('Rootbook')
     expect(getEditorText(LABEL)).toBe(doc)
   })
