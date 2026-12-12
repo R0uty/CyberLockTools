@@ -14,6 +14,13 @@ export const ADAPTER_LOADERS = {
   url: () => import('./adapters/url.js'),
   timestamp: () => import('./adapters/timestamp.js'),
   revshell: () => import('./adapters/revshell.js'),
+  rot: () => import('./adapters/rot.js'),
+  'html-entities': () => import('./adapters/html-entities.js'),
+  hash: () => import('./adapters/hash.js'),
+  'jwt-encode': () => import('./adapters/jwt-encode.js'),
+  'number-base': () => import('./adapters/number-base.js'),
+  color: () => import('./adapters/color.js'),
+  dsl: () => import('./adapters/dsl.js'),
 }
 
 let override = null

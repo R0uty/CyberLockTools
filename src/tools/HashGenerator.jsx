@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { copyText } from '../utils/clipboard'
-import CryptoJS from 'crypto-js'
+import { hashText } from '../utils/hashGenerator'
 import { useSEO } from '../hooks/useSEO'
 
 export default function HashGenerator() {
@@ -32,30 +32,7 @@ export default function HashGenerator() {
         return
       }
 
-      let hash = ''
-
-      switch (algorithm) {
-        case 'MD5':
-          hash = CryptoJS.MD5(input).toString()
-          break
-        case 'SHA-1':
-          hash = CryptoJS.SHA1(input).toString()
-          break
-        case 'SHA-256':
-          hash = CryptoJS.SHA256(input).toString()
-          break
-        case 'SHA-384':
-          hash = CryptoJS.SHA384(input).toString()
-          break
-        case 'SHA-512':
-          hash = CryptoJS.SHA512(input).toString()
-          break
-        case 'RIPEMD-160':
-          hash = CryptoJS.RIPEMD160(input).toString()
-          break
-        default:
-          hash = CryptoJS.SHA256(input).toString()
-      }
+      const hash = hashText(input, algorithm)
 
       setOutput(hash)
     } catch (err) {
