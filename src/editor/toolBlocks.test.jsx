@@ -7,6 +7,7 @@ import { EditorView } from '@codemirror/view'
 import NoteEditor from './NoteEditor.jsx'
 import { getEditorText, getEditorView } from './editorTestUtils.js'
 import { setAdapters } from '../blocks/adapters.js'
+import jwtAdapter from '../blocks/adapters/jwt.js'
 import { findToolBlocks } from '../blocks/findToolBlocks.js'
 import { parseBlockBody, serializeBlock } from '../blocks/blockFormat.js'
 import { writeBlock } from './toolBlocks.jsx'
@@ -165,6 +166,20 @@ describe('tool blocks', () => {
     act(() => { fireEvent.change(input, { target: { value: 'q' } }) })
     expect(screen.getByLabelText('Token')).toBe(input)
     expect(document.activeElement).toBe(input)
+  })
+})
+
+describe('registered adapters', () => {
+  it('jwt block decodes and saves output', () => {
+    setAdapters({ jwt: jwtAdapter })
+    const b64 = (o) => btoa(JSON.stringify(o)).replace(/=+$/, '')
+    const token = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: '1' })}.sig`
+    const view = mount(noteWith(serializeBlock('jwt', { input: { token: '' }, output: '' })))
+    act(() => { fireEvent.change(screen.getByLabelText('Token'), { target: { value: token } }) })
+    const parsed = parseBlockBody(blockAt(view).body)
+    expect(parsed.ok).toBe(true)
+    expect(parsed.input.token).toBe(token)
+    expect(parsed.output.startsWith('Header\n')).toBe(true)
   })
 })
 
