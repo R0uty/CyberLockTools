@@ -8,6 +8,13 @@ function expectNoRemote(html) {
 }
 
 describe('renderPreview', () => {
+  it('renders a tool fence as a plain code block', () => {
+    const html = renderPreview('```tool:jwt\ntoken: <img src=x onerror=alert(1)>\n```')
+    expect(html).toMatch(/<pre><code[^>]*>/)
+    expect(html).toContain('token: &lt;img src=x onerror=alert(1)&gt;')
+    expect(html).not.toMatch(/<img/i)
+  })
+
   it('drops a <style> element that follows other content', () => {
     const html = renderPreview('x\n\n<style>body{background:url(https://evil.test/a.png)}</style>')
     expectNoRemote(html)

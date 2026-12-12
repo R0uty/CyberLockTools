@@ -1,7 +1,9 @@
 import React, { useEffect, useRef } from 'react'
 import { Annotation, EditorState } from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
-import { markdown } from '@codemirror/lang-markdown'
+import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
+import { markdownKeymap, markdownLanguage } from '@codemirror/lang-markdown'
+import { tags } from '@lezer/highlight'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
 
 const silent = Annotation.define()
@@ -22,11 +24,13 @@ const theme = EditorView.theme({
   '.cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground': {
     backgroundColor: 'var(--grid)',
   },
-  '.cm-content .cm-monospace, .cm-content code': {
-    fontFamily: "'IBM Plex Mono', monospace",
-    fontSize: '13px',
-  },
 })
+
+const codeFont = syntaxHighlighting(
+  HighlightStyle.define([
+    { tag: tags.monospace, fontFamily: "'IBM Plex Mono', monospace", fontSize: '13px' },
+  ]),
+)
 
 function insertAsBlock(view, text) {
   const { from, to } = view.state.selection.main
@@ -58,7 +62,9 @@ export default function NoteEditor({ value, onChange, apiRef, extensions, label 
       state: EditorState.create({
         doc: initial,
         extensions: [
-          markdown(),
+          markdownLanguage,
+          keymap.of(markdownKeymap),
+          codeFont,
           history(),
           keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
           EditorView.lineWrapping,

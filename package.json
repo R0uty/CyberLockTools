@@ -20,6 +20,7 @@
     "@codemirror/view": "^6.44.3",
     "@fontsource/ibm-plex-mono": "^5.3.2",
     "@fontsource/ibm-plex-sans": "^5.3.1",
+    "@lezer/highlight": "^1.2.5",
     "cronstrue": "^3.14.0",
     "crypto-js": "^4.2.0",
     "dompurify": "^3.4.1",

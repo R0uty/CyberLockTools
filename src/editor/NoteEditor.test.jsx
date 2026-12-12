@@ -56,4 +56,13 @@ describe('NoteEditor', () => {
     act(() => { undo(getEditorView('Note text')) })
     expect(getEditorText('Note text')).toBe('start')
   })
+
+  it('styles fenced and inline code in the mono font', () => {
+    render(<NoteEditor value={'```tool:jwt\nalg: HS256\n```\n\nuse `inline` here'} onChange={() => {}} label="Note text" />)
+    const view = getEditorView('Note text')
+    const monoSpan = (text) => [...view.dom.querySelectorAll('.cm-line span')]
+      .find((el) => el.textContent.includes(text) && getComputedStyle(el).fontFamily.includes('IBM Plex Mono'))
+    expect(monoSpan('alg: HS256')).toBeTruthy()
+    expect(monoSpan('inline')).toBeTruthy()
+  })
 })
