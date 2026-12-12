@@ -1,9 +1,10 @@
 import React, { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { renderPreview } from './previewHtml.js'
 import { sanitizeFileName, titleFromPath } from '../vault/note.js'
 import '../styles/shell/shell.css'
 
 const NoteEditor = React.lazy(() => import('../editor/NoteEditor.jsx'))
+
+const loadPreview = () => import('./previewHtml.js')
 
 const SAVED = 'Saved'
 const SAVING = 'Saving…'
@@ -36,6 +37,8 @@ export default function NotePane({
   const [renameError, setRenameError] = useState('')
   const [confirming, setConfirming] = useState(false)
   const [deleteError, setDeleteError] = useState('')
+  // The preview renderer loads on first use; `false` means the load failed.
+  const [renderer, setRenderer] = useState(null)
 
   // Reset per-note state while rendering so a new note never flashes the old one.
   if (syncedPath !== note.path) {
@@ -256,9 +259,19 @@ export default function NotePane({
     }
   }
 
+  useEffect(() => {
+    if (mode !== 'preview' || renderer) return undefined
+    let live = true
+    loadPreview().then(
+      (mod) => { if (live) setRenderer(() => mod.renderPreview) },
+      () => { if (live) setRenderer(false) },
+    )
+    return () => { live = false }
+  }, [mode, renderer])
+
   const previewHtml = useMemo(
-    () => (mode === 'preview' ? renderPreview(body) : ''),
-    [mode, body],
+    () => (mode === 'preview' && renderer ? renderer(body) : ''),
+    [mode, body, renderer],
   )
 
   return (
@@ -311,6 +324,10 @@ export default function NotePane({
             label="Note text"
           />
         </Suspense>
+      ) : renderer === false ? (
+        <p className="rb-note__error" role="alert">Preview could not be loaded</p>
+      ) : !renderer ? (
+        <p className="rb-note__loading">Loading preview…</p>
       ) : (
         <div className="rb-note__preview" dangerouslySetInnerHTML={{ __html: previewHtml }} />
       )}

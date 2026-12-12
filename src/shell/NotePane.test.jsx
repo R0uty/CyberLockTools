@@ -78,17 +78,26 @@ describe('NotePane', () => {
     removeDocument.mockRestore()
   })
 
-  it('preview strips script vectors', () => {
+  it('shows Loading preview… until the renderer loads', async () => {
+    render(<NotePane note={base} onSave={vi.fn()} onRename={vi.fn()} onDelete={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
+    expect(screen.getByText('Loading preview…')).toBeTruthy()
+    await waitFor(() => expect(screen.queryByText('Loading preview…')).toBeNull())
+  })
+
+  it('preview strips script vectors', async () => {
     const evil = { ...base, body: '<img src=x onerror="alert(1)">\n\n[x](javascript:alert(1))\n\n<script>alert(1)</script>' }
     const { container } = render(<NotePane note={evil} onSave={vi.fn()} onRename={vi.fn()} onDelete={vi.fn()} />)
     fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
+    await waitFor(() => expect(container.querySelector('.rb-note__preview')).not.toBeNull())
     expect(container.innerHTML).not.toMatch(/onerror|javascript:|<script/i)
   })
 
-  it('blocks remote images and opens links safely in preview', () => {
+  it('blocks remote images and opens links safely in preview', async () => {
     const md = { ...base, body: '![x](https://evil.test/p.png)\n\n[l](https://example.test)\n\n![d](data:image/png;base64,AAAA)' }
     const { container } = render(<NotePane note={md} onSave={vi.fn()} onRename={vi.fn()} onDelete={vi.fn()} />)
     fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
+    await waitFor(() => expect(container.querySelector('.rb-note__preview')).not.toBeNull())
     expect(container.innerHTML).not.toContain('evil.test')
     expect(container.innerHTML).toContain('[remote image blocked]')
     expect(container.innerHTML).toContain('data:image/png')
