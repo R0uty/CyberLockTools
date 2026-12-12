@@ -21,6 +21,12 @@ export const ADAPTER_LOADERS = {
   'number-base': () => import('./adapters/number-base.js'),
   color: () => import('./adapters/color.js'),
   dsl: () => import('./adapters/dsl.js'),
+  yaml: () => import('./adapters/yaml.js'),
+  markdown: () => import('./adapters/markdown.js'),
+  xml: () => import('./adapters/xml.js'),
+  'sql-format': () => import('./adapters/sql-format.js'),
+  csv: () => import('./adapters/csv.js'),
+  css: () => import('./adapters/css.js'),
 }
 
 let override = null
