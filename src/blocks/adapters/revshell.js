@@ -5,6 +5,10 @@ const PAYLOADS = Object.values(reverseShellPayloads).flatMap((category) => categ
 const PAYLOAD_NAMES = PAYLOADS.map((payload) => payload.name)
 const LISTENERS = Object.keys(listenerCommands)
 
+// generatePayload fills the template with String.replace, so a `$` in a value would read as a
+// replacement pattern (`$&` inserts the match); `$$` inserts one literal `$`.
+const literal = (value) => value.replaceAll('$', '$$$$')
+
 export default {
   slug: 'revshell',
   fields: [
@@ -23,7 +27,7 @@ export default {
     const command = Object.hasOwn(listenerCommands, listener) ? listenerCommands[listener] : null
     if (!command) return { error: `Unknown listener "${listener}"` }
     return {
-      output: `${generatePayload(template.code, host, port)}\n\nListener\n${generatePayload(command.command, host, port)}`,
+      output: `${generatePayload(template.code, literal(host), literal(port))}\n\nListener\n${generatePayload(command.command, literal(host), literal(port))}`,
     }
   },
 }

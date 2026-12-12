@@ -45,6 +45,12 @@ The phase 1b reviews rated these as minor and left them for later.
 - **Block card:**
   - A number field's draft stays visible over an outside change until the field loses focus.
   - The card decides whether the saved input changed by comparing `JSON.stringify` output, so it depends on key order.
+  - A number field holding the text "12" shows as empty. In the note it is a quoted string.
+  - The "Not saved in the note" hint is wrong for a hand-typed secret. It still shows for a secret typed by hand into the note's source, until the next write removes it.
+  - Tools that finish later, such as regex, write twice per edit. The input is written first, then the output, so undo can land on input with no output.
+- **Adapter loading:**
+  - The `loadAdapter` retry after a failed load is untested.
+  - Tests change the exported `ADAPTER_LOADERS` directly, because there is no `setLoaders` test hook.
 - **Encoders:**
   - ROT treats a non-numeric shift as no shift instead of reporting it.
   - html-entities, ROT and jwt-encode do not wrap their utils in try/catch, so a util that starts throwing would escape `run`.
@@ -57,10 +63,10 @@ The phase 1b reviews rated these as minor and left them for later.
   - The diff fields are labelled "Original" and "Updated".
   - The QR size and error-level ranges are written twice, in the adapter and in the preview.
   - A whitespace-only regex replacement still shows a "Replaced" section.
+  - Regex starts a new Worker on every keystroke and does not stop the previous one.
   - `asText` is duplicated in `http-headers.js` and `cors.js`, and its object branch is dead.
   - CSP bodies for `None` are untested, and flag ordering is tested only with a trailing flag.
 - **Payload generators:**
-  - xxe does not guard `targetFile` with `?? ''`. It cannot happen today because the card merges the defaults.
   - The name fallbacks in `payloadList` (title, description, `Payload n`) are untested.
 
 ## Phase 1 review follow-ups
@@ -76,7 +82,6 @@ The final phase 1 review rated all of these "can wait".
   - A refused `writeBlock` is silent.
   - Inserting a block while the cursor is inside another fenced block splits that block. Undo restores it.
 - **Adapters:**
-  - revshell inherits `String.replace` `$`-patterns from `generatePayload` (for example `$&` in LHOST).
   - base64 encode spreads the bytes into `String.fromCharCode`. Above about 100k characters it throws, and the user sees "Invalid Base64 input".
 - **Embedded tools:**
   - `EmbedBoundary` has no test and does not log in `componentDidCatch`.

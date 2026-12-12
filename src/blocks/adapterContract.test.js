@@ -11,6 +11,8 @@ describe('adapter contract', () => {
     expect(Object.values(TOOL_SLUGS)).toContain(slug)
     for (const f of adapter.fields) {
       expect(['text', 'textarea', 'select', 'checkbox', 'number']).toContain(f.kind)
+      // Only a text field renders as a password input with the "Not saved in the note" hint.
+      if (f.secret) expect(f.kind).toBe('text')
       if (f.secret) expect(adapter.defaults[f.name]).toBe('')
       else expect(Object.hasOwn(adapter.defaults, f.name)).toBe(true)
       if (f.kind === 'select') expect(f.options).toContain(adapter.defaults[f.name])
