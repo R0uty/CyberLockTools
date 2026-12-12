@@ -337,6 +337,7 @@ export default function NotePane({
             onChange={handleBodyChange}
             apiRef={editorApiRef}
             onOpenTool={onOpenTool}
+            onOpenLink={onOpenLink}
             label="Note text"
           />
         </Suspense>

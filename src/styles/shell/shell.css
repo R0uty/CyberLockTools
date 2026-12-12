@@ -226,6 +226,7 @@
   background: var(--panel);
 }
 .rb-note__editor .rb-md-link { color: var(--blue); cursor: text; }
+.rb-note__editor .rb-md-wikilink { color: var(--blue); text-decoration: underline; cursor: pointer; }
 .rb-note__editor .rb-md-quote { border-left: 2px solid var(--rule); padding-left: 12px; }
 
 /* Tool blocks: cards that replace `tool:<slug>` fences in the editor */

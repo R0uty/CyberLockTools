@@ -1,7 +1,7 @@
 /* @vitest-environment jsdom */
 import React from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { undo } from '@codemirror/commands'
 import NoteEditor from './NoteEditor.jsx'
 import { getEditorText, getEditorView, setEditorText } from './editorTestUtils.js'
@@ -127,5 +127,13 @@ describe('NoteEditor', () => {
       .find((el) => el.textContent.includes(text) && getComputedStyle(el).fontFamily.includes('IBM Plex Mono'))
     expect(monoSpan('alg: HS256')).toBeTruthy()
     expect(monoSpan('inline')).toBeTruthy()
+  })
+
+  it('opens a [[link]] on mousedown', () => {
+    const onOpenLink = vi.fn()
+    render(<NoteEditor value={'see [[Recon]]\n\nend'} onChange={() => {}} onOpenLink={onOpenLink} label="Note text" />)
+    const link = document.querySelector('.rb-md-wikilink')
+    fireEvent.mouseDown(link, { button: 0 })
+    expect(onOpenLink).toHaveBeenCalledWith('Recon')
   })
 })

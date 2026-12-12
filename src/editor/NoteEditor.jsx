@@ -4,6 +4,7 @@ import { EditorView, keymap } from '@codemirror/view'
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
 import { markdownKeymap, markdownLanguage } from '@codemirror/lang-markdown'
 import { livePreview } from './livePreview'
+import { wikiLinks } from './wikiLinks'
 import { openToolHandler, toolBlocks } from './toolBlocks.jsx'
 import { tags } from '@lezer/highlight'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
@@ -51,17 +52,19 @@ function insertAsBlock(view, text) {
   })
 }
 
-export default function NoteEditor({ value, onChange, apiRef, onOpenTool, extensions, label }) {
+export default function NoteEditor({ value, onChange, apiRef, onOpenTool, onOpenLink, extensions, label }) {
   const hostRef = useRef(null)
   const viewRef = useRef(null)
   const onChangeRef = useRef(onChange)
   const onOpenToolRef = useRef(onOpenTool)
+  const onOpenLinkRef = useRef(onOpenLink)
   const initialRef = useRef({ value, extensions, label, canOpenTool: Boolean(onOpenTool) })
   const emittedRef = useRef([])
 
   useEffect(() => {
     onChangeRef.current = onChange
     onOpenToolRef.current = onOpenTool
+    onOpenLinkRef.current = onOpenLink
   })
 
   useEffect(() => {
@@ -75,6 +78,7 @@ export default function NoteEditor({ value, onChange, apiRef, onOpenTool, extens
           keymap.of(markdownKeymap),
           codeFont,
           livePreview,
+          wikiLinks((target) => onOpenLinkRef.current?.(target)),
           toolBlocks(),
           canOpenTool ? openToolHandler.of((slug) => onOpenToolRef.current?.(slug)) : [],
           history(),
