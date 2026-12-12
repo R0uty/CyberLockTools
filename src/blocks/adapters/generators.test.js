@@ -124,10 +124,12 @@ describe('cron', () => {
 })
 
 describe('regex', () => {
+  const added = []
   afterEach(() => {
     vi.useRealTimers()
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
+    for (const key of added.splice(0)) delete URL[key]
   })
 
   it('lists matches by string offset and the replaced text', async () => {
@@ -163,8 +165,12 @@ describe('regex', () => {
       postMessage() {}
       terminate() { terminate() }
     })
-    if (!URL.createObjectURL) URL.createObjectURL = () => 'blob:stub'
-    if (!URL.revokeObjectURL) URL.revokeObjectURL = () => {}
+    for (const key of ['createObjectURL', 'revokeObjectURL']) {
+      if (!URL[key]) {
+        URL[key] = () => {}
+        added.push(key)
+      }
+    }
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:stub')
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
 
