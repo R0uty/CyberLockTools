@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react'
-import { Annotation, EditorState } from '@codemirror/state'
+import { Annotation, EditorState, Transaction } from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
 import { markdownKeymap, markdownLanguage } from '@codemirror/lang-markdown'
@@ -7,6 +7,9 @@ import { tags } from '@lezer/highlight'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
 
 const silent = Annotation.define()
+
+// Texts the editor emitted that the parent has not echoed back yet. Capped in case a parent never echoes.
+const MAX_UNECHOED = 64
 
 const theme = EditorView.theme({
   '&': {
@@ -50,6 +53,7 @@ export default function NoteEditor({ value, onChange, apiRef, extensions, label 
   const viewRef = useRef(null)
   const onChangeRef = useRef(onChange)
   const initialRef = useRef({ value, extensions, label })
+  const emittedRef = useRef([])
 
   useEffect(() => {
     onChangeRef.current = onChange
@@ -72,7 +76,11 @@ export default function NoteEditor({ value, onChange, apiRef, extensions, label 
           EditorView.contentAttributes.of({ 'aria-label': initialLabel, 'aria-multiline': 'true' }),
           EditorView.updateListener.of((update) => {
             if (update.docChanged && !update.transactions.some((tr) => tr.annotation(silent))) {
-              onChangeRef.current(update.state.doc.toString())
+              const text = update.state.doc.toString()
+              const emitted = emittedRef.current
+              emitted.push(text)
+              if (emitted.length > MAX_UNECHOED) emitted.shift()
+              onChangeRef.current(text)
             }
           }),
           ...(extra || []),
@@ -86,12 +94,23 @@ export default function NoteEditor({ value, onChange, apiRef, extensions, label 
     }
   }, [])
 
+  // A value the editor emitted itself is an echo, even a stale one that arrives after newer typing.
+  // Only a value it never emitted is an outside change and replaces the doc.
   useEffect(() => {
     const view = viewRef.current
-    if (!view || view.state.doc.toString() === value) return
+    if (!view) return
+    const emitted = emittedRef.current
+    // Values arrive in the order they were emitted, so match the oldest copy first.
+    const echo = emitted.indexOf(value)
+    if (echo !== -1) {
+      emitted.splice(0, echo + 1)
+      return
+    }
+    emitted.length = 0
+    if (view.state.doc.toString() === value) return
     view.dispatch({
       changes: { from: 0, to: view.state.doc.length, insert: value },
-      annotations: silent.of(true),
+      annotations: [silent.of(true), Transaction.addToHistory.of(false)],
     })
   }, [value])
 

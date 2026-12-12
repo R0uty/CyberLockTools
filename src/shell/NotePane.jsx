@@ -1,4 +1,4 @@
-import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import React, { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { renderPreview } from './previewHtml.js'
 import { sanitizeFileName, titleFromPath } from '../vault/note.js'
 import '../styles/shell/shell.css'
@@ -7,20 +7,30 @@ const NoteEditor = React.lazy(() => import('../editor/NoteEditor.jsx'))
 
 const SAVED = 'Saved'
 const SAVING = 'Saving…'
+const RESTORED = 'Unsaved changes restored'
 
 function folderOf(path) {
   const index = path.lastIndexOf('/')
   return index === -1 ? '' : path.slice(0, index + 1)
 }
 
-export default function NotePane({ note, onSave, onRename, onDelete, autosaveMs = 400 }) {
+function openNote(note, draft) {
+  const restored = draft !== undefined
+  return { id: note.id, body: restored ? draft : note.body, restored }
+}
+
+function notSaved(err) {
+  return `Not saved: ${err?.message || 'unknown error'}`
+}
+
+export default function NotePane({ note, draft, onSave, onRename, onDelete, onUnsaved, autosaveMs = 400 }) {
   const title = titleFromPath(note.path)
-  const [syncedId, setSyncedId] = useState(note.id)
+  const [opened, setOpened] = useState(() => openNote(note, draft))
   const [syncedPath, setSyncedPath] = useState(note.path)
-  const [body, setBody] = useState(note.body)
+  const [body, setBody] = useState(opened.body)
   const [name, setName] = useState(title)
   const [mode, setMode] = useState('edit')
-  const [status, setStatus] = useState(SAVED)
+  const [status, setStatus] = useState(opened.restored ? RESTORED : SAVED)
   const [renameError, setRenameError] = useState('')
   const [confirming, setConfirming] = useState(false)
   const [deleteError, setDeleteError] = useState('')
@@ -30,75 +40,123 @@ export default function NotePane({ note, onSave, onRename, onDelete, autosaveMs 
     setSyncedPath(note.path)
     setName(title)
   }
-  if (syncedId !== note.id) {
-    setSyncedId(note.id)
-    setBody(note.body)
+  if (opened.id !== note.id) {
+    const next = openNote(note, draft)
+    setOpened(next)
+    setBody(next.body)
     setMode('edit')
-    setStatus(SAVED)
+    setStatus(next.restored ? RESTORED : SAVED)
     setRenameError('')
     setConfirming(false)
     setDeleteError('')
   }
 
-
   const timerRef = useRef(null)
   const pendingRef = useRef(null)
+  const bodyRef = useRef(opened.body)
   const noteRef = useRef(note)
   const onSaveRef = useRef(onSave)
+  const onUnsavedRef = useRef(onUnsaved)
+  const autosaveRef = useRef(autosaveMs)
   const busyRef = useRef(false)
-  const mountedRef = useRef(true)
+  // The open note's session. Work that started under another session must not touch this one.
+  const sessionRef = useRef(null)
+  const savingRef = useRef(null)
+  const renamingRef = useRef(null)
 
   useEffect(() => {
     noteRef.current = note
     onSaveRef.current = onSave
+    onUnsavedRef.current = onUnsaved
+    autosaveRef.current = autosaveMs
   })
 
-  // Declared before the flush effect so its cleanup runs first on unmount.
-  useEffect(() => {
-    mountedRef.current = true
-    return () => {
-      mountedRef.current = false
-    }
-  }, [])
-
-  // Cleanup runs when the note changes or the pane unmounts, before the refs above update.
-  useEffect(() => {
-    return () => {
-      clearTimeout(timerRef.current)
-      const pending = pendingRef.current
-      pendingRef.current = null
-      if (!pending) return
-      Promise.resolve(onSaveRef.current({ ...noteRef.current, body: pending.body })).catch((err) => {
-        if (mountedRef.current) setStatus(`Not saved: ${err?.message || 'unknown error'}`)
-        else console.error('Rootbook: could not save note on close', err)
-      })
-    }
-  }, [note.id])
-
-  const schedule = () => {
-    clearTimeout(timerRef.current)
-    timerRef.current = setTimeout(flush, autosaveMs)
+  const reportUnsaved = (target, text, err) => {
+    if (onUnsavedRef.current) onUnsavedRef.current(target, text, err)
+    else console.error('Rootbook: could not save note', err)
   }
 
   // Saves the latest pending body. Held back while a rename or delete is in flight.
-  const flush = async () => {
+  const flush = () => {
     const pending = pendingRef.current
-    if (!pending || busyRef.current) return
+    const session = sessionRef.current
+    if (!pending || !session || busyRef.current) return
     pendingRef.current = null
+    const target = noteRef.current
     setStatus(SAVING)
-    try {
-      await onSaveRef.current({ ...noteRef.current, body: pending.body })
-      if (!pendingRef.current) setStatus(SAVED)
-    } catch (err) {
-      if (!pendingRef.current) pendingRef.current = pending
-      setStatus(`Not saved: ${err?.message || 'unknown error'}`)
-    }
+    // `let`, because a save that throws synchronously reaches `finally` before the assignment.
+    let saving
+    saving = (async () => {
+      try {
+        await onSaveRef.current({ ...target, body: pending.body })
+        if (sessionRef.current === session && !pendingRef.current) setStatus(SAVED)
+      } catch (err) {
+        if (sessionRef.current === session) {
+          if (!pendingRef.current) pendingRef.current = pending
+          setStatus(notSaved(err))
+        } else if (!session.handedOff) {
+          // The note was closed while this save ran, and no newer text was handed off after it.
+          reportUnsaved(target, pending.body, err)
+        }
+      } finally {
+        if (savingRef.current === saving) savingRef.current = null
+      }
+    })()
+    savingRef.current = saving
   }
 
   const flushRef = useRef(flush)
   useEffect(() => {
     flushRef.current = flush
   })
+
+  const schedule = () => {
+    clearTimeout(timerRef.current)
+    timerRef.current = setTimeout(() => flushRef.current(), autosaveRef.current)
+  }
+  const scheduleRef = useRef(schedule)
+  useEffect(() => {
+    scheduleRef.current = schedule
+  })
+
+  // A layout effect, so the session ends in the same commit that shows the next note.
+  // Its cleanup runs on note change or unmount, before the refs above update.
+  useLayoutEffect(() => {
+    const session = { handedOff: false }
+    sessionRef.current = session
+    bodyRef.current = opened.body
+    busyRef.current = false
+    savingRef.current = null
+    renamingRef.current = null
+    pendingRef.current = opened.restored ? { body: opened.body } : null
+    if (opened.restored) scheduleRef.current()
+    return () => {
+      sessionRef.current = null
+      clearTimeout(timerRef.current)
+      const pending = pendingRef.current
+      pendingRef.current = null
+      if (!pending) return
+      session.handedOff = true
+      const save = onSaveRef.current
+      const unsaved = onUnsavedRef.current
+      const write = (target) => {
+        let result
+        try {
+          result = Promise.resolve(save({ ...target, body: pending.body }))
+        } catch (err) {
+          result = Promise.reject(err)
+        }
+        result.catch((err) => {
+          if (unsaved) unsaved(target, pending.body, err)
+          else console.error('Rootbook: could not save note on close', err)
+        })
+      }
+      // A rename in flight decides the path the text is saved under.
+      const renaming = renamingRef.current
+      if (renaming) renaming.then(write)
+      else write(noteRef.current)
+    }
+  }, [opened])
 
   // React does not unmount on reload or tab close, so save the pending body as the page goes away.
   useEffect(() => {
@@ -119,47 +177,72 @@ export default function NotePane({ note, onSave, onRename, onDelete, autosaveMs 
   }, [])
 
   const handleBodyChange = (next) => {
+    bodyRef.current = next
     setBody(next)
     setStatus(SAVING)
     pendingRef.current = { body: next }
     schedule()
   }
 
-  const commitRename = async () => {
+  const commitRename = () => {
     const value = name.trim()
     if (busyRef.current || !value || value === title) {
       setName(title)
       return
     }
+    const session = sessionRef.current
+    const isOpen = () => sessionRef.current === session
+    const before = noteRef.current
+    const startBody = bodyRef.current
     const newPath = `${folderOf(note.path)}${sanitizeFileName(value)}.md`
     clearTimeout(timerRef.current)
-    const latestBody = pendingRef.current ? pendingRef.current.body : noteRef.current.body
     busyRef.current = true
     setRenameError('')
-    try {
-      const renamed = await onRename({ ...noteRef.current, body: latestBody }, newPath)
-      noteRef.current = { ...noteRef.current, ...(renamed || {}), path: newPath }
-    } catch (err) {
-      setName(title)
-      setRenameError(
-        err?.code === 'PATH_TAKEN'
-          ? 'A note with that name already exists'
-          : `Could not rename: ${err?.message || 'unknown error'}`,
-      )
-    } finally {
-      busyRef.current = false
-      if (pendingRef.current) schedule()
+    // Resolves with the note to save under: renamed on success, unchanged on failure. Never rejects.
+    const run = async () => {
+      // A save still running would land after the rename and write the old path back.
+      if (savingRef.current) await savingRef.current
+      const latestBody = isOpen() ? bodyRef.current : startBody
+      try {
+        const renamed = await onRename({ ...before, body: latestBody }, newPath)
+        const after = { ...before, ...(renamed || {}), path: newPath }
+        if (isOpen()) noteRef.current = after
+        return after
+      } catch (err) {
+        if (isOpen()) {
+          setName(title)
+          setRenameError(
+            err?.code === 'PATH_TAKEN'
+              ? 'A note with that name already exists'
+              : `Could not rename: ${err?.message || 'unknown error'}`,
+          )
+        }
+        return before
+      } finally {
+        if (isOpen()) {
+          busyRef.current = false
+          if (pendingRef.current) schedule()
+        }
+      }
     }
+    const renaming = run()
+    renamingRef.current = renaming
+    renaming.then(() => {
+      if (renamingRef.current === renaming) renamingRef.current = null
+    })
   }
 
   const confirmDelete = async () => {
+    const session = sessionRef.current
+    const isOpen = () => sessionRef.current === session
     clearTimeout(timerRef.current)
     busyRef.current = true
     setDeleteError('')
     try {
       await onDelete(note)
-      pendingRef.current = null
+      if (isOpen()) pendingRef.current = null
     } catch (err) {
+      if (!isOpen()) return
       setDeleteError(`Could not delete: ${err?.message || 'unknown error'}`)
       setConfirming(false)
       if (pendingRef.current) {
@@ -167,10 +250,9 @@ export default function NotePane({ note, onSave, onRename, onDelete, autosaveMs 
         schedule()
       }
     } finally {
-      busyRef.current = false
+      if (isOpen()) busyRef.current = false
     }
   }
-
 
   const previewHtml = useMemo(
     () => (mode === 'preview' ? renderPreview(body) : ''),

@@ -32,6 +32,47 @@ describe('NoteEditor', () => {
     expect(onChange).not.toHaveBeenCalled()
   })
 
+  it('outside value swap is not undoable', () => {
+    const { rerender } = render(<NoteEditor value="old" onChange={() => {}} label="Note text" />)
+    rerender(<NoteEditor value="new" onChange={() => {}} label="Note text" />)
+    act(() => { undo(getEditorView('Note text')) })
+    expect(getEditorText('Note text')).toBe('new')
+  })
+
+  it('a stale echo of its own text does not overwrite newer typing', () => {
+    const onChange = vi.fn()
+    const { rerender } = render(<NoteEditor value="" onChange={onChange} label="Note text" />)
+    setEditorText('Note text', 'a')
+    setEditorText('Note text', 'ab')
+    rerender(<NoteEditor value="a" onChange={onChange} label="Note text" />)
+    expect(getEditorText('Note text')).toBe('ab')
+    rerender(<NoteEditor value="ab" onChange={onChange} label="Note text" />)
+    expect(getEditorText('Note text')).toBe('ab')
+  })
+
+  it('stale echoes of repeated text never undo newer typing', () => {
+    const onChange = vi.fn()
+    const { rerender } = render(<NoteEditor value="" onChange={onChange} label="Note text" />)
+    setEditorText('Note text', 'a')
+    setEditorText('Note text', 'ab')
+    setEditorText('Note text', 'a')
+    for (const echo of ['a', 'ab', 'a']) {
+      rerender(<NoteEditor value={echo} onChange={onChange} label="Note text" />)
+      expect(getEditorText('Note text')).toBe('a')
+    }
+  })
+
+  it('an outside value equal to earlier typed text still replaces the doc', () => {
+    const onChange = vi.fn()
+    const { rerender } = render(<NoteEditor value="" onChange={onChange} label="Note text" />)
+    setEditorText('Note text', 'a')
+    rerender(<NoteEditor value="a" onChange={onChange} label="Note text" />)
+    rerender(<NoteEditor value="b" onChange={onChange} label="Note text" />)
+    expect(getEditorText('Note text')).toBe('b')
+    rerender(<NoteEditor value="a" onChange={onChange} label="Note text" />)
+    expect(getEditorText('Note text')).toBe('a')
+  })
+
   it('insertText puts a block on its own line', () => {
     const apiRef = { current: null }
     render(<NoteEditor value="a" onChange={() => {}} apiRef={apiRef} label="Note text" />)

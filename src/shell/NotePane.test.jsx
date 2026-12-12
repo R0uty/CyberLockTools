@@ -1,12 +1,22 @@
 /* @vitest-environment jsdom */
 import React from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import NotePane from './NotePane.jsx'
 import SidePane from './SidePane.jsx'
 import { getEditorText, setEditorText } from '../editor/editorTestUtils.js'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+})
+
+function deferred() {
+  let resolve
+  let reject
+  const promise = new Promise((res, rej) => { resolve = res; reject = rej })
+  return { promise, resolve, reject }
+}
 
 const base = { id: 'n1', vaultId: 'v', path: 'Findings/F-03.md', body: '---\nseverity: High\n---\n# F-03\n', createdAt: '', updatedAt: '' }
 
@@ -89,7 +99,8 @@ describe('NotePane', () => {
 
   it('keeps a failed save pending and retries or reports it on note switch', async () => {
     const onSave = vi.fn(async () => { throw new Error('disk full') })
-    const props = { onSave, onRename: vi.fn(), onDelete: vi.fn(), autosaveMs: 400 }
+    const onUnsaved = vi.fn()
+    const props = { onSave, onUnsaved, onRename: vi.fn(), onDelete: vi.fn(), autosaveMs: 400 }
     const { rerender } = render(<NotePane note={base} {...props} />)
     await screen.findByLabelText('Note text')
     vi.useFakeTimers()
@@ -100,8 +111,110 @@ describe('NotePane', () => {
     await act(async () => { rerender(<NotePane note={{ ...base, id: 'n2', path: 'b.md' }} {...props} />) })
     expect(onSave).toHaveBeenCalledTimes(2)
     expect(onSave).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'n1', body: 'x' }))
-    expect(screen.getByText('Not saved: disk full')).toBeTruthy()
+    expect(onUnsaved).toHaveBeenCalledWith(expect.objectContaining({ id: 'n1' }), 'x', expect.any(Error))
+    expect(screen.getByText('Saved')).toBeTruthy()
     vi.useRealTimers()
+  })
+
+  it('failed save on switch keeps the text', async () => {
+    const error = new Error('disk full')
+    const onSave = vi.fn(async () => { throw error })
+    const onUnsaved = vi.fn()
+    const props = { onSave, onUnsaved, onRename: vi.fn(), onDelete: vi.fn(), autosaveMs: 400 }
+    const { rerender } = render(<NotePane note={base} {...props} />)
+    await screen.findByLabelText('Note text')
+    setEditorText('Note text', 'lost?')
+    await act(async () => { rerender(<NotePane note={{ ...base, id: 'n2', path: 'b.md', body: '' }} {...props} />) })
+    expect(onUnsaved).toHaveBeenCalledTimes(1)
+    expect(onUnsaved).toHaveBeenCalledWith(expect.objectContaining({ id: 'n1' }), 'lost?', error)
+    expect(screen.getByText('Saved')).toBeTruthy()
+  })
+
+  it('draft is restored', async () => {
+    const onSave = vi.fn(async n => n)
+    render(<NotePane note={base} draft="kept" onSave={onSave} onRename={vi.fn()} onDelete={vi.fn()} autosaveMs={50} />)
+    expect(screen.getByText('Unsaved changes restored')).toBeTruthy()
+    expect(onSave).not.toHaveBeenCalled()
+    await screen.findByLabelText('Note text')
+    expect(getEditorText('Note text')).toBe('kept')
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ id: 'n1', body: 'kept' })))
+    await waitFor(() => expect(screen.getByText('Saved')).toBeTruthy())
+  })
+
+  it('rename waits for the save in flight', async () => {
+    const save = deferred()
+    const onSave = vi.fn(() => save.promise)
+    const onRename = vi.fn(async (n, path) => ({ ...n, path }))
+    render(<NotePane note={base} onSave={onSave} onRename={onRename} onDelete={vi.fn()} autosaveMs={400} />)
+    await screen.findByLabelText('Note text')
+    vi.useFakeTimers()
+    setEditorText('Note text', 'v2')
+    await act(() => vi.advanceTimersByTimeAsync(400))
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ body: 'v2' }))
+    const title = screen.getByLabelText('Note name')
+    fireEvent.change(title, { target: { value: 'F-01' } })
+    await act(async () => { fireEvent.blur(title) })
+    expect(onRename).not.toHaveBeenCalled()
+    await act(async () => { save.resolve({ ...base, body: 'v2' }) })
+    expect(onRename).toHaveBeenCalledTimes(1)
+    expect(onRename).toHaveBeenCalledWith(expect.objectContaining({ id: 'n1', body: 'v2' }), 'Findings/F-01.md')
+    vi.useRealTimers()
+  })
+
+  it('switch during rename saves under the new path', async () => {
+    const onSave = vi.fn(async n => n)
+    const rename = deferred()
+    const onRename = vi.fn(() => rename.promise)
+    const props = { onSave, onRename, onDelete: vi.fn(), autosaveMs: 400 }
+    const { rerender } = render(<NotePane note={base} {...props} />)
+    await screen.findByLabelText('Note text')
+    const title = screen.getByLabelText('Note name')
+    fireEvent.change(title, { target: { value: 'F-01' } })
+    fireEvent.blur(title)
+    expect(onRename).toHaveBeenCalledWith(expect.objectContaining({ id: 'n1' }), 'Findings/F-01.md')
+    setEditorText('Note text', 'more')
+    rerender(<NotePane note={{ ...base, id: 'n2', path: 'b.md', body: '' }} {...props} />)
+    expect(onSave).not.toHaveBeenCalled()
+    await act(async () => { rename.resolve({ ...base, path: 'Findings/F-01.md' }) })
+    expect(onSave).toHaveBeenCalledTimes(1)
+    expect(onSave).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'n1', path: 'Findings/F-01.md', body: 'more' }))
+    expect(screen.getByLabelText('Note name').value).toBe('b')
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('old save never writes status into the new note', async () => {
+    const save = deferred()
+    const onSave = vi.fn(() => save.promise)
+    const onUnsaved = vi.fn()
+    const props = { onSave, onUnsaved, onRename: vi.fn(), onDelete: vi.fn(), autosaveMs: 400 }
+    const { rerender } = render(<NotePane note={base} {...props} />)
+    await screen.findByLabelText('Note text')
+    vi.useFakeTimers()
+    setEditorText('Note text', 'held')
+    await act(() => vi.advanceTimersByTimeAsync(400))
+    expect(onSave).toHaveBeenCalledTimes(1)
+    const b = { ...base, id: 'n2', path: 'b.md', body: 'bee' }
+    await act(async () => { rerender(<NotePane note={b} {...props} />) })
+    expect(screen.getByText('Saved')).toBeTruthy()
+    const error = new Error('disk full')
+    await act(async () => { save.reject(error) })
+    expect(screen.getByText('Saved')).toBeTruthy()
+    expect(onUnsaved).toHaveBeenCalledWith(expect.objectContaining({ id: 'n1' }), 'held', error)
+    await act(() => vi.advanceTimersByTimeAsync(2000))
+    expect(onSave).toHaveBeenCalledTimes(1)
+    vi.useRealTimers()
+  })
+
+  it('block edit is saved to its own note after a switch', async () => {
+    const onSave = vi.fn(async n => n)
+    const props = { onSave, onRename: vi.fn(), onDelete: vi.fn(), autosaveMs: 400 }
+    const { rerender } = render(<NotePane note={base} {...props} />)
+    await screen.findByLabelText('Note text')
+    const block = '```tool:jwt\ninput: {}\noutput: x\n```'
+    setEditorText('Note text', block)
+    rerender(<NotePane note={{ ...base, id: 'n2', path: 'b.md', body: '' }} {...props} />)
+    expect(onSave).toHaveBeenCalledTimes(1)
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ id: 'n1', body: block }))
   })
 
   it('keeps unsaved text and does not stick on Saving… when delete fails', async () => {

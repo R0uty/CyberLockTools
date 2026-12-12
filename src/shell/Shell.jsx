@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useReducer, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import FileTree from './FileTree.jsx'
 import NotePane from './NotePane.jsx'
 import SidePane from './SidePane.jsx'
@@ -39,6 +39,9 @@ export default function Shell({ store, storageKind }) {
   const [newVaultName, setNewVaultName] = useState('')
   const [shellError, setShellError] = useState(null)
   const [drawerOpen, setDrawerOpen] = useState(false)
+  // Text of notes whose save failed after they were closed, by note id. Restored when the note opens again.
+  const [drafts, setDrafts] = useState({})
+  const draftsRef = useRef(drafts)
 
   const loadVaults = useCallback(() => (
     Promise.resolve()
@@ -120,8 +123,34 @@ export default function Shell({ store, storageKind }) {
     }
   }
 
+  const updateDrafts = (change) => {
+    draftsRef.current = change(draftsRef.current)
+    setDrafts(draftsRef.current)
+  }
+
+  const withoutDraft = (noteId) => (current) => {
+    if (!(noteId in current)) return current
+    const { [noteId]: _dropped, ...rest } = current
+    return rest
+  }
+
+  const keepUnsaved = (note, body) => {
+    updateDrafts((current) => ({ ...current, [note.id]: body }))
+  }
+
+  // A save clears the draft only if no newer draft was kept while it ran.
+  const saveNote = async (note) => {
+    const draftAtStart = draftsRef.current[note.id]
+    const saved = await vault.saveNote(note)
+    if (draftAtStart !== undefined && draftsRef.current[note.id] === draftAtStart) {
+      updateDrafts(withoutDraft(note.id))
+    }
+    return saved
+  }
+
   const deleteNote = async (note) => {
     await vault.deleteNote(note)
+    updateDrafts(withoutDraft(note.id))
     dispatch({ type: 'close', key: tabKey({ kind: 'note', noteId: note.id }) })
   }
 
@@ -272,7 +301,14 @@ export default function Shell({ store, storageKind }) {
               onClose={() => dispatch({ type: 'close', key: workspace.activeKey })}
             >
               {activeNote ? (
-                <NotePane note={activeNote} onSave={vault.saveNote} onRename={vault.renameNote} onDelete={deleteNote} />
+                <NotePane
+                  note={activeNote}
+                  draft={drafts[activeNote.id]}
+                  onSave={saveNote}
+                  onRename={vault.renameNote}
+                  onDelete={deleteNote}
+                  onUnsaved={keepUnsaved}
+                />
               ) : null}
               {activeTab.kind === 'note' && !activeNote ? (
                 <p className="rb-main__placeholder">{vaults === null || notesLoading ? 'Loading note…' : 'This note is not in the open vault'}</p>

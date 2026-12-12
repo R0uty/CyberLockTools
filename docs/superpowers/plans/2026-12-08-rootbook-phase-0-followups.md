@@ -5,12 +5,6 @@ These items came out of the phase 0 reviews and were deliberately left for later
 ## Fix before it matters
 
 - **IndexedDB upgrades.** Today `onblocked` rejects the open, a connection that opens late is never closed, and there is no `onversionchange` handler. This is harmless at DB version 1. Before any version bump, a blocked upgrade would fall back to the memory store, which looks like an empty vault to the user. (`src/vault/indexedDbStore.js`)
-- **Autosave races in the note editor.** Each happens in a narrow window:
-  - A failed save during a note switch is reported but the text is not kept.
-  - A rename that starts while an autosave is in flight sends the body from before that save.
-  - Switching notes while a rename is in flight can flush the note under its old path.
-
-  (`src/shell/NotePane.jsx`)
 
 ## Phase 1 polish
 
@@ -26,7 +20,8 @@ These items came out of the phase 0 reviews and were deliberately left for later
   - `aria-expanded` is set on both the folder item and its toggle.
   - Sorting needs a tie-breaker, and React keys could collide between a note and a folder.
 - **Note editor.**
-  - A save still running from the previous note can write its status into the new one, and saves can overlap.
+  - Autosaves of the same note can still overlap: a save on note switch can run while an earlier one is in flight.
+  - If a closed note's save fails after you have opened that note again, its text is kept as a draft but only shown the next time you open the note.
   - The name flickers when Enter is followed by blur.
   - Renaming to a name that sanitizes to the current one does nothing.
   - Error messages linger.

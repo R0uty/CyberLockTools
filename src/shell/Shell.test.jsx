@@ -5,7 +5,7 @@ import { cleanup, configure, fireEvent, render, screen, waitFor } from '@testing
 import Shell from './Shell.jsx'
 import { createMemoryStore } from '../vault/store.js'
 import { createNote } from '../vault/note.js'
-import { getEditorText } from '../editor/editorTestUtils.js'
+import { getEditorText, setEditorText } from '../editor/editorTestUtils.js'
 
 // The full shell is a large tree, and role queries over it can take more than
 // the default 1s when the suite runs cold.
@@ -77,6 +77,33 @@ describe('Shell', () => {
     const store = { ...createMemoryStore(), listVaults: () => new Promise(() => {}) }
     render(<Shell store={store} storageKind="indexeddb" />)
     expect(screen.getByText('Loading note…')).toBeTruthy()
+  })
+
+  it('restores text whose save failed on close, and forgets it once saved', async () => {
+    const store = createMemoryStore()
+    const v = await store.createVault({ name: 'acme', kind: 'engagement' })
+    const note = await store.putNote(createNote({ vaultId: v.id, path: 'Findings/F-03.md', body: '# F-03' }))
+    const putNote = store.putNote
+    let failing = false
+    store.putNote = (n) => (failing ? Promise.reject(new Error('disk full')) : putNote(n))
+    render(<Shell store={store} storageKind="indexeddb" />)
+    fireEvent.click(await screen.findByRole('treeitem', { name: 'F-03' }))
+    await screen.findByLabelText('Note text')
+    failing = true
+    setEditorText('Note text', 'kept on failure')
+    fireEvent.click(screen.getByRole('button', { name: 'Tools' }))
+    await screen.findByRole('tab', { name: /Tools/, selected: true })
+    failing = false
+    fireEvent.click(screen.getByRole('tab', { name: /F-03/ }))
+    await screen.findByLabelText('Note text')
+    expect(getEditorText('Note text')).toBe('kept on failure')
+    expect(screen.getByText('Unsaved changes restored')).toBeTruthy()
+    await waitFor(async () => expect((await store.getNote(note.id)).body).toBe('kept on failure'))
+    await waitFor(() => expect(screen.getByText('Saved')).toBeTruthy())
+    fireEvent.click(screen.getByRole('button', { name: 'Tools' }))
+    fireEvent.click(screen.getByRole('tab', { name: /F-03/ }))
+    await screen.findByLabelText('Note text')
+    expect(screen.getByText('Saved')).toBeTruthy()
   })
 
   it('closing a tab removes it', async () => {
