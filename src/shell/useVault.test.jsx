@@ -44,4 +44,57 @@ describe('useVault', () => {
     await act(async () => { try { await result.current.createNoteAt('web/Login.md') } catch (err) { error = err } })
     expect(error?.code).toBe('PATH_TAKEN')
   })
+  describe('renameNote', () => {
+    async function setupRename() {
+      const store = createMemoryStore()
+      const v = await store.createVault({ name: 'a', kind: 'personal' })
+      const recon = await store.putNote(createNote({ vaultId: v.id, path: 'Recon.md', body: 'see [[Recon]]' }))
+      const one = await store.putNote(createNote({ vaultId: v.id, path: 'One.md', body: 'a [[Recon]] b' }))
+      const two = await store.putNote(createNote({ vaultId: v.id, path: 'Two.md', body: 'x [[recon|alias]]\n```\n[[Recon]]\n```' }))
+      const none = await store.putNote(createNote({ vaultId: v.id, path: 'None.md', body: 'nothing' }))
+      const { result } = renderHook(() => useVault(store, v.id))
+      await waitFor(() => expect(result.current.loading).toBe(false))
+      return { store, recon, one, two, none, result }
+    }
+
+    it('rewrites links in other notes and leaves fenced links and the renamed note alone', async () => {
+      const { store, recon, one, two, none, result } = await setupRename()
+      let out
+      await act(async () => { out = await result.current.renameNote(recon, 'Scope.md') })
+      expect(out.failed).toBe(0)
+      expect(out.saved.path).toBe('Scope.md')
+      expect((await store.getNote(one.id)).body).toBe('a [[Scope]] b')
+      expect((await store.getNote(two.id)).body).toBe('x [[Scope|alias]]\n```\n[[Recon]]\n```')
+      expect((await store.getNote(recon.id)).body).toBe('see [[Recon]]')
+      expect((await store.getNote(none.id)).updatedAt).toBe(none.updatedAt)
+    })
+
+    it('skips notes in skipIds', async () => {
+      const { store, recon, one, two, result } = await setupRename()
+      await act(async () => { await result.current.renameNote(recon, 'Scope.md', new Set([one.id])) })
+      expect((await store.getNote(one.id)).body).toBe('a [[Recon]] b')
+      expect((await store.getNote(two.id)).body).toContain('[[Scope|alias]]')
+    })
+
+    it('still resolves when one other note cannot be saved', async () => {
+      const { store, recon, one, two, result } = await setupRename()
+      const put = store.putNote.bind(store)
+      store.putNote = (note) => (note.id === one.id ? Promise.reject(new Error('disk')) : put(note))
+      let out
+      await act(async () => { out = await result.current.renameNote(recon, 'Scope.md') })
+      expect(out.failed).toBe(1)
+      expect(out.saved.path).toBe('Scope.md')
+      expect((await store.getNote(one.id)).body).toBe('a [[Recon]] b')
+      expect((await store.getNote(two.id)).body).toContain('[[Scope|alias]]')
+    })
+
+    it('changes no other note when the rename is rejected', async () => {
+      const { store, recon, one, two, result } = await setupRename()
+      let error
+      await act(async () => { try { await result.current.renameNote(recon, 'One.md') } catch (err) { error = err } })
+      expect(error?.code).toBe('PATH_TAKEN')
+      expect((await store.getNote(one.id)).body).toBe('a [[Recon]] b')
+      expect((await store.getNote(two.id)).body).toContain('[[recon|alias]]')
+    })
+  })
 })

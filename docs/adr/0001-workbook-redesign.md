@@ -115,6 +115,6 @@ B is easiest to build, but it trades away the one property that sets the product
 2. [ ] Check domain and trademark availability for Rootbook (still unverified).
 3. [ ] Phase 0: new shell (three panes, file tree, tabs), the vault storage interface, and migration of existing Lab Notes.
 4. [x] Phase 1: CodeMirror editor, `tool:*` blocks for the 40 tools, command palette. Note: phase 1 ships 6 saved adapters; the other 34 are embedded until phase 1b.
-5. [ ] Phase 2: backlinks, graph view, flow templates, report export (Markdown, PDF).
+5. [ ] Phase 2: backlinks, graph view, flow templates, report export (Markdown, PDF). Phase 2a (links and backlinks) is done.
 6. [ ] Phase 3: accounts (passkeys) and E2EE sync. Write a threat model first.
 7. [ ] Phase 4: shared team vaults, which need an ADR on key sharing.

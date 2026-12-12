@@ -117,6 +117,22 @@ describe('Shell', () => {
     expect(await screen.findByRole('tab', { name: /JWT Debugger/, selected: true })).toBeTruthy()
   })
 
+  it('says how many notes kept old links when a rename could not update them', async () => {
+    const store = createMemoryStore()
+    const v = await store.createVault({ name: 'acme', kind: 'engagement' })
+    await store.putNote(createNote({ vaultId: v.id, path: 'Recon.md', body: 'recon' }))
+    const other = await store.putNote(createNote({ vaultId: v.id, path: 'Other.md', body: 'see [[Recon]]' }))
+    const putNote = store.putNote
+    store.putNote = (n) => (n.id === other.id ? Promise.reject(new Error('disk full')) : putNote(n))
+    render(<Shell store={store} storageKind="indexeddb" />)
+    fireEvent.click(await screen.findByRole('treeitem', { name: 'Recon' }))
+    const name = await screen.findByLabelText('Note name')
+    fireEvent.change(name, { target: { value: 'Scope' } })
+    fireEvent.blur(name)
+    expect((await screen.findByRole('alert')).textContent).toBe('Renamed, but links in 1 notes could not be updated')
+    await waitFor(async () => expect((await store.listNotes(v.id)).map((n) => n.path)).toContain('Scope.md'))
+  })
+
   it('closing a tab removes it', async () => {
     await setup()
     fireEvent.click(await screen.findByRole('treeitem', { name: 'F-03' }))

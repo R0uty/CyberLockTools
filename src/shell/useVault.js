@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createNote as buildNote } from '../vault/note.js'
+import { renameLinks } from '../vault/links.js'
 
 const UNTITLED = 'Untitled'
 
@@ -82,11 +83,24 @@ export function useVault(store, vaultId) {
     return saved
   }, [store, refresh])
 
-  const renameNote = useCallback(async (note, path) => {
+  // Renames a note, then rewrites links to it in the other notes of the vault.
+  // Resolves to `{ saved, failed }`; `failed` counts other notes that could not be updated.
+  // Notes in `skipIds` (unsaved drafts) are left alone.
+  const renameNote = useCallback(async (note, path, skipIds = new Set()) => {
+    const before = await store.listNotes(vaultId)
     const saved = await store.putNote({ ...note, path })
+    const after = before.map((n) => (n.id === saved.id ? { ...n, path: saved.path } : n))
+    const writes = []
+    for (const other of before) {
+      if (other.id === saved.id || skipIds.has(other.id)) continue
+      const body = renameLinks(other.body, note, before, after)
+      if (body !== other.body) writes.push(store.putNote({ ...other, body }))
+    }
+    const results = await Promise.allSettled(writes)
+    const failed = results.filter((r) => r.status === 'rejected').length
     await refresh()
-    return saved
-  }, [store, refresh])
+    return { saved, failed }
+  }, [store, vaultId, refresh])
 
   const deleteNote = useCallback(async (note) => {
     deletedRef.current.add(note.id)

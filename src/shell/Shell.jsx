@@ -243,6 +243,13 @@ export default function Shell({ store, storageKind }) {
     return saved
   }
 
+  const renameNote = async (note, path) => {
+    setShellError(null)
+    const { saved, failed } = await vault.renameNote(note, path, new Set(Object.keys(draftsRef.current)))
+    if (failed > 0) setShellError(`Renamed, but links in ${failed} notes could not be updated`)
+    return saved
+  }
+
   const deleteNote = async (note) => {
     await vault.deleteNote(note)
     updateDrafts(withoutDraft(note.id))
@@ -400,7 +407,7 @@ export default function Shell({ store, storageKind }) {
                   note={activeNote}
                   draft={drafts[activeNote.id]}
                   onSave={saveNote}
-                  onRename={vault.renameNote}
+                  onRename={renameNote}
                   onDelete={deleteNote}
                   onUnsaved={keepUnsaved}
                   editorApiRef={editorApiRef}
