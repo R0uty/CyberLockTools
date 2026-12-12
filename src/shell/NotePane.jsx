@@ -31,7 +31,7 @@ function notSaved(err) {
 }
 
 export default function NotePane({
-  note, draft, onSave, onRename, onDelete, onUnsaved, editorApiRef, onOpenTool, onOpenLink, linkExists, autosaveMs = 400,
+  note, draft, onSave, onRename, onDelete, onUnsaved, editorApiRef, onOpenTool, onOpenLink, linkExists, linkNotes, autosaveMs = 400,
 }) {
   const title = titleFromPath(note.path)
   const [opened, setOpened] = useState(() => openNote(note, draft))
@@ -338,6 +338,7 @@ export default function NotePane({
             apiRef={editorApiRef}
             onOpenTool={onOpenTool}
             onOpenLink={onOpenLink}
+            linkNotes={linkNotes}
             label="Note text"
           />
         </Suspense>

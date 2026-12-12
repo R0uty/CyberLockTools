@@ -407,6 +407,7 @@ export default function Shell({ store, storageKind }) {
                   onOpenTool={openToolBySlug}
                   onOpenLink={openLink}
                   linkExists={linkExists}
+                  linkNotes={notes}
                 />
               ) : null}
               {activeTab.kind === 'note' && !activeNote ? (

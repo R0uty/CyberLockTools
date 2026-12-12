@@ -1,14 +1,27 @@
 /* @vitest-environment jsdom */
 import React from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { undo } from '@codemirror/commands'
+import { completionStatus, startCompletion } from '@codemirror/autocomplete'
 import NoteEditor from './NoteEditor.jsx'
 import { getEditorText, getEditorView, setEditorText } from './editorTestUtils.js'
 
 afterEach(cleanup)
 
 describe('NoteEditor', () => {
+  it('installs link completion once the autocomplete chunk loads', async () => {
+    const notes = [{ id: '1', path: 'Recon.md', name: 'Recon.md' }]
+    render(<NoteEditor value="" onChange={() => {}} label="Note text" linkNotes={notes} />)
+    setEditorText('Note text', '[[Re')
+    const view = getEditorView('Note text')
+    act(() => { view.dispatch({ selection: { anchor: 4 } }) })
+    await waitFor(() => {
+      act(() => { startCompletion(view) })
+      expect(completionStatus(view.state)).not.toBeNull()
+    })
+  })
+
   it('renders with an accessible name', () => {
     render(<NoteEditor value="" onChange={() => {}} label="Note text" />)
     const el = screen.getByLabelText('Note text')
