@@ -5,6 +5,7 @@ import { cleanup, configure, fireEvent, render, screen, waitFor } from '@testing
 import Shell from './Shell.jsx'
 import { createMemoryStore } from '../vault/store.js'
 import { createNote } from '../vault/note.js'
+import { getEditorText } from '../editor/editorTestUtils.js'
 
 // The full shell is a large tree, and role queries over it can take more than
 // the default 1s when the suite runs cold.
@@ -51,7 +52,8 @@ describe('Shell', () => {
     await setup()
     fireEvent.click(await screen.findByRole('treeitem', { name: 'F-03' }))
     expect(screen.getByRole('tab', { name: /F-03/, selected: true })).toBeTruthy()
-    expect(screen.getByLabelText('Note text').value).toBe('# F-03')
+    await screen.findByLabelText('Note text')
+    expect(getEditorText('Note text')).toBe('# F-03')
   })
 
   it('opens a legacy tool as a tab from the library', async () => {

@@ -1,7 +1,9 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react'
+import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { renderPreview } from './previewHtml.js'
 import { sanitizeFileName, titleFromPath } from '../vault/note.js'
 import '../styles/shell/shell.css'
+
+const NoteEditor = React.lazy(() => import('../editor/NoteEditor.jsx'))
 
 const SAVED = 'Saved'
 const SAVING = 'Saving…'
@@ -116,8 +118,7 @@ export default function NotePane({ note, onSave, onRename, onDelete, autosaveMs 
     }
   }, [])
 
-  const handleBodyChange = (event) => {
-    const next = event.target.value
+  const handleBodyChange = (next) => {
     setBody(next)
     setStatus(SAVING)
     pendingRef.current = { body: next }
@@ -216,13 +217,9 @@ export default function NotePane({ note, onSave, onRename, onDelete, autosaveMs 
         {deleteError && <p className="rb-note__error" role="alert">{deleteError}</p>}
       </header>
       {mode === 'edit' ? (
-        <textarea
-          className="rb-note__text"
-          aria-label="Note text"
-          value={body}
-          onChange={handleBodyChange}
-          spellCheck={false}
-        />
+        <Suspense fallback={<p className="rb-note__loading">Loading editor…</p>}>
+          <NoteEditor key={note.id} value={body} onChange={handleBodyChange} label="Note text" />
+        </Suspense>
       ) : (
         <div className="rb-note__preview" dangerouslySetInnerHTML={{ __html: previewHtml }} />
       )}

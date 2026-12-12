@@ -192,7 +192,7 @@
   font-size: 14px;
 }
 
-.rb-note__text,
+.rb-note__editor,
 .rb-note__preview {
   flex: 1;
   box-sizing: border-box;
@@ -203,15 +203,22 @@
   color: var(--ink);
 }
 
-.rb-note__text {
-  width: 100%;
-  border: 0;
-  resize: none;
-  background: transparent;
+.rb-note__editor {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
 }
 
-.rb-note__text:focus-visible {
-  outline: none;
+.rb-note__editor .cm-editor {
+  flex: 1;
+  min-height: 0;
+}
+
+.rb-note__loading {
+  padding: 16px 24px;
+  font-size: 14px;
+  color: var(--ink);
 }
 
 .rb-note__preview pre,
