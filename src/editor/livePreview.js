@@ -97,6 +97,16 @@ export function livePreviewRanges(state, ranges = [{ from: 0, to: state.doc.leng
 
 const hideDeco = Decoration.replace({})
 
+// The Markdown parse is incremental: rebuild when it advances too, or unparsed areas stay raw.
+export function needsRebuild(update) {
+  return (
+    update.docChanged ||
+    update.selectionSet ||
+    update.viewportChanged ||
+    syntaxTree(update.startState) !== syntaxTree(update.state)
+  )
+}
+
 function build(view) {
   const decos = []
   for (const r of livePreviewRanges(view.state, view.visibleRanges)) {
@@ -115,7 +125,7 @@ export const livePreview = ViewPlugin.fromClass(
     }
 
     update(update) {
-      if (update.docChanged || update.selectionSet || update.viewportChanged) {
+      if (needsRebuild(update)) {
         this.decorations = build(update.view)
       }
     }

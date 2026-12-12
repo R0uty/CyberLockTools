@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { EditorState } from '@codemirror/state'
 import { ensureSyntaxTree } from '@codemirror/language'
 import { markdownLanguage } from '@codemirror/lang-markdown'
-import { livePreviewRanges } from './livePreview'
+import { livePreviewRanges, needsRebuild } from './livePreview'
 
 function ranges(doc, cursor = doc.length, head) {
   const state = EditorState.create({
@@ -75,5 +75,22 @@ describe('livePreviewRanges', () => {
   it('is sorted by from', () => {
     const list = ranges('# T\n\n**a** `b` [c](d)\n\nz')
     expect(list.map((r) => r.from)).toEqual([...list.map((r) => r.from)].sort((a, b) => a - b))
+  })
+})
+
+describe('needsRebuild', () => {
+  it('rebuilds when only the parse advanced', () => {
+    const doc = Array.from({ length: 20000 }, (_, i) => `# Heading ${i}`).join('\n')
+    const before = EditorState.create({ doc, extensions: [markdownLanguage] })
+    ensureSyntaxTree(before, doc.length, 5000)
+    const after = before.update({}).state
+    const update = { startState: before, state: after, docChanged: false, selectionSet: false, viewportChanged: false }
+    expect(needsRebuild(update)).toBe(true)
+  })
+
+  it('does not rebuild when nothing relevant changed', () => {
+    const state = EditorState.create({ doc: 'x', extensions: [markdownLanguage] })
+    const update = { startState: state, state, docChanged: false, selectionSet: false, viewportChanged: false }
+    expect(needsRebuild(update)).toBe(false)
   })
 })
