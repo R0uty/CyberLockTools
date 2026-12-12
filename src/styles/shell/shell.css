@@ -228,6 +228,101 @@
 .rb-note__editor .rb-md-link { color: var(--blue); cursor: text; }
 .rb-note__editor .rb-md-quote { border-left: 2px solid var(--rule); padding-left: 12px; }
 
+/* Tool blocks: cards that replace `tool:<slug>` fences in the editor */
+.rb-block {
+  margin: 8px 0;
+  border: 1px solid var(--blue);
+  border-radius: 8px;
+  background: var(--panel);
+  font: 400 14px/1.5 'IBM Plex Sans', sans-serif;
+  color: var(--ink);
+  cursor: default;
+}
+
+.rb-block__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.rb-block__title { font-weight: 600; }
+
+.rb-block__slug {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px;
+  color: var(--blue);
+}
+
+.rb-block__actions {
+  display: inline-flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.rb-block button,
+.rb-block input,
+.rb-block textarea,
+.rb-block select {
+  padding: 4px 8px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+
+.rb-block button { cursor: pointer; }
+.rb-block button:disabled { cursor: default; opacity: 0.5; }
+
+.rb-block button:focus-visible,
+.rb-block input:focus-visible,
+.rb-block textarea:focus-visible,
+.rb-block select:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+
+.rb-block__body,
+.rb-block__message { padding: 12px; }
+
+.rb-block__message { margin: 0; }
+.rb-block__message--error { color: var(--red); }
+.rb-block__body .rb-block__message { margin-top: 12px; padding: 0; }
+
+.rb-block__fields {
+  display: grid;
+  gap: 8px;
+}
+
+.rb-block__field {
+  display: grid;
+  gap: 4px;
+}
+
+.rb-block__field label { font-weight: 500; }
+
+.rb-block textarea,
+.rb-block input[type='text'] {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px;
+}
+
+.rb-block textarea { resize: vertical; }
+
+.rb-block__output {
+  margin: 12px 0 0;
+  padding: 8px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--paper);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .rb-note__loading {
   padding: 16px 24px;
   font-size: 14px;
