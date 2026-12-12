@@ -133,7 +133,13 @@ describe('NoteEditor', () => {
     const onOpenLink = vi.fn()
     render(<NoteEditor value={'see [[Recon]]\n\nend'} onChange={() => {}} onOpenLink={onOpenLink} label="Note text" />)
     const link = document.querySelector('.rb-md-wikilink')
+    fireEvent.mouseDown(link, { button: 0, shiftKey: true })
+    fireEvent.mouseDown(document.querySelector('.cm-editor'), { button: 0 })
+    expect(onOpenLink).not.toHaveBeenCalled()
+    const before = getEditorView('Note text').state.selection.main.head
     fireEvent.mouseDown(link, { button: 0 })
+    expect(onOpenLink).toHaveBeenCalledTimes(1)
     expect(onOpenLink).toHaveBeenCalledWith('Recon')
+    expect(getEditorView('Note text').state.selection.main.head).toBe(before)
   })
 })

@@ -1,8 +1,11 @@
+/* @vitest-environment jsdom */
 import { describe, expect, it } from 'vitest'
 import { EditorState } from '@codemirror/state'
 import { ensureSyntaxTree } from '@codemirror/language'
 import { markdownLanguage } from '@codemirror/lang-markdown'
-import { wikiLinkRanges } from './wikiLinks'
+import { EditorView } from '@codemirror/view'
+import { livePreview } from './livePreview'
+import { wikiLinkRanges, wikiLinks } from './wikiLinks'
 
 function ranges(doc, cursor = doc.length) {
   const state = EditorState.create({ doc, selection: { anchor: cursor }, extensions: [markdownLanguage] })
@@ -45,5 +48,24 @@ describe('wikiLinkRanges', () => {
   it('ignores code and embeds', () => {
     const doc = '```\n[[A]]\n```\n\n`[[B]]`\n\n![[C]]\n\n    [[D]]\n\nend'
     expect(ranges(doc)).toEqual([])
+  })
+
+  it('ignores frontmatter and blank targets', () => {
+    const doc = '---\nrel: [[x]]\n---\n[[ok]]\n\n[[ ]]\n\nend'
+    const list = ranges(doc, doc.length)
+    expect(of(list, 'wikilink').map((r) => text(doc, r))).toEqual(['ok'])
+  })
+
+  it('treats --- without a closing fence as text', () => {
+    const doc = '---\n[[x]]\n\nend'
+    expect(of(ranges(doc), 'wikilink')).toHaveLength(1)
+  })
+
+  it('coexists with livePreview on nested marks', () => {
+    for (const doc of ['**[[a]]**\n\nx', '[[a]](http://x)\n\nx']) {
+      const state = EditorState.create({ doc, extensions: [markdownLanguage, livePreview, wikiLinks(() => {})] })
+      const view = new EditorView({ state, parent: document.body })
+      expect(() => view.destroy()).not.toThrow()
+    }
   })
 })

@@ -32,6 +32,11 @@ export function titleFromPath(path) {
   return last.replace(/\.md$/i, '')
 }
 
+// Length of the leading frontmatter block, or 0 when there is none.
+export function frontmatterEnd(text) {
+  return FRONTMATTER.exec(text)?.[0].length ?? 0
+}
+
 export function parseFrontmatter(body) {
   const text = String(body ?? '')
   const match = FRONTMATTER.exec(text)

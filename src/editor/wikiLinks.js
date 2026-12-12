@@ -1,8 +1,10 @@
 import { syntaxTree } from '@codemirror/language'
 import { Decoration, EditorView, ViewPlugin } from '@codemirror/view'
 import { WIKILINK } from '../vault/links.js'
+import { frontmatterEnd } from '../vault/note.js'
 import { needsRebuild } from './livePreview.js'
 
+const LINK = new RegExp(WIKILINK.source, 'g')
 const CODE = new Set(['FencedCode', 'InlineCode', 'CodeBlock'])
 
 // Style `[[links]]` and hide their brackets off the cursor line. `ranges` defaults to the whole doc.
@@ -13,6 +15,8 @@ export function wikiLinkRanges(state, ranges = [{ from: 0, to: state.doc.length 
     for (let n = doc.lineAt(sel.from).number; n <= doc.lineAt(sel.to).number; n++) active.add(n)
   }
   const tree = syntaxTree(state)
+  const head = doc.sliceString(0, 4) === '---\n' || doc.sliceString(0, 5) === '---\r\n'
+  const skip = head ? frontmatterEnd(doc.toString()) : 0
   const out = []
   const seen = new Set()
   for (const range of ranges) {
@@ -20,9 +24,10 @@ export function wikiLinkRanges(state, ranges = [{ from: 0, to: state.doc.length 
       const line = doc.line(n)
       if (seen.has(n) || !line.text.includes('[[')) continue
       seen.add(n)
-      for (const m of line.text.matchAll(new RegExp(WIKILINK.source, 'g'))) {
+      for (const m of line.text.matchAll(LINK)) {
         const from = line.from + m.index
         const to = from + m[0].length
+        if (from < skip || !m[1].trim()) continue
         let inCode = false
         tree.iterate({ from, to, enter: (node) => { if (CODE.has(node.name)) inCode = true } })
         if (inCode) continue
