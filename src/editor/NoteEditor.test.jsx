@@ -10,16 +10,19 @@ import { getEditorText, getEditorView, setEditorText } from './editorTestUtils.j
 afterEach(cleanup)
 
 describe('NoteEditor', () => {
-  it('installs link completion once the autocomplete chunk loads', async () => {
+  it('offers completion after [[ but not for ordinary typing', async () => {
     const notes = [{ id: '1', path: 'Recon.md', name: 'Recon.md' }]
     render(<NoteEditor value="" onChange={() => {}} label="Note text" linkNotes={notes} />)
-    setEditorText('Note text', '[[Re')
     const view = getEditorView('Note text')
+    setEditorText('Note text', 'plain Re')
+    act(() => { view.dispatch({ selection: { anchor: 8 } }) })
+    act(() => { startCompletion(view) })
+    await new Promise((r) => setTimeout(r, 50))
+    expect(completionStatus(view.state)).not.toBe('active')
+    setEditorText('Note text', '[[Re')
     act(() => { view.dispatch({ selection: { anchor: 4 } }) })
-    await waitFor(() => {
-      act(() => { startCompletion(view) })
-      expect(completionStatus(view.state)).not.toBeNull()
-    })
+    act(() => { startCompletion(view) })
+    await waitFor(() => expect(completionStatus(view.state)).toBe('active'))
   })
 
   it('renders with an accessible name', () => {

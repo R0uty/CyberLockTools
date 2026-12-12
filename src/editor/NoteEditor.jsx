@@ -1,10 +1,11 @@
 import React, { useEffect, useRef } from 'react'
-import { Annotation, Compartment, EditorState, Transaction } from '@codemirror/state'
+import { Annotation, EditorState, Transaction } from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
 import { markdownKeymap, markdownLanguage } from '@codemirror/lang-markdown'
 import { livePreview } from './livePreview'
 import { wikiLinks } from './wikiLinks'
+import { autocompletion } from '@codemirror/autocomplete'
 import { linkCompletionSource } from './linkCompletion'
 import { openToolHandler, toolBlocks } from './toolBlocks.jsx'
 import { tags } from '@lezer/highlight'
@@ -72,7 +73,6 @@ export default function NoteEditor({ value, onChange, apiRef, onOpenTool, onOpen
 
   useEffect(() => {
     const { value: initial, extensions: extra, label: initialLabel, canOpenTool } = initialRef.current
-    const completion = new Compartment()
     const view = new EditorView({
       parent: hostRef.current,
       state: EditorState.create({
@@ -85,7 +85,7 @@ export default function NoteEditor({ value, onChange, apiRef, onOpenTool, onOpen
           wikiLinks((target) => onOpenLinkRef.current?.(target)),
           toolBlocks(),
           canOpenTool ? openToolHandler.of((slug) => onOpenToolRef.current?.(slug)) : [],
-          completion.of([]),
+          autocompletion({ override: [linkCompletionSource(() => linkNotesRef.current || [])] }),
           history(),
           keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
           EditorView.lineWrapping,
@@ -105,20 +105,7 @@ export default function NoteEditor({ value, onChange, apiRef, onOpenTool, onOpen
       }),
     })
     viewRef.current = view
-    let cancelled = false
-    // Loaded after mount so it stays out of the editor chunk. Without it the editor just has no completion.
-    import('@codemirror/autocomplete')
-      .then(({ autocompletion }) => {
-        if (cancelled || viewRef.current !== view) return
-        view.dispatch({
-          effects: completion.reconfigure(
-            autocompletion({ override: [linkCompletionSource(() => linkNotesRef.current || [])] }),
-          ),
-        })
-      })
-      .catch(() => {})
     return () => {
-      cancelled = true
       view.destroy()
       viewRef.current = null
     }
