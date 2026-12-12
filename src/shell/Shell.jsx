@@ -436,7 +436,7 @@ export default function Shell({ store, storageKind }) {
 
       {showSide && (
         <div className="rb-right">
-          <SidePane note={activeNote} />
+          <SidePane note={activeNote} notes={notes} onOpenNote={openNote} />
         </div>
       )}
 

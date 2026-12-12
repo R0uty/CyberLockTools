@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createNote } from './note.js'
-import { buildBacklinks, linkNameFor, parseLinks, renameLinks, resolveLink } from './links.js'
+import { buildBacklinks, linkNameFor, linkNamesFor, parseLinks, renameLinks, resolveLink } from './links.js'
 
 const mk = (path, body = '', id) => createNote({ vaultId: 'v', path, body, id: id ?? path })
 
@@ -85,6 +85,27 @@ describe('linkNameFor', () => {
     const a = mk('a/Login.md')
     expect(linkNameFor(recon, [recon, bc])).toBe('Recon')
     expect(linkNameFor(bc, [recon, bc, a])).toBe('b/c/Login')
+  })
+})
+
+describe('linkNamesFor', () => {
+  it('matches linkNameFor for every note', () => {
+    const notes = [mk('Recon.md'), mk('b/c/Login.md'), mk('a/Login.md')]
+    const names = linkNamesFor(notes)
+    for (const n of notes) expect(names.get(n.id)).toBe(linkNameFor(n, notes))
+    expect(names.get('Recon.md')).toBe('Recon')
+    expect(names.get('a/Login.md')).toBe('a/Login')
+  })
+
+  it('treats a case-only name clash as shared', () => {
+    const lower = mk('a/login.md')
+    const upper = mk('b/Login.md')
+    const notes = [lower, upper]
+    expect(linkNameFor(lower, notes)).toBe('a/login')
+    expect(linkNameFor(upper, notes)).toBe('b/Login')
+    const names = linkNamesFor(notes)
+    expect(names.get(lower.id)).toBe('a/login')
+    expect(names.get(upper.id)).toBe('b/Login')
   })
 })
 

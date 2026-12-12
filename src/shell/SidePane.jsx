@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react'
-import { parseFrontmatter } from '../vault/note.js'
+import { buildBacklinks } from '../vault/links.js'
+import { parseFrontmatter, titleFromPath } from '../vault/note.js'
 import '../styles/shell/shell.css'
 
 const HIDDEN_PROPERTIES = new Set(['snapshot'])
@@ -27,7 +28,11 @@ function outlineOf(content) {
   return headings
 }
 
-export default function SidePane({ note }) {
+export default function SidePane({ note, notes = [], onOpenNote }) {
+  const backlinks = useMemo(() => buildBacklinks(notes), [notes])
+  const entries = note ? (backlinks.get(note.id) ?? []) : []
+  const titles = useMemo(() => new Map(notes.map((n) => [n.id, titleFromPath(n.path)])), [notes])
+
   const { properties, error, outline } = useMemo(() => {
     const parsed = parseFrontmatter(note?.body)
     return {
@@ -65,6 +70,23 @@ export default function SidePane({ note }) {
             {outline.map((heading, index) => (
               <li key={index} className={`rb-side__item rb-side__item--h${heading.level}`}>
                 {heading.text}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <section className="rb-side__section">
+        <h2 className="rb-side__heading">Backlinks</h2>
+        {entries.length === 0 ? (
+          <p className="rb-side__empty">No backlinks</p>
+        ) : (
+          <ul className="rb-side__backlinks">
+            {entries.map((entry, index) => (
+              <li key={index}>
+                <button type="button" className="rb-side__backlink" onClick={() => onOpenNote?.(entry.sourceId)}>
+                  <strong>{titles.get(entry.sourceId)}</strong>
+                  <span className="rb-side__line">{entry.line}</span>
+                </button>
               </li>
             ))}
           </ul>

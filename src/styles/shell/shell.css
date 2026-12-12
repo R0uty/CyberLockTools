@@ -423,6 +423,37 @@
   padding-left: 14px;
 }
 
+.rb-side__backlinks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rb-side__backlink {
+  display: block;
+  width: 100%;
+  padding: 6px 0;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rb-side__backlink:hover {
+  background: var(--rule);
+}
+
+.rb-side__line {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  opacity: 0.6;
+  overflow-wrap: anywhere;
+}
+
 /* Shell layout. Scoped under .rb-shell so it never collides with the legacy App.css. */
 .rb-shell {
   display: grid;

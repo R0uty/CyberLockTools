@@ -87,20 +87,53 @@ function normalizeTarget(target) {
     .toLowerCase()
 }
 
-export function resolveLink(target, notes) {
+function better(a, b) {
+  return a.path.length - b.path.length || a.path.localeCompare(b.path)
+}
+
+// One pass over the notes: lowercase path (no .md) -> note, and lowercase name -> notes
+// sorted best-first (shortest path, then localeCompare).
+function buildIndex(notes) {
+  const byPath = new Map()
+  const byName = new Map()
+  for (const note of notes) {
+    const path = note.path.replace(/\.md$/i, '').toLowerCase()
+    if (!byPath.has(path) || better(note, byPath.get(path)) < 0) byPath.set(path, note)
+    const name = titleFromPath(note.path).toLowerCase()
+    if (!byName.has(name)) byName.set(name, [])
+    byName.get(name).push(note)
+  }
+  for (const list of byName.values()) list.sort(better)
+  return { byPath, byName }
+}
+
+function lookup(index, target) {
   const key = normalizeTarget(target)
   if (!key) return null
-  const matches = notes.filter((note) => {
-    const path = note.path.replace(/\.md$/i, '').toLowerCase()
-    return key.includes('/') ? path === key : titleFromPath(note.path).toLowerCase() === key
-  })
-  if (matches.length === 0) return null
-  return matches.reduce((best, note) =>
-    note.path.length < best.path.length ||
-    (note.path.length === best.path.length && note.path.localeCompare(best.path) < 0)
-      ? note
-      : best,
-  )
+  return key.includes('/') ? (index.byPath.get(key) ?? null) : (index.byName.get(key)?.[0] ?? null)
+}
+
+// The index is cached per notes array (WeakMap), so repeated resolves against the same array
+// are O(1) after the first. Callers must pass a new array when notes change (React state does).
+const indexCache = new WeakMap()
+
+export function resolveLink(target, notes) {
+  let index = indexCache.get(notes)
+  if (!index) {
+    index = buildIndex(notes)
+    indexCache.set(notes, index)
+  }
+  return lookup(index, target)
+}
+
+export function linkNamesFor(notes) {
+  const { byName } = buildIndex(notes)
+  const names = new Map()
+  for (const note of notes) {
+    const shared = byName.get(titleFromPath(note.path).toLowerCase()).length > 1
+    names.set(note.id, shared ? note.path.replace(/\.md$/i, '') : titleFromPath(note.path))
+  }
+  return names
 }
 
 export function linkNameFor(note, notes) {
@@ -113,9 +146,10 @@ export function linkNameFor(note, notes) {
 
 export function buildBacklinks(notes) {
   const map = new Map()
+  const index = buildIndex(notes)
   for (const source of notes) {
     for (const link of parseLinks(source.body)) {
-      const target = resolveLink(link.target, notes)
+      const target = lookup(index, link.target)
       if (!target || target.id === source.id) continue
       if (!map.has(target.id)) map.set(target.id, [])
       map.get(target.id).push({ sourceId: source.id, line: link.line })

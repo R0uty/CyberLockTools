@@ -143,6 +143,18 @@ describe('Shell', () => {
     expect(await screen.findByRole('tab', { name: /F-03/, selected: true })).toBeTruthy()
   })
 
+  it('clicking a backlink opens the source note', async () => {
+    const store = createMemoryStore()
+    const v = await store.createVault({ name: 'acme', kind: 'engagement' })
+    await store.putNote(createNote({ vaultId: v.id, path: 'Target.md', body: '# Target' }))
+    await store.putNote(createNote({ vaultId: v.id, path: 'Source.md', body: 'points at [[Target]]' }))
+    render(<Shell store={store} storageKind="indexeddb" />)
+    fireEvent.click(await screen.findByRole('treeitem', { name: 'Target' }))
+    await screen.findByLabelText('Note text')
+    fireEvent.click(await screen.findByRole('button', { name: /Source/ }))
+    expect(await screen.findByRole('tab', { name: /Source/, selected: true })).toBeTruthy()
+  })
+
   it('clicking a preview link to a missing note creates it and opens it', async () => {
     const store = createMemoryStore()
     const v = await openPreview(store, 'see [[Ghost]]')
