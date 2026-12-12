@@ -34,6 +34,9 @@ export const ADAPTER_LOADERS = {
   regex: () => import('./adapters/regex.js'),
   diff: () => import('./adapters/diff.js'),
   subnet: () => import('./adapters/subnet.js'),
+  'http-headers': () => import('./adapters/http-headers.js'),
+  csp: () => import('./adapters/csp.js'),
+  cors: () => import('./adapters/cors.js'),
 }
 
 let override = null
