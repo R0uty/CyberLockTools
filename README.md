@@ -12,7 +12,7 @@ Status (phase 1): the shell has vaults, notes (autosave, preview, rename, delete
 
 - Notes are edited in a Markdown editor with live preview: headings, emphasis, code and links are styled in place, and their marks show only on the line with the cursor.
 - A tool block is a fenced block whose info string is `tool:<slug>`, for example `tool:jwt`. It renders inside the note as a card for that tool. Move the cursor into the block, or press **Edit source**, to see its text.
-- Six tools save their input and output in the block as YAML, so the result stays in the note: JWT Debugger, JSON Formatter, Base64, URL Encoder, Timestamp Converter and Reverse Shell Generator. The other 34 tools are shown embedded in the block, and nothing they do is saved in the note yet.
+- Every tool block saves its input and output in the block as YAML, so the result stays in the note. Secret fields, such as the JWT Encoder secret, are not saved in the note: you type them again each time the block is shown.
 - **Open in tab** on a card opens the full tool in its own tab.
 
 ### Command palette

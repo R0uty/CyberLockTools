@@ -43,6 +43,11 @@ export const ADAPTER_LOADERS = {
   nosqli: () => import('./adapters/nosqli.js'),
   graphql: () => import('./adapters/graphql.js'),
   ssti: () => import('./adapters/ssti.js'),
+  hpp: () => import('./adapters/hpp.js'),
+  ssrf: () => import('./adapters/ssrf.js'),
+  cmdi: () => import('./adapters/cmdi.js'),
+  ldapi: () => import('./adapters/ldapi.js'),
+  'path-traversal': () => import('./adapters/path-traversal.js'),
 }
 
 let override = null

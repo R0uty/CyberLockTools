@@ -23,4 +23,8 @@ describe('adapter contract', () => {
     const body = serializeBlock(slug, { input: adapter.defaults, output: '' })
     expect(parseBlockBody(body.split('\n').slice(1, -1).join('\n')).input).toEqual(adapter.defaults)
   })
+
+  it('has an adapter for every tool', () => {
+    expect(Object.keys(ADAPTER_LOADERS).sort()).toEqual(Object.values(TOOL_SLUGS).sort())
+  })
 })

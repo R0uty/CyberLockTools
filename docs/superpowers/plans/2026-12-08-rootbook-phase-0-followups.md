@@ -36,42 +36,32 @@ These items came out of the phase 0 reviews and were deliberately left for later
 
 ## Phase 1b
 
-Phase 1 ships saved adapters for six tools: JWT Debugger, JSON Formatter, Base64, URL Encoder, Timestamp Converter and Reverse Shell Generator. The other 34 tools render inside a `tool:<slug>` block as the embedded tool, and nothing they do is saved in the note yet. Each one needs a saved adapter:
+All 40 tools now have saved adapters, so every tool block saves its input and output in the note.
 
-- ROT (`rot`)
-- HTML Encoder (`html-entities`)
-- Hash Generator (`hash`)
-- JWT Encoder (`jwt-encode`)
-- YAML Formatter (`yaml`)
-- Markdown Preview (`markdown`)
-- XML Formatter (`xml`)
-- SQL Formatter (`sql-format`)
-- CSV Formatter (`csv`)
-- Color Converter (`color`)
-- CSS Beautifier (`css`)
-- Number Base Converter (`number-base`)
-- UUID Generator (`uuid`)
-- Password Generator (`password`)
-- QR Code Generator (`qr`)
-- Cron Parser (`cron`)
-- Regex Tester (`regex`)
-- Text / JSON Diff Viewer (`diff`)
-- HTTP Headers Parser (`http-headers`)
-- CSP Generator & Analyzer (`csp`)
-- CORS Analyzer (`cors`)
-- XXE Generator (`xxe`)
-- XSS Generator (`xss`)
-- SQL Injection Generator (`sqli`)
-- NoSQL Injection Generator (`nosqli`)
-- GraphQL Injection Generator (`graphql`)
-- SSTI Generator & Analyzer (`ssti`)
-- HTTP Parameter Pollution Generator (`hpp`)
-- SSRF Generator (`ssrf`)
-- Command Injection Generator (`cmdi`)
-- LDAP Injection Generator (`ldapi`)
-- Path Traversal Generator (`path-traversal`)
-- IP Subnet Calculator (`subnet`)
-- Text to DSL (`dsl`)
+## Phase 1b review follow-ups
+
+The phase 1b reviews rated these as minor and left them for later.
+
+- **Block card:**
+  - A number field's draft stays visible over an outside change until the field loses focus.
+  - The card decides whether the saved input changed by comparing `JSON.stringify` output, so it depends on key order.
+- **Encoders:**
+  - ROT treats a non-numeric shift as no shift instead of reporting it.
+  - html-entities, ROT and jwt-encode do not wrap their utils in try/catch, so a util that starts throwing would escape `run`.
+  - jwt-encode has no test for a JSON `null` payload.
+- **Formatters:**
+  - The CSV field label is always "Input", even when the input is JSON.
+  - The YAML adapter has no try/catch of its own; the util catches internally.
+  - The CSV from-JSON large-input test is hard to read.
+- **Analyzers:**
+  - The diff fields are labelled "Original" and "Updated".
+  - The QR size and error-level ranges are written twice, in the adapter and in the preview.
+  - A whitespace-only regex replacement still shows a "Replaced" section.
+  - `asText` is duplicated in `http-headers.js` and `cors.js`, and its object branch is dead.
+  - CSP bodies for `None` are untested, and flag ordering is tested only with a trailing flag.
+- **Payload generators:**
+  - xxe does not guard `targetFile` with `?? ''`. It cannot happen today because the card merges the defaults.
+  - The name fallbacks in `payloadList` (title, description, `Payload n`) are untested.
 
 ## Phase 1 review follow-ups
 
