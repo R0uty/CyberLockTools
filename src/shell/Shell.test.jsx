@@ -170,4 +170,23 @@ describe('Shell', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('Could not create note: disk full')
     store.putNote = putNote
   })
+
+  it('a link whose target is sanitized reopens the same note on the second click', async () => {
+    const store = createMemoryStore()
+    const v = await openPreview(store, 'see [[10.10.10.5:8080]]')
+    render(<Shell store={store} storageKind="indexeddb" />)
+    const openIndexPreview = async () => {
+      fireEvent.click(screen.getByRole('treeitem', { name: 'Index' }))
+      await screen.findByLabelText('Note text')
+      fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
+      return screen.findByRole('link', { name: '10.10.10.5:8080' })
+    }
+    await screen.findByRole('treeitem', { name: 'Index' })
+    fireEvent.click(await openIndexPreview())
+    expect(await screen.findByRole('tab', { name: /10\.10\.10\.5-8080/, selected: true })).toBeTruthy()
+    fireEvent.click(await openIndexPreview())
+    expect(await screen.findByRole('tab', { name: /10\.10\.10\.5-8080/, selected: true })).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect((await store.listNotes(v.id)).map((n) => n.path).sort()).toEqual(['10.10.10.5-8080.md', 'Index.md'])
+  })
 })

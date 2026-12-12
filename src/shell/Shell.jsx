@@ -179,6 +179,7 @@ export default function Shell({ store, storageKind }) {
       if (err?.code === 'PATH_TAKEN') {
         const notes = await vault.refresh()
         const existing = resolveLink(target, notes)
+          ?? notes.find((note) => note.path.toLowerCase() === path.toLowerCase())
         if (existing) {
           openNote(existing.id)
           return

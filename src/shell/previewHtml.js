@@ -1,7 +1,7 @@
-import { marked } from 'marked'
+import { Marked } from 'marked'
 import { sanitizeHtml } from '../utils/htmlSanitizer.js'
 import { parseFrontmatter } from '../vault/note.js'
-import { parseLinks, WIKILINK } from '../vault/links.js'
+import { WIKILINK } from '../vault/links.js'
 
 const LOCAL_URL = /^\s*(data|blob):/i
 
@@ -100,24 +100,31 @@ function linkify(doc, resolve) {
   }
 }
 
-// Escape markup characters inside real links, so raw HTML or emphasis in link
-// text reaches the text-node pass as plain text.
-function protectLinks(content) {
-  const links = parseLinks(content)
-  let result = content
-  for (const link of links.reverse()) {
-    const escaped = result
-      .slice(link.from, link.to)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/[\\`*_~]/g, '\\$&')
-    result = result.slice(0, link.from) + escaped + result.slice(link.to)
-  }
-  return result
-}
+const escapeHtml = (text) => text
+  .replace(/&/g, '&amp;')
+  .replace(/</g, '&lt;')
+  .replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;')
+
+// A private instance, so the shared `marked` used elsewhere is untouched. Inline
+// tokenizers never run in code blocks or code spans, so marked alone decides what
+// is code. The extension keeps [[link]] text as one plain-text token (no HTML,
+// no emphasis); linkify then turns it into an anchor.
+const wikiMarked = new Marked({
+  extensions: [{
+    name: 'wikilink',
+    level: 'inline',
+    start: (src) => src.indexOf('[['),
+    tokenizer(src) {
+      const match = new RegExp(`^(?:${WIKILINK.source})`).exec(src)
+      // A backtick may open a code span that marked would pair with a later one; leave it to marked.
+      if (match && !match[0].includes('`')) return { type: 'wikilink', raw: match[0], text: match[0] }
+      return undefined
+    },
+    renderer: (token) => escapeHtml(token.text),
+  }],
+})
 
 export function renderPreview(body, { resolve } = {}) {
-  const content = protectLinks(parseFrontmatter(body).content)
-  return lockDown(sanitizeHtml(marked(content)), resolve)
+  return lockDown(sanitizeHtml(wikiMarked.parse(parseFrontmatter(body).content)), resolve)
 }

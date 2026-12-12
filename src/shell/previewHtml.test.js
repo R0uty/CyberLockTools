@@ -107,4 +107,22 @@ describe('renderPreview', () => {
     const doc2 = new DOMParser().parseFromString(renderPreview('[[a&lt;b>c]]'), 'text/html')
     expect(doc2.querySelector('b')).toBeNull()
   })
+
+  it('keeps link-like text literal in an indented code block', () => {
+    const doc = new DOMParser().parseFromString(renderPreview('para\n\n    [[a<b>_c]]\n'), 'text/html')
+    expect(doc.querySelector('pre code').textContent).toContain('[[a<b>_c]]')
+    expect(doc.querySelector('a.rb-wikilink')).toBeNull()
+  })
+
+  it('keeps a 4-backtick fence containing ``` and a link literal', () => {
+    const doc = new DOMParser().parseFromString(renderPreview('````\n```\n[[a<b>]]\n````'), 'text/html')
+    expect(doc.querySelector('pre code').textContent).toContain('[[a<b>]]')
+    expect(doc.querySelector('a.rb-wikilink')).toBeNull()
+  })
+
+  it('does not let a backtick in a link change how later text is parsed', () => {
+    const doc = new DOMParser().parseFromString(renderPreview('x [[a`b]] y\n<img src=x onerror=alert(1)>`'), 'text/html')
+    expect(doc.querySelector('img')).toBeNull()
+    expect(doc.querySelector('[onerror]')).toBeNull()
+  })
 })
