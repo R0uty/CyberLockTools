@@ -73,6 +73,34 @@ Phase 1 ships saved adapters for six tools: JWT Debugger, JSON Formatter, Base64
 - IP Subnet Calculator (`subnet`)
 - Text to DSL (`dsl`)
 
+## Phase 1 review follow-ups
+
+The final phase 1 review rated all of these "can wait".
+
+- **Tool blocks:**
+  - A note that starts with a tool block opens with the raw source showing, because the cursor starts at 0 and the cursor-inside check is inclusive. The same thing happens when a block is inserted directly above another tool block: that next block shows raw until the cursor moves.
+  - Each keystroke in a card is its own undo step. Switch the block-write `userEvent` to `input.type.tool` so typing groups, and update the test that pins `input.tool`.
+  - The first render of a card is asynchronous, so CodeMirror can measure a stale height. Consider `estimatedHeight`.
+  - A nested YAML value in a block's input shows as `[object Object]`, and editing that field flattens it. Consider making such fields read-only.
+  - A select whose saved value is not among its options shows the first option.
+  - A refused `writeBlock` is silent.
+  - Inserting a block while the cursor is inside another fenced block splits that block. Undo restores it.
+- **Adapters:**
+  - revshell inherits `String.replace` `$`-patterns from `generatePayload` (for example `$&` in LHOST).
+  - base64 encode spreads the bytes into `String.fromCharCode`. Above about 100k characters it throws, and the user sees "Invalid Base64 input".
+- **Embedded tools:**
+  - `EmbedBoundary` has no test and does not log in `componentDidCatch`.
+  - Embedded tools keep their own localStorage.
+- **Palette:**
+  - After a command that opens a tab, focus falls to `body`.
+  - Tab is not trapped inside the dialog, although it sets `aria-modal`.
+  - New note is listed even when there is no vault.
+  - With a note open, the empty-query cap of 50 hides Tools, Views and New note.
+- **Live preview:**
+  - `.rb-md-quote` padding ties with `.cm-line { padding: 0 }` on specificity.
+  - Setext headings and h4–h6 have their marks hidden but get no styling.
+  - The quote border has a gap on fenced lines inside a quote.
+
 ## Store contract
 
 - `putNote` does not check that the vault exists. It also lets a note id move between vaults silently.
