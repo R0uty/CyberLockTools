@@ -37,6 +37,12 @@ export const ADAPTER_LOADERS = {
   'http-headers': () => import('./adapters/http-headers.js'),
   csp: () => import('./adapters/csp.js'),
   cors: () => import('./adapters/cors.js'),
+  xxe: () => import('./adapters/xxe.js'),
+  xss: () => import('./adapters/xss.js'),
+  sqli: () => import('./adapters/sqli.js'),
+  nosqli: () => import('./adapters/nosqli.js'),
+  graphql: () => import('./adapters/graphql.js'),
+  ssti: () => import('./adapters/ssti.js'),
 }
 
 let override = null

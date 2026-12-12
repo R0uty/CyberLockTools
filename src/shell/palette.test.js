@@ -106,6 +106,6 @@ describe('blockTextFor', () => {
   })
 
   it('inserts an empty fence for a tool without an adapter', async () => {
-    expect(await blockTextFor('xss')).toBe('```tool:xss\n```')
+    expect(await blockTextFor('no-adapter-tool')).toBe('```tool:no-adapter-tool\n```')
   })
 })
