@@ -83,6 +83,28 @@ describe('NoteEditor', () => {
     expect(view.state.selection.main.head).toBe(view.state.doc.length)
   })
 
+  it('insertText leaves the cursor after the block when text follows', () => {
+    const apiRef = { current: null }
+    render(<NoteEditor value={'Some text\nmore'} onChange={() => {}} apiRef={apiRef} label="Note text" />)
+    const view = getEditorView('Note text')
+    act(() => view.dispatch({ selection: { anchor: 9 } }))
+    act(() => apiRef.current.insertText('```tool:jwt\n```'))
+    expect(getEditorText('Note text')).toBe('Some text\n```tool:jwt\n```\nmore')
+    expect(view.state.selection.main.head).toBe(view.state.doc.toString().indexOf('more'))
+    expect(view.contentDOM.querySelector('.rb-block')).not.toBeNull()
+  })
+
+  it('insertText before a blank line leaves the cursor on the line after the fence', () => {
+    const apiRef = { current: null }
+    render(<NoteEditor value={'a\n\nb'} onChange={() => {}} apiRef={apiRef} label="Note text" />)
+    const view = getEditorView('Note text')
+    act(() => view.dispatch({ selection: { anchor: 2 } }))
+    act(() => apiRef.current.insertText('```tool:jwt\n```'))
+    expect(getEditorText('Note text')).toBe('a\n```tool:jwt\n```\nb')
+    expect(view.state.selection.main.head).toBe(view.state.doc.line(4).from)
+    expect(view.contentDOM.querySelector('.rb-block')).not.toBeNull()
+  })
+
   it('clears apiRef on unmount', () => {
     const apiRef = { current: null }
     const { unmount } = render(<NoteEditor value="" onChange={() => {}} apiRef={apiRef} label="Note text" />)

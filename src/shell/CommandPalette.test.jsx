@@ -96,6 +96,25 @@ describe('CommandPalette', () => {
     expect(palette()).toBeTruthy()
   })
 
+  it('Ctrl+Shift+K is left to the editor', async () => {
+    await setup()
+    const view = await openNote()
+    act(() => view.contentDOM.focus())
+    expect(getEditorText('Note text')).toBe('# F-03')
+    pressK(view.contentDOM, { ctrlKey: true, shiftKey: true })
+    expect(palette()).toBeNull()
+    // The editor still got the key: CodeMirror's Shift-Mod-k deletes the line.
+    expect(getEditorText('Note text')).toBe('')
+  })
+
+  it('Ctrl+Alt+K does not open the palette', async () => {
+    await setup()
+    const view = await openNote()
+    act(() => view.contentDOM.focus())
+    expect(pressK(view.contentDOM, { ctrlKey: true, altKey: true })).toBe(false)
+    expect(palette()).toBeNull()
+  })
+
   it('arrow keys and Enter run the highlighted command', async () => {
     await setup()
     pressK(window)

@@ -126,6 +126,8 @@ export default function Shell({ store, storageKind }) {
   // Capture phase, so Ctrl/Cmd+K reaches the palette before the editor or the browser handles it.
   useEffect(() => {
     const onKeyDown = (event) => {
+      // Ctrl+Shift+K and Ctrl+Alt+K belong to the editor and the browser.
+      if (event.shiftKey || event.altKey) return
       if (!(event.ctrlKey || event.metaKey) || String(event.key ?? '').toLowerCase() !== 'k') return
       event.preventDefault()
       if (paletteOpenRef.current) {

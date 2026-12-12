@@ -45,7 +45,8 @@ function insertAsBlock(view, text) {
   const insert = before + text + after
   view.dispatch({
     changes: { from, to, insert },
-    selection: { anchor: from + insert.length },
+    // Just past the newline after the closing fence, whether it was appended or already there.
+    selection: { anchor: from + before.length + text.length + 1 },
     scrollIntoView: true,
   })
 }
