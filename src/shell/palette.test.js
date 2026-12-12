@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { blockTextFor, buildCommands, rankCommands, VIEW_LABELS } from './palette.js'
 import { TOOL_SLUGS } from '../blocks/toolSlugs.js'
-import { ADAPTERS } from '../blocks/adapters.js'
+import { loadAdapter, setAdapters } from '../blocks/adapters.js'
 import { parseBlockBody, serializeBlock } from '../blocks/blockFormat.js'
 
 const notes = [
@@ -66,11 +66,43 @@ describe('rankCommands', () => {
 })
 
 describe('blockTextFor', () => {
+  afterEach(() => setAdapters(null))
+
   it('serializes the adapter defaults for a saved block', async () => {
+    const { defaults } = await loadAdapter('jwt')
     const text = await blockTextFor('jwt')
-    expect(text).toBe(serializeBlock('jwt', { input: ADAPTERS.jwt.defaults, output: '' }))
+    expect(text).toBe(serializeBlock('jwt', { input: defaults, output: '' }))
     expect(text.startsWith('```tool:jwt\n')).toBe(true)
-    expect(parseBlockBody(text.split('\n').slice(1, -1).join('\n'))).toEqual({ ok: true, input: ADAPTERS.jwt.defaults, output: '' })
+    expect(parseBlockBody(text.split('\n').slice(1, -1).join('\n'))).toEqual({ ok: true, input: defaults, output: '' })
+  })
+
+  it('leaves secret fields out of the inserted block', async () => {
+    setAdapters({
+      jwt: {
+        slug: 'jwt',
+        fields: [
+          { name: 'token', label: 'Token', kind: 'text' },
+          { name: 'key', label: 'Key', kind: 'text', secret: true },
+        ],
+        defaults: { token: 'abc', key: '' },
+        run: () => ({ output: '' }),
+      },
+    })
+    const text = await blockTextFor('jwt')
+    expect(text).toBe(serializeBlock('jwt', { input: { token: 'abc' }, output: '' }))
+    expect(text).not.toContain('key')
+  })
+
+  it('inserts an empty fence when the adapter cannot be loaded', async () => {
+    setAdapters(null)
+    const { ADAPTER_LOADERS } = await import('../blocks/adapters.js')
+    const real = ADAPTER_LOADERS.jwt
+    ADAPTER_LOADERS.jwt = () => Promise.reject(new Error('chunk failed'))
+    try {
+      expect(await blockTextFor('jwt')).toBe('```tool:jwt\n```')
+    } finally {
+      ADAPTER_LOADERS.jwt = real
+    }
   })
 
   it('inserts an empty fence for a tool without an adapter', async () => {

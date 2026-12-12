@@ -1,20 +1,59 @@
-// Saved-block adapters, keyed by tool slug. An adapter is
-// { slug, fields: [{ name, label, kind: 'text' | 'textarea' | 'select', options? }],
-//   defaults, run(input) → { output } | { error } }.
-import jwt from './adapters/jwt.js'
-import json from './adapters/json.js'
-import base64 from './adapters/base64.js'
-import url from './adapters/url.js'
-import timestamp from './adapters/timestamp.js'
-import revshell from './adapters/revshell.js'
+// Saved-block adapters, keyed by tool slug and loaded on demand. An adapter is
+// { slug,
+//   fields: [{ name, label, kind: 'text' | 'textarea' | 'select' | 'checkbox' | 'number', options?, secret? }],
+//   defaults,
+//   run(input) → { output } | { error } | Promise of either,
+//   Preview? — a component ({ input, output }) shown under the output; it may be React.lazy }.
+// A `secret: true` field is never written to the note; its default is ''.
 
-export let ADAPTERS = { jwt, json, base64, url, timestamp, revshell }
-
-// Test hook: replace the registry.
-export function setAdapters(adapters) {
-  ADAPTERS = adapters
+// One import() per adapter file, so each adapter is its own chunk.
+export const ADAPTER_LOADERS = {
+  jwt: () => import('./adapters/jwt.js'),
+  json: () => import('./adapters/json.js'),
+  base64: () => import('./adapters/base64.js'),
+  url: () => import('./adapters/url.js'),
+  timestamp: () => import('./adapters/timestamp.js'),
+  revshell: () => import('./adapters/revshell.js'),
 }
 
+let override = null
+const loaded = new Map()
+const pending = new Map()
+
+// Test hook: a map replaces the registry and its adapters count as loaded; null restores the registry.
+export function setAdapters(adapters) {
+  override = adapters
+  loaded.clear()
+  pending.clear()
+}
+
+export function hasAdapter(slug) {
+  return Object.hasOwn(override ?? ADAPTER_LOADERS, slug)
+}
+
+// The adapter if it is available without waiting, otherwise null.
 export function adapterFor(slug) {
-  return Object.hasOwn(ADAPTERS, slug) ? ADAPTERS[slug] : null
+  if (override) return Object.hasOwn(override, slug) ? override[slug] : null
+  return loaded.get(slug) ?? null
+}
+
+// Resolves to the adapter, or null when the slug has none. Rejects only if the chunk fails to load;
+// a failed load is not cached, so a later call retries.
+export function loadAdapter(slug) {
+  if (override || !hasAdapter(slug)) return Promise.resolve(adapterFor(slug))
+  if (!pending.has(slug)) {
+    const promise = ADAPTER_LOADERS[slug]().then(
+      (module) => {
+        // setAdapters may have reset the cache while this load was in flight.
+        if (pending.get(slug) === promise) loaded.set(slug, module.default)
+        return module.default
+      },
+      (err) => {
+        if (pending.get(slug) === promise) pending.delete(slug)
+        throw err
+      },
+    )
+    pending.set(slug, promise)
+  }
+  return pending.get(slug)
 }

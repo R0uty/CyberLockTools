@@ -303,8 +303,24 @@
 
 .rb-block__field label { font-weight: 500; }
 
+.rb-block__field--checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rb-block__field--checkbox input { margin: 0; padding: 0; }
+
+.rb-block__hint {
+  font-size: 12px;
+  color: var(--ink);
+  opacity: 0.75;
+}
+
 .rb-block textarea,
-.rb-block input[type='text'] {
+.rb-block input[type='text'],
+.rb-block input[type='password'],
+.rb-block input[type='number'] {
   font-family: 'IBM Plex Mono', monospace;
   font-size: 13px;
 }

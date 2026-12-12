@@ -68,12 +68,16 @@ export function rankCommands(commands, query) {
 }
 
 // Loaded on demand so js-yaml and the adapters stay out of the main bundle.
+// Secret fields are never written to the note, so they are left out of the defaults.
 export async function blockTextFor(slug) {
-  const [{ serializeBlock }, { adapterFor }] = await Promise.all([
+  const [{ serializeBlock }, { loadAdapter }] = await Promise.all([
     import('../blocks/blockFormat.js'),
     import('../blocks/adapters.js'),
   ])
-  const adapter = adapterFor(slug)
+  const adapter = await loadAdapter(slug).catch(() => null)
+  // An empty block reads as `input: {}`.
   if (!adapter) return '```tool:' + slug + '\n```'
-  return serializeBlock(slug, { input: adapter.defaults ?? {}, output: '' })
+  const secrets = new Set(adapter.fields.filter((field) => field.secret).map((field) => field.name))
+  const input = Object.fromEntries(Object.entries(adapter.defaults ?? {}).filter(([name]) => !secrets.has(name)))
+  return serializeBlock(slug, { input, output: '' })
 }
