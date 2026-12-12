@@ -27,6 +27,13 @@ export const ADAPTER_LOADERS = {
   'sql-format': () => import('./adapters/sql-format.js'),
   csv: () => import('./adapters/csv.js'),
   css: () => import('./adapters/css.js'),
+  uuid: () => import('./adapters/uuid.js'),
+  password: () => import('./adapters/password.js'),
+  qr: () => import('./adapters/qr.js'),
+  cron: () => import('./adapters/cron.js'),
+  regex: () => import('./adapters/regex.js'),
+  diff: () => import('./adapters/diff.js'),
+  subnet: () => import('./adapters/subnet.js'),
 }
 
 let override = null

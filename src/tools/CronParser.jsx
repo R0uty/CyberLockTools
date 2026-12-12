@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { copyText } from '../utils/clipboard'
-import cronstrue from 'cronstrue'
+import { describeCron } from '../utils/cronDescribe'
 import { useSEO } from '../hooks/useSEO'
 import '../styles/pages/CronParser.css'
 
@@ -28,7 +28,7 @@ export default function CronParser() {
     setError('')
     try {
       const cronString = generateCronString()
-      const description = cronstrue.toString(cronString)
+      const description = describeCron(cronString)
       setOutput(description)
       setRawCron(cronString)
     } catch (err) {
@@ -46,7 +46,7 @@ export default function CronParser() {
         return
       }
 
-      const description = cronstrue.toString(rawCron)
+      const description = describeCron(rawCron)
       setOutput(description)
 
       const parts = rawCron.trim().split(/\s+/)

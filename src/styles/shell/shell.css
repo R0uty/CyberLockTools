@@ -339,6 +339,8 @@
   overflow-wrap: anywhere;
 }
 
+.rb-block__preview { margin-top: 12px; }
+
 .rb-note__loading {
   padding: 16px 24px;
   font-size: 14px;
