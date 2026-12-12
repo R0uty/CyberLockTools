@@ -112,6 +112,15 @@ describe('field kinds', () => {
     expect(savedBlock(view)).toEqual({ ok: true, input: { n: -3 }, output: 'false:-3' })
   })
 
+  it('number input carries the field min, max and step', () => {
+    setAdapters({ jwt: { ...adapter, fields: [{ name: 'n', label: 'Count', kind: 'number', min: 1, max: 100, step: 5 }] } })
+    mount(noteWith(serializeBlock('jwt', { input: {}, output: '' })))
+    const count = screen.getByLabelText('Count')
+    expect(count.getAttribute('min')).toBe('1')
+    expect(count.getAttribute('max')).toBe('100')
+    expect(count.getAttribute('step')).toBe('5')
+  })
+
   it('hand-edited wrong types display without crashing', () => {
     const runs = []
     setAdapters({ jwt: { ...adapter, run: (input) => { runs.push(input); return adapter.run(input) } } })
@@ -128,6 +137,131 @@ describe('field kinds', () => {
     act(() => { fireEvent.click(screen.getByLabelText('Flag')) })
     expect(savedBlock(view)).toEqual({ ok: true, input: { flag: true, n: 'abc', note: 'x' }, output: 'true:3' })
     expect(blockAt(view).body).toContain('flag: true')
+  })
+})
+
+describe('null values in the note', () => {
+  it('an empty field runs as its default, not the text "null"', async () => {
+    setAdapters(null)
+    const view = mount(noteWith('```tool:hash\ninput:\n  input:\n  algorithm: SHA-256\noutput: \'\'\n```'))
+    const { default: hash } = await import('../blocks/adapters/hash.js')
+    const run = vi.spyOn(hash, 'run')
+    try {
+      await screen.findByLabelText('Algorithm')
+      act(() => { fireEvent.change(screen.getByLabelText('Algorithm'), { target: { value: 'MD5' } }) })
+      expect(run).toHaveBeenLastCalledWith({ input: '', algorithm: 'MD5' })
+      expect(savedBlock(view)).toEqual({ ok: true, input: { input: null, algorithm: 'MD5' }, output: '' })
+    } finally {
+      run.mockRestore()
+    }
+  })
+
+  it('a null value of any field kind runs as the default', () => {
+    const runs = []
+    setAdapters({
+      jwt: {
+        slug: 'jwt',
+        fields: [
+          { name: 'text', label: 'Text', kind: 'text' },
+          { name: 'body', label: 'Body', kind: 'textarea' },
+          { name: 'mode', label: 'Mode', kind: 'select', options: ['a', 'b'] },
+          { name: 'flag', label: 'Flag', kind: 'checkbox' },
+          { name: 'n', label: 'Count', kind: 'number' },
+          { name: 'other', label: 'Other', kind: 'text' },
+        ],
+        defaults: { text: 't', body: 'b', mode: 'a', flag: true, n: 3, other: '' },
+        run: (input) => { runs.push(input); return { output: 'ok' } },
+      },
+    })
+    mount(noteWith(serializeBlock('jwt', { input: { text: null, body: null, mode: null, flag: null, n: null }, output: '' })))
+    act(() => { fireEvent.change(screen.getByLabelText('Other'), { target: { value: 'x' } }) })
+    expect(runs.at(-1)).toEqual({ text: 't', body: 'b', mode: 'a', flag: true, n: 3, other: 'x' })
+  })
+})
+
+describe('Run again', () => {
+  it('re-runs with the saved input and writes the new output', () => {
+    let calls = 0
+    const run = vi.fn(({ text }) => ({ output: `${text}#${++calls}` }))
+    setAdapters({ jwt: { slug: 'jwt', fields: [{ name: 'text', label: 'Text', kind: 'text' }], defaults: { text: '' }, run } })
+    const view = mount(noteWith(serializeBlock('jwt', { input: { text: 'abc' }, output: '' })))
+    expect(run).not.toHaveBeenCalled()
+    act(() => { fireEvent.click(screen.getByRole('button', { name: 'Run again' })) })
+    expect(run).toHaveBeenCalledTimes(1)
+    expect(run).toHaveBeenLastCalledWith({ text: 'abc' })
+    expect(savedBlock(view)).toEqual({ ok: true, input: { text: 'abc' }, output: 'abc#1' })
+    expect(screen.getByText('abc#1')).toBeTruthy()
+  })
+
+  it('writes a fresh output on each click', () => {
+    setAdapters({
+      jwt: {
+        slug: 'jwt',
+        fields: [{ name: 'count', label: 'Count', kind: 'number' }],
+        defaults: { count: 1 },
+        run: () => ({ output: crypto.randomUUID() }),
+      },
+    })
+    const view = mount(noteWith(serializeBlock('jwt', { input: { count: 1 }, output: '' })))
+    const button = screen.getByRole('button', { name: 'Run again' })
+    act(() => { fireEvent.click(button) })
+    const first = savedBlock(view).output
+    act(() => { fireEvent.click(screen.getByRole('button', { name: 'Run again' })) })
+    const second = savedBlock(view).output
+    expect(first).toMatch(/^[0-9a-f-]{36}$/)
+    expect(second).toMatch(/^[0-9a-f-]{36}$/)
+    expect(second).not.toBe(first)
+  })
+
+  it('uses the secrets held in the card and never writes them', () => {
+    let calls = 0
+    setAdapters({
+      jwt: {
+        slug: 'jwt',
+        fields: [
+          { name: 'text', label: 'Text', kind: 'text' },
+          { name: 'key', label: 'Key', kind: 'text', secret: true },
+        ],
+        defaults: { text: '', key: '' },
+        run: ({ text, key }) => ({ output: `${text}:${key.length}#${++calls}` }),
+      },
+    })
+    const view = mount(noteWith(serializeBlock('jwt', { input: { text: 'a' }, output: '' })))
+    act(() => { fireEvent.change(screen.getByLabelText('Key'), { target: { value: 'hunter2' } }) })
+    expect(savedBlock(view).output).toBe('a:7#1')
+    act(() => { fireEvent.click(screen.getByRole('button', { name: 'Run again' })) })
+    expect(savedBlock(view)).toEqual({ ok: true, input: { text: 'a' }, output: 'a:7#2' })
+    expect(getEditorText(LABEL)).not.toContain('hunter2')
+  })
+
+  it('drops a stale async result when Run again is clicked twice', async () => {
+    const runs = []
+    setAdapters({
+      jwt: {
+        slug: 'jwt',
+        fields: [{ name: 'text', label: 'Text', kind: 'text' }],
+        defaults: { text: '' },
+        run: () => { const d = deferred(); runs.push(d); return d.promise },
+      },
+    })
+    const view = mount(noteWith(serializeBlock('jwt', { input: { text: 'a' }, output: '' })))
+    act(() => { fireEvent.click(screen.getByRole('button', { name: 'Run again' })) })
+    act(() => { fireEvent.click(screen.getByRole('button', { name: 'Run again' })) })
+    await act(async () => { runs[1].resolve({ output: 'second' }) })
+    await act(async () => { runs[0].resolve({ output: 'first' }) })
+    expect(savedBlock(view)).toEqual({ ok: true, input: { text: 'a' }, output: 'second' })
+  })
+
+  it('is a keyboard-reachable button inside the form', () => {
+    setAdapters({ jwt: { slug: 'jwt', fields: [{ name: 'text', label: 'Text', kind: 'text' }], defaults: { text: '' }, run: () => ({ output: '' }) } })
+    mount(noteWith(serializeBlock('jwt', { input: {}, output: '' })))
+    const button = screen.getByRole('button', { name: 'Run again' })
+    expect(button.tagName).toBe('BUTTON')
+    expect(button.getAttribute('type')).toBe('button')
+    expect(button.disabled).toBe(false)
+    expect(button.tabIndex).toBe(0)
+    expect(button.closest('.rb-block__body')).toBeTruthy()
+    expect(button.closest('.rb-block__header')).toBeNull()
   })
 })
 
@@ -300,7 +434,7 @@ describe('adapter loading', () => {
     stubLoader('hash', () => Promise.reject(new Error('chunk failed')))
     const doc = noteWith('```tool:hash\n```')
     mount(doc)
-    expect(await screen.findByText("This tool's saved form could not be loaded.")).toBeTruthy()
+    expect(await screen.findByText("This tool's saved form could not be loaded. The tool below works, but nothing it does is saved in the note.")).toBeTruthy()
     expect(await screen.findByRole('button', { name: 'Generate Hash' })).toBeTruthy()
     expect(getEditorText(LABEL)).toBe(doc)
   })
@@ -313,7 +447,7 @@ describe('adapter loading', () => {
     mount(doc)
     expect(screen.getByText('Loading…')).toBeTruthy()
     expect(screen.queryByText("This tool has no saved form, so its input is not saved in the note.")).toBeNull()
-    expect(screen.queryByText("This tool's saved form could not be loaded.")).toBeNull()
+    expect(screen.queryByText("This tool's saved form could not be loaded. The tool below works, but nothing it does is saved in the note.")).toBeNull()
     expect(screen.queryByRole('button', { name: 'Generate Hash' })).toBeNull()
     await act(async () => {
       pending.resolve({

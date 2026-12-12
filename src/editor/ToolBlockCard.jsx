@@ -5,7 +5,7 @@ import { SeoContext } from '../hooks/seoContext'
 import { TOOL_COMPONENTS } from '../shell/toolComponents'
 
 const FALLBACK = "This tool has no saved form, so its input is not saved in the note."
-const LOAD_FAILED = "This tool's saved form could not be loaded."
+const LOAD_FAILED = "This tool's saved form could not be loaded. The tool below works, but nothing it does is saved in the note."
 const SECRET_HINT = 'Not saved in the note'
 
 const asText = (value) => (value === undefined || value === null ? '' : String(value))
@@ -78,15 +78,17 @@ function NumberField({ id, field, value, fallback, onChange }) {
   return (
     <div className="rb-block__field">
       <label htmlFor={id}>{field.label}</label>
-      <input id={id} type="number" value={shown} onChange={change} onBlur={blur} />
+      <input id={id} type="number" value={shown} onChange={change} onBlur={blur} min={field.min} max={field.max} step={field.step} />
     </div>
   )
 }
 
-// What `run` sees: a checkbox is ticked only when its value is true; a number that is not finite is the default.
+// What `run` sees: a null or missing value is the default (a hand-edited YAML null must not run as
+// "null"); a checkbox is ticked only when its value is true; a number that is not finite is the default.
 function runInputFor(adapter, input) {
   const runInput = { ...input }
   for (const field of adapter.fields) {
+    if (runInput[field.name] === null || runInput[field.name] === undefined) runInput[field.name] = adapter.defaults?.[field.name]
     if (field.kind === 'checkbox') runInput[field.name] = runInput[field.name] === true
     else if (field.kind === 'number' && !isNumber(runInput[field.name])) runInput[field.name] = adapter.defaults?.[field.name]
   }
@@ -139,11 +141,9 @@ function AdapterForm({ adapter, parsed, onChange }) {
     latestOnChange.current({ input, output: error ? '' : asText(result?.output) })
   }
 
-  const change = (name, value) => {
-    const nextSecrets = secretNames.includes(name) ? { ...secrets, [name]: value } : secrets
-    if (nextSecrets !== secrets) setSecrets(nextSecrets)
-    const input = withoutKeys(secretNames.includes(name) ? parsed.input : { ...parsed.input, [name]: value }, secretNames)
-    const result = runAdapter(adapter, runInputFor(adapter, { ...adapter.defaults, ...input, ...nextSecrets }))
+  // Runs the adapter on `input` (secrets already removed) plus the secrets held here, and saves the result.
+  const runAndSave = (input, withSecrets) => {
+    const result = runAdapter(adapter, runInputFor(adapter, { ...adapter.defaults, ...input, ...withSecrets }))
     const run = ++runCount.current
     if (!isThenable(result)) {
       save(input, result)
@@ -160,6 +160,15 @@ function AdapterForm({ adapter, parsed, onChange }) {
       })
   }
 
+  const change = (name, value) => {
+    const nextSecrets = secretNames.includes(name) ? { ...secrets, [name]: value } : secrets
+    if (nextSecrets !== secrets) setSecrets(nextSecrets)
+    runAndSave(withoutKeys(secretNames.includes(name) ? parsed.input : { ...parsed.input, [name]: value }, secretNames), nextSecrets)
+  }
+
+  // Generators give a fresh result each run, so the saved input can be run again without editing it.
+  const runAgain = () => runAndSave(withoutKeys(parsed.input, secretNames), secrets)
+
   const Preview = adapter.Preview
   return (
     <div className="rb-block__body">
@@ -174,6 +183,7 @@ function AdapterForm({ adapter, parsed, onChange }) {
           />
         ))}
       </div>
+      <button type="button" className="rb-block__run" onClick={runAgain}>Run again</button>
       {failure && failure.input === savedInput ? (
         <p className="rb-block__message rb-block__message--error">{failure.error}</p>
       ) : parsed.output ? (
