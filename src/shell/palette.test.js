@@ -69,11 +69,39 @@ describe('blockTextFor', () => {
   afterEach(() => setAdapters(null))
 
   it('serializes the adapter defaults for a saved block', async () => {
-    const { defaults } = await loadAdapter('jwt')
+    const { defaults, run } = await loadAdapter('jwt')
+    const output = (await run({ ...defaults })).output ?? ''
     const text = await blockTextFor('jwt')
-    expect(text).toBe(serializeBlock('jwt', { input: defaults, output: '' }))
+    expect(text).toBe(serializeBlock('jwt', { input: defaults, output }))
     expect(text.startsWith('```tool:jwt\n')).toBe(true)
-    expect(parseBlockBody(text.split('\n').slice(1, -1).join('\n'))).toEqual({ ok: true, input: defaults, output: '' })
+    expect(parseBlockBody(text.split('\n').slice(1, -1).join('\n'))).toEqual({ ok: true, input: defaults, output })
+  })
+
+  it('writes the output of a run on the defaults', async () => {
+    const { defaults, run } = await loadAdapter('xss')
+    const { output } = await run({ ...defaults })
+    expect(output).toBeTruthy()
+    const text = await blockTextFor('xss')
+    expect(text).toBe(serializeBlock('xss', { input: defaults, output }))
+  })
+
+  it('writes the output of an async run', async () => {
+    setAdapters({ jwt: { slug: 'jwt', fields: [], defaults: {}, run: () => Promise.resolve({ output: 'later' }) } })
+    expect(await blockTextFor('jwt')).toBe(serializeBlock('jwt', { input: {}, output: 'later' }))
+  })
+
+  it('writes an empty output when the run throws, rejects, errors or gives no text', async () => {
+    const runs = [
+      () => { throw new Error('boom') },
+      () => Promise.reject(new Error('boom')),
+      () => ({ error: 'bad input' }),
+      () => ({ output: 42 }),
+      () => undefined,
+    ]
+    for (const run of runs) {
+      setAdapters({ jwt: { slug: 'jwt', fields: [{ name: 'token', label: 'Token', kind: 'text' }], defaults: { token: 'abc' }, run } })
+      expect(await blockTextFor('jwt')).toBe(serializeBlock('jwt', { input: { token: 'abc' }, output: '' }))
+    }
   })
 
   it('leaves secret fields out of the inserted block', async () => {
