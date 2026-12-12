@@ -6,7 +6,22 @@ Rootbook (formerly R0uty's Cyber Lab) is a local-first workbook for developers, 
 
 Rootbook is a web app where notes are the main surface and the security tools sit beside them. Notes are Markdown files grouped into vaults, shown in a three-pane shell with a file tree, tabs, and a preview.
 
-Phase 0 status: the new shell is in place with vaults, notes (autosave, preview, rename, delete), and the existing tools, flows, guides and skills reachable from the Library. Existing Lab Notes cases are copied into a vault named "Lab Notes (imported)" on first load. Live tool blocks inside notes, the editor, search and sync come in later phases. See `docs/adr/0001-workbook-redesign.md`.
+Status (phase 1): the shell has vaults, notes (autosave, preview, rename, delete), and the existing tools, flows, guides and skills reachable from the Library. Existing Lab Notes cases are copied into a vault named "Lab Notes (imported)" on first load. Search, backlinks and sync come in later phases. See `docs/adr/0001-workbook-redesign.md`.
+
+### Notes and tool blocks
+
+- Notes are edited in a Markdown editor with live preview: headings, emphasis, code and links are styled in place, and their marks show only on the line with the cursor.
+- A tool block is a fenced block whose info string is `tool:<slug>`, for example `tool:jwt`. It renders inside the note as a card for that tool. Move the cursor into the block, or press **Edit source**, to see its text.
+- Six tools save their input and output in the block as YAML, so the result stays in the note: JWT Debugger, JSON Formatter, Base64, URL Encoder, Timestamp Converter and Reverse Shell Generator. The other 34 tools are shown embedded in the block, and nothing they do is saved in the note yet.
+- **Open in tab** on a card opens the full tool in its own tab.
+
+### Command palette
+
+Press **Ctrl K** (**⌘ K** on macOS) anywhere, including inside the editor, to open the command palette. Type to filter, use the arrow keys to move, Enter to run, and Escape or Ctrl/⌘ K again to close it. From the palette you can:
+
+- open a note, a tool or a Library view
+- insert a tool block at the cursor in the open note (`Insert <tool> block`)
+- create a new note
 
 ## What's inside
 

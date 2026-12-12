@@ -1,6 +1,6 @@
 import React from 'react'
 import { createRoot } from 'react-dom/client'
-import { StateField } from '@codemirror/state'
+import { Facet, StateField } from '@codemirror/state'
 import { Decoration, EditorView, WidgetType } from '@codemirror/view'
 import { syntaxTree } from '@codemirror/language'
 import { findToolBlocks } from '../blocks/findToolBlocks'
@@ -27,6 +27,9 @@ function editSource(view, at) {
   view.dispatch({ selection: { anchor: block.bodyFrom }, scrollIntoView: true })
   view.focus()
 }
+
+// `(slug) => void` that opens a tool in its own tab. The editor supplies one that forwards to its latest prop.
+export const openToolHandler = Facet.define({ combine: (handlers) => handlers[0] ?? null })
 
 // The React root behind each widget's DOM, so a changed body re-renders in place.
 const mounted = new WeakMap()
@@ -59,12 +62,14 @@ class ToolBlockWidget extends WidgetType {
 
   // Positions are read when the user acts, never captured: text above the block may have moved it.
   render(dom, view) {
+    const openTool = view.state.facet(openToolHandler)
     mounted.get(dom).root.render(
       <ToolBlockCard
         slug={this.slug}
         parsed={parseBlockBody(this.body)}
         onChange={(data) => writeBlock(view, view.posAtDOM(dom), data)}
         onEditSource={() => editSource(view, view.posAtDOM(dom))}
+        onOpenTool={openTool ? () => openTool(this.slug) : null}
       />,
     )
   }

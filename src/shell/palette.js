@@ -1,0 +1,79 @@
+import { TOOL_SLUGS } from '../blocks/toolSlugs.js'
+import { titleFromPath } from '../vault/note.js'
+
+// Library views, in the order the left pane lists them.
+export const VIEW_LABELS = {
+  tools: 'Tools',
+  'flow-map': 'Flow Map',
+  'tool-guides': 'Pentesting tools',
+  skills: 'Agent skills',
+  'lab-notes': 'Lab Notes (classic)',
+  about: 'About',
+}
+
+export const LIBRARY = Object.keys(VIEW_LABELS)
+
+const MAX_RESULTS = 50
+
+// A command's `run` is plain data; the Shell decides what it does.
+export function buildCommands({ notes, canInsert }) {
+  const commands = []
+  for (const note of notes) {
+    commands.push({ id: `note:${note.id}`, label: titleFromPath(note.path), group: 'Notes', run: { type: 'note', noteId: note.id } })
+  }
+  const tools = Object.entries(TOOL_SLUGS)
+  if (canInsert) {
+    for (const [title, slug] of tools) {
+      commands.push({ id: `insert:${slug}`, label: `Insert ${title} block`, group: 'Insert block', run: { type: 'insert', slug } })
+    }
+  }
+  for (const [title, slug] of tools) {
+    commands.push({ id: `tool:${slug}`, label: title, group: 'Tools', run: { type: 'tool', title } })
+  }
+  for (const [view, label] of Object.entries(VIEW_LABELS)) {
+    commands.push({ id: `view:${view}`, label, group: 'Views', run: { type: 'view', view } })
+  }
+  commands.push({ id: 'action:new-note', label: 'New note', group: 'Actions', run: { type: 'newNote' } })
+  return commands
+}
+
+const isWordChar = (char) => /[a-z0-9]/i.test(char)
+
+// 0: prefix, 1: starts at a word, 2: scattered subsequence, null: no match.
+function matchTier(label, query) {
+  if (label.startsWith(query)) return 0
+  let at = label.indexOf(query, 1)
+  while (at !== -1) {
+    if (!isWordChar(label[at - 1])) return 1
+    at = label.indexOf(query, at + 1)
+  }
+  let i = 0
+  for (const char of label) {
+    if (char === query[i]) i += 1
+    if (i === query.length) return 2
+  }
+  return null
+}
+
+export function rankCommands(commands, query) {
+  const q = String(query ?? '').trim().toLowerCase()
+  if (!q) return commands.slice(0, MAX_RESULTS)
+  const scored = []
+  commands.forEach((command, index) => {
+    const tier = matchTier(command.label.toLowerCase(), q)
+    if (tier !== null) scored.push({ command, tier, index })
+  })
+  scored.sort((a, b) => a.tier - b.tier || a.command.label.length - b.command.label.length || a.index - b.index)
+  return scored.slice(0, MAX_RESULTS).map((entry) => entry.command)
+}
+
+// Loaded on demand so js-yaml and the adapters stay out of the main bundle.
+export async function blockTextFor(slug) {
+  const [{ serializeBlock }, { adapterFor }] = await Promise.all([
+    import('../blocks/blockFormat.js'),
+    import('../blocks/adapters.js'),
+  ])
+  const adapter = adapterFor(slug)
+  if (!adapter) return '```tool:' + slug + '\n```'
+  return serializeBlock(slug, { input: adapter.defaults ?? {}, output: '' })
+}

@@ -225,3 +225,24 @@ describe('writeBlock', () => {
     expect(transactions.filter((tr) => tr.docChanged).map((tr) => tr.isUserEvent('input.tool'))).toEqual([true])
   })
 })
+
+describe('Open in tab', () => {
+  it('calls the latest onOpenTool with the block slug', () => {
+    const calls = []
+    const { rerender } = render(
+      <NoteEditor value={noteWith(JWT_BLOCK)} onChange={() => {}} onOpenTool={(slug) => calls.push(['first', slug])} label={LABEL} />,
+    )
+    rerender(
+      <NoteEditor value={noteWith(JWT_BLOCK)} onChange={() => {}} onOpenTool={(slug) => calls.push(['second', slug])} label={LABEL} />,
+    )
+    const button = screen.getByRole('button', { name: 'Open in tab' })
+    expect(button.disabled).toBe(false)
+    act(() => { fireEvent.click(button) })
+    expect(calls).toEqual([['second', 'jwt']])
+  })
+
+  it('is disabled when the editor has no onOpenTool', () => {
+    mount(noteWith(JWT_BLOCK))
+    expect(screen.getByRole('button', { name: 'Open in tab' }).disabled).toBe(true)
+  })
+})

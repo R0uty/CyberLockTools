@@ -5,23 +5,15 @@ import SidePane from './SidePane.jsx'
 import TabBar from './TabBar.jsx'
 import LegacyView from './LegacyView.jsx'
 import TabErrorBoundary from './TabErrorBoundary.jsx'
+import CommandPalette from './CommandPalette.jsx'
+import { blockTextFor, buildCommands, LIBRARY, VIEW_LABELS } from './palette.js'
 import { useVault } from './useVault.js'
 import { loadWorkspace, saveWorkspace, tabKey, workspaceReducer } from './workspace.js'
 import { titleFromPath } from '../vault/note.js'
+import { titleForSlug } from '../blocks/toolSlugs.js'
 import '../styles/app/App.css'
 import '../styles/shell/tokens.css'
 import '../styles/shell/shell.css'
-
-const VIEW_LABELS = {
-  tools: 'Tools',
-  'flow-map': 'Flow Map',
-  skills: 'Agent skills',
-  'tool-guides': 'Pentesting tools',
-  'lab-notes': 'Lab Notes (classic)',
-  about: 'About',
-}
-
-const LIBRARY = ['tools', 'flow-map', 'tool-guides', 'skills', 'lab-notes', 'about']
 
 const NEW_VAULT = '__new_vault__'
 
@@ -42,6 +34,12 @@ export default function Shell({ store, storageKind }) {
   // Text of notes whose save failed after they were closed, by note id. Restored when the note opens again.
   const [drafts, setDrafts] = useState({})
   const draftsRef = useRef(drafts)
+  // `{ canInsert }` while the command palette is open, else null.
+  const [palette, setPalette] = useState(null)
+  const paletteOpenRef = useRef(false)
+  const returnFocusRef = useRef(null)
+  // Set by the open note's editor: `{ insertText, focus }`.
+  const editorApiRef = useRef(null)
 
   const loadVaults = useCallback(() => (
     Promise.resolve()
@@ -112,6 +110,36 @@ export default function Shell({ store, storageKind }) {
 
   const openNote = (noteId) => openTab({ kind: 'note', noteId })
 
+  const openToolBySlug = useCallback((slug) => {
+    const title = titleForSlug(slug)
+    if (title) openTab({ kind: 'tool', title })
+  }, [openTab])
+
+  const closePalette = useCallback(() => {
+    paletteOpenRef.current = false
+    setPalette(null)
+    const previous = returnFocusRef.current
+    returnFocusRef.current = null
+    if (previous?.isConnected) previous.focus()
+  }, [])
+
+  // Capture phase, so Ctrl/Cmd+K reaches the palette before the editor or the browser handles it.
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      if (!(event.ctrlKey || event.metaKey) || String(event.key ?? '').toLowerCase() !== 'k') return
+      event.preventDefault()
+      if (paletteOpenRef.current) {
+        closePalette()
+        return
+      }
+      paletteOpenRef.current = true
+      returnFocusRef.current = document.activeElement
+      setPalette({ canInsert: Boolean(editorApiRef.current) })
+    }
+    window.addEventListener('keydown', onKeyDown, { capture: true })
+    return () => window.removeEventListener('keydown', onKeyDown, { capture: true })
+  }, [closePalette])
+
   const createNoteIn = async (folderPath) => {
     if (!vaultId) return
     setShellError(null)
@@ -122,6 +150,35 @@ export default function Shell({ store, storageKind }) {
       setShellError(`Could not create note: ${errorText(err, 'unknown error')}`)
     }
   }
+
+  const insertBlock = async (slug) => {
+    const api = editorApiRef.current
+    if (!api) return
+    try {
+      const text = await blockTextFor(slug)
+      // Skip if the note changed while the block text loaded.
+      if (editorApiRef.current !== api) return
+      api.insertText(text)
+      api.focus()
+    } catch (err) {
+      setShellError(`Could not insert block: ${errorText(err, 'unknown error')}`)
+    }
+  }
+
+  const runCommand = (command) => {
+    closePalette()
+    const { run } = command
+    if (run.type === 'note') openNote(run.noteId)
+    else if (run.type === 'tool') openTab({ kind: 'tool', title: run.title })
+    else if (run.type === 'view') openTab({ kind: 'view', view: run.view })
+    else if (run.type === 'insert') insertBlock(run.slug)
+    else if (run.type === 'newNote') createNoteIn('')
+  }
+
+  const paletteCommands = useMemo(
+    () => (palette ? buildCommands({ notes, canInsert: palette.canInsert }) : []),
+    [palette, notes],
+  )
 
   const updateDrafts = (change) => {
     draftsRef.current = change(draftsRef.current)
@@ -308,6 +365,8 @@ export default function Shell({ store, storageKind }) {
                   onRename={vault.renameNote}
                   onDelete={deleteNote}
                   onUnsaved={keepUnsaved}
+                  editorApiRef={editorApiRef}
+                  onOpenTool={openToolBySlug}
                 />
               ) : null}
               {activeTab.kind === 'note' && !activeNote ? (
@@ -339,6 +398,13 @@ export default function Shell({ store, storageKind }) {
           <SidePane note={activeNote} />
         </div>
       )}
+
+      <CommandPalette
+        open={palette !== null}
+        commands={paletteCommands}
+        onRun={runCommand}
+        onClose={closePalette}
+      />
     </div>
   )
 }

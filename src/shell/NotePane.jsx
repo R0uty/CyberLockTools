@@ -23,7 +23,9 @@ function notSaved(err) {
   return `Not saved: ${err?.message || 'unknown error'}`
 }
 
-export default function NotePane({ note, draft, onSave, onRename, onDelete, onUnsaved, autosaveMs = 400 }) {
+export default function NotePane({
+  note, draft, onSave, onRename, onDelete, onUnsaved, editorApiRef, onOpenTool, autosaveMs = 400,
+}) {
   const title = titleFromPath(note.path)
   const [opened, setOpened] = useState(() => openNote(note, draft))
   const [syncedPath, setSyncedPath] = useState(note.path)
@@ -300,7 +302,14 @@ export default function NotePane({ note, draft, onSave, onRename, onDelete, onUn
       </header>
       {mode === 'edit' ? (
         <Suspense fallback={<p className="rb-note__loading">Loading editor…</p>}>
-          <NoteEditor key={note.id} value={body} onChange={handleBodyChange} label="Note text" />
+          <NoteEditor
+            key={note.id}
+            value={body}
+            onChange={handleBodyChange}
+            apiRef={editorApiRef}
+            onOpenTool={onOpenTool}
+            label="Note text"
+          />
         </Suspense>
       ) : (
         <div className="rb-note__preview" dangerouslySetInnerHTML={{ __html: previewHtml }} />

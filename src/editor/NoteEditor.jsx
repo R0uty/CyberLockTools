@@ -4,7 +4,7 @@ import { EditorView, keymap } from '@codemirror/view'
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
 import { markdownKeymap, markdownLanguage } from '@codemirror/lang-markdown'
 import { livePreview } from './livePreview'
-import { toolBlocks } from './toolBlocks.jsx'
+import { openToolHandler, toolBlocks } from './toolBlocks.jsx'
 import { tags } from '@lezer/highlight'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
 
@@ -50,19 +50,21 @@ function insertAsBlock(view, text) {
   })
 }
 
-export default function NoteEditor({ value, onChange, apiRef, extensions, label }) {
+export default function NoteEditor({ value, onChange, apiRef, onOpenTool, extensions, label }) {
   const hostRef = useRef(null)
   const viewRef = useRef(null)
   const onChangeRef = useRef(onChange)
-  const initialRef = useRef({ value, extensions, label })
+  const onOpenToolRef = useRef(onOpenTool)
+  const initialRef = useRef({ value, extensions, label, canOpenTool: Boolean(onOpenTool) })
   const emittedRef = useRef([])
 
   useEffect(() => {
     onChangeRef.current = onChange
+    onOpenToolRef.current = onOpenTool
   })
 
   useEffect(() => {
-    const { value: initial, extensions: extra, label: initialLabel } = initialRef.current
+    const { value: initial, extensions: extra, label: initialLabel, canOpenTool } = initialRef.current
     const view = new EditorView({
       parent: hostRef.current,
       state: EditorState.create({
@@ -73,6 +75,7 @@ export default function NoteEditor({ value, onChange, apiRef, extensions, label 
           codeFont,
           livePreview,
           toolBlocks(),
+          canOpenTool ? openToolHandler.of((slug) => onOpenToolRef.current?.(slug)) : [],
           history(),
           keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
           EditorView.lineWrapping,

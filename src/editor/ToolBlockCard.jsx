@@ -122,7 +122,7 @@ function CardBody({ slug, title, parsed, onChange }) {
   return <AdapterForm adapter={adapter} parsed={parsed} onChange={onChange} />
 }
 
-export default function ToolBlockCard({ slug, parsed, onChange, onEditSource }) {
+export default function ToolBlockCard({ slug, parsed, onChange, onEditSource, onOpenTool }) {
   const title = titleForSlug(slug)
   return (
     <div className="rb-block__card" role="group" aria-label={title ?? `Tool block ${slug}`}>
@@ -130,8 +130,9 @@ export default function ToolBlockCard({ slug, parsed, onChange, onEditSource }) 
         <span className="rb-block__title">{title ?? 'Unknown tool'}</span>
         <code className="rb-block__slug">{slug}</code>
         <span className="rb-block__actions">
-          {/* Wired in Task 9. */}
-          {title && <button type="button" disabled>Open in tab</button>}
+          {title && (
+            <button type="button" onClick={onOpenTool ?? undefined} disabled={!onOpenTool}>Open in tab</button>
+          )}
           <button type="button" onClick={onEditSource}>Edit source</button>
         </span>
       </div>

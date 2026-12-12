@@ -106,6 +106,17 @@ describe('Shell', () => {
     expect(screen.getByText('Saved')).toBeTruthy()
   })
 
+  it('a tool card Open in tab opens the tool tab', async () => {
+    const store = createMemoryStore()
+    const v = await store.createVault({ name: 'acme', kind: 'engagement' })
+    await store.putNote(createNote({ vaultId: v.id, path: 'Blocks.md', body: 'intro\n\n```tool:jwt\n```\n\nend' }))
+    render(<Shell store={store} storageKind="indexeddb" />)
+    fireEvent.click(await screen.findByRole('treeitem', { name: 'Blocks' }))
+    await screen.findByLabelText('Note text')
+    fireEvent.click(await screen.findByRole('button', { name: 'Open in tab' }))
+    expect(await screen.findByRole('tab', { name: /JWT Debugger/, selected: true })).toBeTruthy()
+  })
+
   it('closing a tab removes it', async () => {
     await setup()
     fireEvent.click(await screen.findByRole('treeitem', { name: 'F-03' }))

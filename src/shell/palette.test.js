@@ -1,0 +1,79 @@
+import { describe, expect, it } from 'vitest'
+import { blockTextFor, buildCommands, rankCommands, VIEW_LABELS } from './palette.js'
+import { TOOL_SLUGS } from '../blocks/toolSlugs.js'
+import { ADAPTERS } from '../blocks/adapters.js'
+import { parseBlockBody, serializeBlock } from '../blocks/blockFormat.js'
+
+const notes = [
+  { id: 'n1', path: 'Findings/F-03.md' },
+  { id: 'n2', path: 'Welcome.md' },
+]
+
+const toolCount = Object.keys(TOOL_SLUGS).length
+const viewCount = Object.keys(VIEW_LABELS).length
+const command = (label) => ({ id: label, label, group: 'Tools', run: { type: 'tool', title: label } })
+
+describe('buildCommands', () => {
+  it('builds one entry per note, tool and view', () => {
+    const commands = buildCommands({ notes, canInsert: false })
+    const inGroup = (group) => commands.filter((c) => c.group === group)
+    expect(inGroup('Notes').map((c) => c.label)).toEqual(['F-03', 'Welcome'])
+    expect(inGroup('Notes')[0].run).toEqual({ type: 'note', noteId: 'n1' })
+    expect(inGroup('Tools')).toHaveLength(toolCount)
+    expect(inGroup('Tools').find((c) => c.label === 'JWT Debugger').run).toEqual({ type: 'tool', title: 'JWT Debugger' })
+    expect(inGroup('Views')).toHaveLength(viewCount)
+    expect(inGroup('Views').find((c) => c.label === 'Flow Map').run).toEqual({ type: 'view', view: 'flow-map' })
+    expect(inGroup('Actions').map((c) => c.label)).toEqual(['New note'])
+    expect(new Set(commands.map((c) => c.id)).size).toBe(commands.length)
+  })
+
+  it('Insert block entries only when a note is open', () => {
+    expect(buildCommands({ notes, canInsert: false }).some((c) => c.group === 'Insert block')).toBe(false)
+    const inserts = buildCommands({ notes, canInsert: true }).filter((c) => c.group === 'Insert block')
+    expect(inserts).toHaveLength(40)
+    expect(inserts.map((c) => c.label)).toEqual(Object.keys(TOOL_SLUGS).map((title) => `Insert ${title} block`))
+    expect(inserts.find((c) => c.label === 'Insert JWT Debugger block').run).toEqual({ type: 'insert', slug: 'jwt' })
+  })
+})
+
+describe('rankCommands', () => {
+  it('ranks prefix over word-start match', () => {
+    const labels = rankCommands(buildCommands({ notes, canInsert: true }), 'jw').map((c) => c.label)
+    expect(labels).toContain('Insert JWT Debugger block')
+    expect(labels.indexOf('JWT Debugger')).toBeLessThan(labels.indexOf('Insert JWT Debugger block'))
+  })
+
+  it('prefers shorter labels, then a word start over a scattered match', () => {
+    const commands = ['xa_b_c', 'abc long', 'abc', 'the abc'].map(command)
+    expect(rankCommands(commands, 'ABC').map((c) => c.label)).toEqual(['abc', 'abc long', 'the abc', 'xa_b_c'])
+  })
+
+  it('empty query keeps order', () => {
+    const commands = buildCommands({ notes, canInsert: true })
+    expect(commands.length).toBeGreaterThan(50)
+    expect(rankCommands(commands, '')).toEqual(commands.slice(0, 50))
+    expect(rankCommands(commands, '   ')).toEqual(commands.slice(0, 50))
+  })
+
+  it('returns at most 50 results', () => {
+    const commands = Array.from({ length: 80 }, (_, i) => command(`item ${i}`))
+    expect(rankCommands(commands, 'item')).toHaveLength(50)
+  })
+
+  it('no match returns an empty list', () => {
+    expect(rankCommands(buildCommands({ notes, canInsert: true }), 'zzqqx')).toEqual([])
+  })
+})
+
+describe('blockTextFor', () => {
+  it('serializes the adapter defaults for a saved block', async () => {
+    const text = await blockTextFor('jwt')
+    expect(text).toBe(serializeBlock('jwt', { input: ADAPTERS.jwt.defaults, output: '' }))
+    expect(text.startsWith('```tool:jwt\n')).toBe(true)
+    expect(parseBlockBody(text.split('\n').slice(1, -1).join('\n'))).toEqual({ ok: true, input: ADAPTERS.jwt.defaults, output: '' })
+  })
+
+  it('inserts an empty fence for a tool without an adapter', async () => {
+    expect(await blockTextFor('xss')).toBe('```tool:xss\n```')
+  })
+})
