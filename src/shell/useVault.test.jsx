@@ -28,4 +28,20 @@ describe('useVault', () => {
     expect(result.current.notes.map((n) => n.path)).toEqual(['B.md'])
     expect((await store.getNote(noteA.id)).body).toBe('flushed')
   })
+
+  it('createNoteAt stores a note at the path, refreshes the list, and rejects a taken path', async () => {
+    const store = createMemoryStore()
+    const v = await store.createVault({ name: 'a', kind: 'personal' })
+    const { result } = renderHook(() => useVault(store, v.id))
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    let note
+    await act(async () => { note = await result.current.createNoteAt('web/Login.md') })
+    expect(note.path).toBe('web/Login.md')
+    expect(note.body).toBe('')
+    expect((await store.getNote(note.id)).path).toBe('web/Login.md')
+    await waitFor(() => expect(result.current.notes.map((n) => n.path)).toEqual(['web/Login.md']))
+    let error
+    await act(async () => { try { await result.current.createNoteAt('web/Login.md') } catch (err) { error = err } })
+    expect(error?.code).toBe('PATH_TAKEN')
+  })
 })

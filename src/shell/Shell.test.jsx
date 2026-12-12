@@ -124,4 +124,50 @@ describe('Shell', () => {
     expect(screen.queryByRole('tab', { name: /F-03/ })).toBeNull()
     expect(screen.getByText('Open a note or a tool from the left')).toBeTruthy()
   })
+
+  async function openPreview(store, body) {
+    const v = await store.createVault({ name: 'acme', kind: 'engagement' })
+    await store.putNote(createNote({ vaultId: v.id, path: 'Index.md', body }))
+    return v
+  }
+
+  it('clicking a preview link to an existing note opens its tab', async () => {
+    const store = createMemoryStore()
+    const v = await openPreview(store, 'see [[F-03]]')
+    await store.putNote(createNote({ vaultId: v.id, path: 'Findings/F-03.md', body: '# F-03' }))
+    render(<Shell store={store} storageKind="indexeddb" />)
+    fireEvent.click(await screen.findByRole('treeitem', { name: 'Index' }))
+    await screen.findByLabelText('Note text')
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
+    fireEvent.click(await screen.findByRole('link', { name: 'F-03' }))
+    expect(await screen.findByRole('tab', { name: /F-03/, selected: true })).toBeTruthy()
+  })
+
+  it('clicking a preview link to a missing note creates it and opens it', async () => {
+    const store = createMemoryStore()
+    const v = await openPreview(store, 'see [[Ghost]]')
+    render(<Shell store={store} storageKind="indexeddb" />)
+    fireEvent.click(await screen.findByRole('treeitem', { name: 'Index' }))
+    await screen.findByLabelText('Note text')
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
+    fireEvent.click(await screen.findByRole('link', { name: 'Ghost' }))
+    expect(await screen.findByRole('tab', { name: /Ghost/, selected: true })).toBeTruthy()
+    const notes = await store.listNotes(v.id)
+    expect(notes.map((n) => n.path).sort()).toEqual(['Ghost.md', 'Index.md'])
+  })
+
+  it('shows the create failure when the store rejects', async () => {
+    const store = createMemoryStore()
+    await openPreview(store, 'see [[Ghost]]')
+    const putNote = store.putNote
+    render(<Shell store={store} storageKind="indexeddb" />)
+    fireEvent.click(await screen.findByRole('treeitem', { name: 'Index' }))
+    await screen.findByLabelText('Note text')
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
+    const link = await screen.findByRole('link', { name: 'Ghost' })
+    store.putNote = () => Promise.reject(new Error('disk full'))
+    fireEvent.click(link)
+    expect((await screen.findByRole('alert')).textContent).toBe('Could not create note: disk full')
+    store.putNote = putNote
+  })
 })

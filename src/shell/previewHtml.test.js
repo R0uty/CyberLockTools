@@ -62,4 +62,49 @@ describe('renderPreview', () => {
     expect(html).toContain('src="data:image/png;base64,AAAA"')
     expect(html).toContain('rel="noopener noreferrer"')
   })
+
+  it('renders [[target|alias]] as a link element without href', () => {
+    const doc = new DOMParser().parseFromString(renderPreview('see [[Recon|r]] now'), 'text/html')
+    const a = doc.querySelector('a.rb-wikilink[data-link="Recon"]')
+    expect(a.textContent).toBe('r')
+    expect(a.hasAttribute('href')).toBe(false)
+    expect(a.getAttribute('role')).toBe('link')
+    expect(a.getAttribute('tabindex')).toBe('0')
+    expect(a.classList.contains('rb-wikilink--missing')).toBe(false)
+  })
+
+  it('shows the raw text between the brackets when there is no alias', () => {
+    const doc = new DOMParser().parseFromString(renderPreview('[[web/Login#Auth]]'), 'text/html')
+    const a = doc.querySelector('a.rb-wikilink')
+    expect(a.dataset.link).toBe('web/Login')
+    expect(a.textContent).toBe('web/Login#Auth')
+  })
+
+  it('marks links as missing when resolve says they do not exist', () => {
+    const seen = []
+    const html = renderPreview('[[Ghost]] [[Here]]', { resolve: (t) => { seen.push(t); return t === 'Here' } })
+    const doc = new DOMParser().parseFromString(html, 'text/html')
+    expect(doc.querySelector('[data-link="Ghost"]').classList.contains('rb-wikilink--missing')).toBe(true)
+    expect(doc.querySelector('[data-link="Here"]').classList.contains('rb-wikilink--missing')).toBe(false)
+    expect(seen).toEqual(['Ghost', 'Here'])
+  })
+
+  it('leaves links in code blocks and inline code as literal text', () => {
+    const html = renderPreview('```\n[[Recon]]\n```\n\n`[[Recon]]`')
+    expect(html).not.toContain('rb-wikilink')
+    expect(html).toContain('[[Recon]]')
+  })
+
+  it('does not link an embed', () => {
+    expect(renderPreview('![[Recon]]')).not.toContain('rb-wikilink')
+  })
+
+  it('never turns link text into markup', () => {
+    const doc = new DOMParser().parseFromString(renderPreview('[[<img src=x onerror=alert(1)>]]'), 'text/html')
+    expect(doc.querySelector('img')).toBeNull()
+    expect(doc.querySelector('[onerror]')).toBeNull()
+    expect(doc.querySelector('a.rb-wikilink').textContent).toBe('<img src=x onerror=alert(1)>')
+    const doc2 = new DOMParser().parseFromString(renderPreview('[[a&lt;b>c]]'), 'text/html')
+    expect(doc2.querySelector('b')).toBeNull()
+  })
 })

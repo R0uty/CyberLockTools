@@ -106,6 +106,31 @@ describe('NotePane', () => {
     expect(link.getAttribute('rel')).toBe('noopener noreferrer')
   })
 
+  it('clicking or pressing Enter on a preview link calls onOpenLink', async () => {
+    const note = { ...base, body: 'go [[Recon]] now' }
+    const onOpenLink = vi.fn()
+    const { container } = render(<NotePane note={note} onSave={vi.fn()} onRename={vi.fn()} onDelete={vi.fn()} onOpenLink={onOpenLink} linkExists={() => true} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
+    const link = await waitFor(() => {
+      const a = container.querySelector('a.rb-wikilink')
+      expect(a).not.toBeNull()
+      return a
+    })
+    fireEvent.click(link)
+    expect(onOpenLink).toHaveBeenCalledWith('Recon')
+    fireEvent.keyDown(link, { key: 'Enter' })
+    expect(onOpenLink).toHaveBeenCalledTimes(2)
+    fireEvent.keyDown(link, { key: 'a' })
+    expect(onOpenLink).toHaveBeenCalledTimes(2)
+  })
+
+  it('marks preview links without a note as missing', async () => {
+    const note = { ...base, body: '[[Ghost]]' }
+    const { container } = render(<NotePane note={note} onSave={vi.fn()} onRename={vi.fn()} onDelete={vi.fn()} linkExists={() => false} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
+    await waitFor(() => expect(container.querySelector('a.rb-wikilink--missing')).not.toBeNull())
+  })
+
   it('keeps a failed save pending and retries or reports it on note switch', async () => {
     const onSave = vi.fn(async () => { throw new Error('disk full') })
     const onUnsaved = vi.fn()
@@ -284,6 +309,16 @@ describe('NotePane', () => {
     expect(screen.getByText('Delete F-03? This cannot be undone.')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
     expect(onDelete).toHaveBeenCalledWith(base)
+  })
+  it('does not flash Loading preview… on a remount once the renderer has loaded', async () => {
+    const { container, unmount } = render(<NotePane note={base} onSave={vi.fn()} onRename={vi.fn()} onDelete={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
+    await waitFor(() => expect(container.querySelector('.rb-note__preview')).not.toBeNull())
+    unmount()
+    render(<NotePane note={base} onSave={vi.fn()} onRename={vi.fn()} onDelete={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
+    expect(screen.queryByText('Loading preview…')).toBeNull()
+    expect(document.querySelector('.rb-note__preview')).not.toBeNull()
   })
 })
 

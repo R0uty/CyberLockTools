@@ -970,3 +970,14 @@
   padding: 24px;
   font: 400 14px/1.5 'IBM Plex Sans', system-ui, sans-serif;
 }
+
+.rb-wikilink {
+  color: var(--blue);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.rb-wikilink--missing {
+  text-decoration-style: dashed;
+  opacity: 0.7;
+}

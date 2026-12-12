@@ -9,7 +9,8 @@ import CommandPalette from './CommandPalette.jsx'
 import { blockTextFor, buildCommands, LIBRARY, VIEW_LABELS } from './palette.js'
 import { useVault } from './useVault.js'
 import { loadWorkspace, saveWorkspace, tabKey, workspaceReducer } from './workspace.js'
-import { titleFromPath } from '../vault/note.js'
+import { sanitizeFileName, titleFromPath } from '../vault/note.js'
+import { resolveLink } from '../vault/links.js'
 import { titleForSlug } from '../blocks/toolSlugs.js'
 import '../styles/app/App.css'
 import '../styles/shell/tokens.css'
@@ -149,6 +150,40 @@ export default function Shell({ store, storageKind }) {
       const note = await vault.createNote(folderPath)
       openTab({ kind: 'note', noteId: note.id })
     } catch (err) {
+      setShellError(`Could not create note: ${errorText(err, 'unknown error')}`)
+    }
+  }
+
+  const linkExists = useCallback((target) => resolveLink(target, vault.notes) !== null, [vault.notes])
+
+  const openLink = async (target) => {
+    if (!vaultId) return
+    setShellError(null)
+    const match = resolveLink(target, vault.notes)
+    if (match) {
+      openNote(match.id)
+      return
+    }
+    const parts = String(target)
+      .trim()
+      .replace(/\\/g, '/')
+      .replace(/\.md$/i, '')
+      .split('/')
+      .filter((part) => part.trim())
+      .map(sanitizeFileName)
+    const path = `${parts.length ? parts.join('/') : 'Untitled'}.md`
+    try {
+      const note = await vault.createNoteAt(path)
+      openNote(note.id)
+    } catch (err) {
+      if (err?.code === 'PATH_TAKEN') {
+        const notes = await vault.refresh()
+        const existing = resolveLink(target, notes)
+        if (existing) {
+          openNote(existing.id)
+          return
+        }
+      }
       setShellError(`Could not create note: ${errorText(err, 'unknown error')}`)
     }
   }
@@ -369,6 +404,8 @@ export default function Shell({ store, storageKind }) {
                   onUnsaved={keepUnsaved}
                   editorApiRef={editorApiRef}
                   onOpenTool={openToolBySlug}
+                  onOpenLink={openLink}
+                  linkExists={linkExists}
                 />
               ) : null}
               {activeTab.kind === 'note' && !activeNote ? (

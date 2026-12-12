@@ -1,6 +1,7 @@
 import { marked } from 'marked'
 import { sanitizeHtml } from '../utils/htmlSanitizer.js'
 import { parseFrontmatter } from '../vault/note.js'
+import { parseLinks, WIKILINK } from '../vault/links.js'
 
 const LOCAL_URL = /^\s*(data|blob):/i
 
@@ -39,7 +40,7 @@ function stripAttributes(el) {
 }
 
 // Rootbook never loads remote content: block remote media and open links safely.
-function lockDown(html) {
+function lockDown(html, resolve) {
   const doc = new DOMParser().parseFromString(html, 'text/html')
   for (const el of doc.body.querySelectorAll(BLOCKED_ELEMENTS)) el.remove()
   for (const el of doc.body.querySelectorAll('*')) stripAttributes(el)
@@ -63,9 +64,60 @@ function lockDown(html) {
     a.setAttribute('target', '_blank')
     a.setAttribute('rel', 'noopener noreferrer')
   }
+  linkify(doc, resolve)
   return doc.body.innerHTML
 }
 
-export function renderPreview(body) {
-  return lockDown(sanitizeHtml(marked(parseFrontmatter(body).content)))
+const SKIP_LINKIFY = 'code, pre, a'
+
+// Turns [[links]] in text nodes into inert anchors. The text goes in with
+// textContent, so link text from a note never becomes markup.
+function linkify(doc, resolve) {
+  const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT)
+  const nodes = []
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (node.nodeValue.includes('[[') && !node.parentElement?.closest(SKIP_LINKIFY)) nodes.push(node)
+  }
+  for (const node of nodes) {
+    const text = node.nodeValue
+    const matches = [...text.matchAll(new RegExp(WIKILINK.source, 'g'))].filter((m) => m[1].trim())
+    if (matches.length === 0) continue
+    const fragment = doc.createDocumentFragment()
+    let last = 0
+    for (const m of matches) {
+      if (m.index > last) fragment.append(text.slice(last, m.index))
+      const a = doc.createElement('a')
+      a.className = resolve && !resolve(m[1]) ? 'rb-wikilink rb-wikilink--missing' : 'rb-wikilink'
+      a.setAttribute('data-link', m[1])
+      a.setAttribute('role', 'link')
+      a.setAttribute('tabindex', '0')
+      a.textContent = m[3] ?? m[0].slice(2, -2)
+      fragment.append(a)
+      last = m.index + m[0].length
+    }
+    if (last < text.length) fragment.append(text.slice(last))
+    node.replaceWith(fragment)
+  }
+}
+
+// Escape markup characters inside real links, so raw HTML or emphasis in link
+// text reaches the text-node pass as plain text.
+function protectLinks(content) {
+  const links = parseLinks(content)
+  let result = content
+  for (const link of links.reverse()) {
+    const escaped = result
+      .slice(link.from, link.to)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/[\\`*_~]/g, '\\$&')
+    result = result.slice(0, link.from) + escaped + result.slice(link.to)
+  }
+  return result
+}
+
+export function renderPreview(body, { resolve } = {}) {
+  const content = protectLinks(parseFrontmatter(body).content)
+  return lockDown(sanitizeHtml(marked(content)), resolve)
 }

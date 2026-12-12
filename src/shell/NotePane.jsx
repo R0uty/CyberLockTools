@@ -4,7 +4,13 @@ import '../styles/shell/shell.css'
 
 const NoteEditor = React.lazy(() => import('../editor/NoteEditor.jsx'))
 
-const loadPreview = () => import('./previewHtml.js')
+// Kept at module level so a remounted pane does not flash "Loading preview…" once loaded.
+let loadedRenderer = null
+
+const loadPreview = () => import('./previewHtml.js').then((mod) => {
+  loadedRenderer = mod.renderPreview
+  return mod
+})
 
 const SAVED = 'Saved'
 const SAVING = 'Saving…'
@@ -25,7 +31,7 @@ function notSaved(err) {
 }
 
 export default function NotePane({
-  note, draft, onSave, onRename, onDelete, onUnsaved, editorApiRef, onOpenTool, autosaveMs = 400,
+  note, draft, onSave, onRename, onDelete, onUnsaved, editorApiRef, onOpenTool, onOpenLink, linkExists, autosaveMs = 400,
 }) {
   const title = titleFromPath(note.path)
   const [opened, setOpened] = useState(() => openNote(note, draft))
@@ -38,7 +44,7 @@ export default function NotePane({
   const [confirming, setConfirming] = useState(false)
   const [deleteError, setDeleteError] = useState('')
   // The preview renderer loads on first use; `false` means the load failed.
-  const [renderer, setRenderer] = useState(null)
+  const [renderer, setRenderer] = useState(() => loadedRenderer)
 
   // Reset per-note state while rendering so a new note never flashes the old one.
   if (syncedPath !== note.path) {
@@ -270,9 +276,19 @@ export default function NotePane({
   }, [mode, renderer])
 
   const previewHtml = useMemo(
-    () => (mode === 'preview' && renderer ? renderer(body) : ''),
-    [mode, body, renderer],
+    () => (mode === 'preview' && renderer ? renderer(body, { resolve: linkExists }) : ''),
+    [mode, body, renderer, linkExists],
   )
+
+  const openPreviewLink = (event) => {
+    const link = event.target.closest?.('.rb-wikilink')
+    if (!link || !onOpenLink) return
+    event.preventDefault()
+    onOpenLink(link.dataset.link)
+  }
+  const onPreviewKeyDown = (event) => {
+    if (event.key === 'Enter') openPreviewLink(event)
+  }
 
   return (
     <section className="rb-note" aria-label="Note">
@@ -329,7 +345,7 @@ export default function NotePane({
       ) : !renderer ? (
         <p className="rb-note__loading">Loading preview…</p>
       ) : (
-        <div className="rb-note__preview" dangerouslySetInnerHTML={{ __html: previewHtml }} />
+        <div className="rb-note__preview" onClick={openPreviewLink} onKeyDown={onPreviewKeyDown} dangerouslySetInnerHTML={{ __html: previewHtml }} />
       )}
     </section>
   )

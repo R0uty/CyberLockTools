@@ -68,6 +68,12 @@ export function useVault(store, vaultId) {
     }
   }, [store, vaultId, refresh])
 
+  const createNoteAt = useCallback(async (path) => {
+    const saved = await store.putNote(buildNote({ vaultId, path }))
+    await refresh()
+    return saved
+  }, [store, vaultId, refresh])
+
   const saveNote = useCallback(async (note) => {
     // A pending autosave can flush after a delete; never resurrect the note.
     if (deletedRef.current.has(note.id)) return note
@@ -99,6 +105,7 @@ export function useVault(store, vaultId) {
     loading: Boolean(vaultId) && !current,
     error: current ? state.error : null,
     createNote,
+    createNoteAt,
     saveNote,
     renameNote,
     deleteNote,
