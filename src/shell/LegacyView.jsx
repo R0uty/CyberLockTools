@@ -1,6 +1,7 @@
 import React, { lazy, Suspense, useMemo } from 'react'
 import ToolContextPanel from '../components/ToolContextPanel'
-import { TOOL_CATALOG, buildToolComponentsFromModules } from '../data/toolRegistry'
+import { TOOL_CATALOG } from '../data/toolRegistry'
+import { TOOL_COMPONENTS } from './toolComponents'
 import { getRelatedFlowStages, getRelatedGuides } from '../data/toolContext'
 import {
   STORAGE_OUTCOME_PROFILE_KEY,
@@ -9,9 +10,6 @@ import {
 import { restoreWorkspaceCaseSession } from '../utils/labWorkspace'
 import { writeFlowMapRouteState } from '../utils/flowMapSession'
 import { readSessionValue, writeSessionValue } from '../utils/sessionStorage'
-
-const TOOL_MODULE_LOADERS = import.meta.glob('../tools/*.jsx')
-const TOOL_COMPONENTS = buildToolComponentsFromModules(TOOL_MODULE_LOADERS, (moduleLoader) => lazy(moduleLoader))
 
 const Tools = lazy(() => import('../pages/Tools'))
 const FlowMap = lazy(() => import('../pages/FlowMap'))

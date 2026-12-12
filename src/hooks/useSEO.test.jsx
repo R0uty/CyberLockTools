@@ -3,6 +3,7 @@ import React from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
 import { useSEO } from './useSEO.js'
+import { SeoContext } from './seoContext.js'
 
 function Page(props) {
   useSEO(props)
@@ -41,5 +42,16 @@ describe('useSEO', () => {
     cleanup()
     render(<Page description="d" />)
     expect(document.title).toBe('Rootbook')
+  })
+
+  it('useSEO does nothing inside a disabled SeoContext', () => {
+    document.title = 'Earlier'
+    render(
+      <SeoContext.Provider value={{ enabled: false }}>
+        <Page title="JWT Debugger" description="d" keywords="k" />
+      </SeoContext.Provider>,
+    )
+    expect(document.title).toBe('Earlier')
+    expect(document.querySelector('meta[name="description"]')).toBeNull()
   })
 })

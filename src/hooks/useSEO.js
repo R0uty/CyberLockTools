@@ -1,4 +1,5 @@
-import { useEffect } from 'react'
+import { useContext, useEffect } from 'react'
+import { SeoContext } from './seoContext'
 
 const BRAND_NAME = 'Rootbook'
 
@@ -26,7 +27,9 @@ function upsertMeta(attribute, key, content) {
 }
 
 export function useSEO({ title, description, keywords = '' }) {
+  const { enabled } = useContext(SeoContext)
   useEffect(() => {
+    if (!enabled) return
     const fullTitle = pageTitle(title)
     document.title = fullTitle
 
@@ -36,5 +39,5 @@ export function useSEO({ title, description, keywords = '' }) {
     upsertMeta('name', 'description', rebrand(description) ?? '')
 
     if (keywords) upsertMeta('name', 'keywords', rebrand(keywords))
-  }, [title, description, keywords])
+  }, [enabled, title, description, keywords])
 }

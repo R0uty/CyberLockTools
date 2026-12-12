@@ -183,6 +183,18 @@ describe('registered adapters', () => {
   })
 })
 
+describe('embedded tools', () => {
+  it('tool without an adapter embeds the tool', async () => {
+    document.title = 'Rootbook'
+    const doc = noteWith('```tool:hash\n```')
+    const view = mount(doc)
+    expect(await screen.findByRole('button', { name: 'Generate Hash' })).toBeTruthy()
+    expect(view.contentDOM.textContent).toContain("This tool's input is not saved in the note yet.")
+    expect(document.title).toBe('Rootbook')
+    expect(getEditorText(LABEL)).toBe(doc)
+  })
+})
+
 describe('writeBlock', () => {
   it('returns false and changes nothing when no block starts there', () => {
     const doc = noteWith(JWT_BLOCK)

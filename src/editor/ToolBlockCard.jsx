@@ -1,6 +1,8 @@
-import React, { useId, useState } from 'react'
+import React, { Suspense, useId, useState } from 'react'
 import { titleForSlug } from '../blocks/toolSlugs'
 import { adapterFor } from '../blocks/adapters'
+import { SeoContext } from '../hooks/seoContext'
+import { TOOL_COMPONENTS } from '../shell/toolComponents'
 
 const FALLBACK = "This tool's input is not saved in the note yet."
 
@@ -73,11 +75,50 @@ function AdapterForm({ adapter, parsed, onChange }) {
   )
 }
 
+class EmbedBoundary extends React.Component {
+  state = { failed: false }
+
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+
+  render() {
+    if (this.state.failed) {
+      return <p className="rb-block__message rb-block__message--error">This tool could not be displayed.</p>
+    }
+    return this.props.children
+  }
+}
+
+// The tool is shown as-is: nothing it does is saved in the note, and it must not change the page title or meta.
+function EmbeddedTool({ title }) {
+  const Component = TOOL_COMPONENTS[title]
+  if (!Component) return null
+  return (
+    <div className="rb-block__embed">
+      <EmbedBoundary>
+        <SeoContext.Provider value={{ enabled: false }}>
+          <Suspense fallback="Loading tool…">
+            <Component />
+          </Suspense>
+        </SeoContext.Provider>
+      </EmbedBoundary>
+    </div>
+  )
+}
+
 function CardBody({ slug, title, parsed, onChange }) {
   if (!title) return <p className="rb-block__message">{`Unknown tool block "${slug}"`}</p>
   if (!parsed.ok) return <p className="rb-block__message rb-block__message--error">{parsed.error}</p>
   const adapter = adapterFor(slug)
-  if (!adapter) return <p className="rb-block__message">{FALLBACK}</p>
+  if (!adapter) {
+    return (
+      <div className="rb-block__body">
+        <p className="rb-block__message">{FALLBACK}</p>
+        <EmbeddedTool title={title} />
+      </div>
+    )
+  }
   return <AdapterForm adapter={adapter} parsed={parsed} onChange={onChange} />
 }
 
