@@ -3,6 +3,7 @@ import { Annotation, EditorState, Transaction } from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
 import { markdownKeymap, markdownLanguage } from '@codemirror/lang-markdown'
+import { livePreview } from './livePreview'
 import { tags } from '@lezer/highlight'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
 
@@ -69,6 +70,7 @@ export default function NoteEditor({ value, onChange, apiRef, extensions, label 
           markdownLanguage,
           keymap.of(markdownKeymap),
           codeFont,
+          livePreview,
           history(),
           keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
           EditorView.lineWrapping,

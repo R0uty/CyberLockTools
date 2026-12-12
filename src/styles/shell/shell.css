@@ -215,6 +215,19 @@
   min-height: 0;
 }
 
+.rb-note__editor .rb-md-h1 { font-size: 30px; font-weight: 600; line-height: 1.3; }
+.rb-note__editor .rb-md-h2 { font-size: 22px; font-weight: 600; line-height: 1.35; }
+.rb-note__editor .rb-md-h3 { font-size: 18px; font-weight: 600; line-height: 1.4; }
+.rb-note__editor .rb-md-strong { font-weight: 600; }
+.rb-note__editor .rb-md-em { font-style: italic; }
+.rb-note__editor .rb-md-code {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px;
+  background: var(--panel);
+}
+.rb-note__editor .rb-md-link { color: var(--blue); cursor: text; }
+.rb-note__editor .rb-md-quote { border-left: 2px solid var(--rule); padding-left: 12px; }
+
 .rb-note__loading {
   padding: 16px 24px;
   font-size: 14px;
