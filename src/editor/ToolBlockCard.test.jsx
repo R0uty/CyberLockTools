@@ -51,8 +51,9 @@ describe('field kinds', () => {
     fields: [
       { name: 'flag', label: 'Flag', kind: 'checkbox' },
       { name: 'n', label: 'Count', kind: 'number' },
+      { name: 'note', label: 'Note', kind: 'text' },
     ],
-    defaults: { flag: false, n: 3 },
+    defaults: { flag: false, n: 3, note: '' },
     run: ({ flag, n }) => ({ output: `${flag}:${n}` }),
   }
 
@@ -76,17 +77,57 @@ describe('field kinds', () => {
     expect(savedBlock(view)).toEqual({ ok: true, input: { n: 12 }, output: 'false:12' })
     // A YAML number, not the string '12' (the key itself is quoted because `n` is a YAML 1.1 boolean).
     expect(blockAt(view).body).toContain("'n': 12\n")
-    act(() => { fireEvent.change(screen.getByLabelText('Count'), { target: { value: '' } }) })
+  })
+
+  it('a cleared number field stays empty while typing', () => {
+    setAdapters({ jwt: adapter })
+    const view = mount(noteWith(serializeBlock('jwt', { input: { n: 12 }, output: 'false:12' })))
+    const count = screen.getByLabelText('Count')
+    act(() => { fireEvent.change(count, { target: { value: '' } }) })
+    expect(screen.getByLabelText('Count').value).toBe('')
+    expect(savedBlock(view)).toEqual({ ok: true, input: { n: 12 }, output: 'false:12' })
+    act(() => { fireEvent.change(count, { target: { value: '5' } }) })
+    expect(screen.getByLabelText('Count').value).toBe('5')
+    expect(savedBlock(view)).toEqual({ ok: true, input: { n: 5 }, output: 'false:5' })
+  })
+
+  it('an empty number field saves the default on blur', () => {
+    setAdapters({ jwt: adapter })
+    const view = mount(noteWith(serializeBlock('jwt', { input: { n: 12 }, output: 'false:12' })))
+    const count = screen.getByLabelText('Count')
+    act(() => { fireEvent.change(count, { target: { value: '' } }) })
+    act(() => { fireEvent.blur(count) })
     expect(savedBlock(view)).toEqual({ ok: true, input: { n: 3 }, output: 'false:3' })
+    expect(screen.getByLabelText('Count').value).toBe('3')
+  })
+
+  it('a negative number can be typed', () => {
+    setAdapters({ jwt: adapter })
+    const view = mount(noteWith(serializeBlock('jwt', { input: {}, output: '' })))
+    const count = screen.getByLabelText('Count')
+    act(() => { fireEvent.change(count, { target: { value: '' } }) })
+    act(() => { fireEvent.change(count, { target: { value: '-' } }) })
+    expect(savedBlock(view)).toEqual({ ok: true, input: {}, output: '' })
+    act(() => { fireEvent.change(count, { target: { value: '-3' } }) })
+    expect(savedBlock(view)).toEqual({ ok: true, input: { n: -3 }, output: 'false:-3' })
   })
 
   it('hand-edited wrong types display without crashing', () => {
-    setAdapters({ jwt: adapter })
+    const runs = []
+    setAdapters({ jwt: { ...adapter, run: (input) => { runs.push(input); return adapter.run(input) } } })
     const doc = noteWith(serializeBlock('jwt', { input: { flag: 'yes', n: 'abc' }, output: '' }))
-    mount(doc)
+    const view = mount(doc)
     expect(screen.getByLabelText('Flag').checked).toBe(false)
     expect(screen.getByLabelText('Count').value).toBe('')
     expect(getEditorText(LABEL)).toBe(doc)
+
+    // The run sees what the fields show; the note keeps the raw values until those fields are edited.
+    act(() => { fireEvent.change(screen.getByLabelText('Note'), { target: { value: 'x' } }) })
+    expect(runs.at(-1)).toEqual({ flag: false, n: 3, note: 'x' })
+    expect(savedBlock(view)).toEqual({ ok: true, input: { flag: 'yes', n: 'abc', note: 'x' }, output: 'false:3' })
+    act(() => { fireEvent.click(screen.getByLabelText('Flag')) })
+    expect(savedBlock(view)).toEqual({ ok: true, input: { flag: true, n: 'abc', note: 'x' }, output: 'true:3' })
+    expect(blockAt(view).body).toContain('flag: true')
   })
 })
 
@@ -119,6 +160,7 @@ describe('secret fields', () => {
     act(() => { view.dispatch({ selection: { anchor: 0 } }) })
     expect(screen.getByLabelText('Key').value).toBe('')
     expect(screen.getByText('Not saved in the note')).toBeTruthy()
+    expect(screen.getByText('b:7')).toBeTruthy()
   })
 
   it('a secret typed into the note by hand is dropped on the next write', () => {
@@ -169,6 +211,20 @@ describe('async runs', () => {
     await act(async () => { runs.ab.resolve({ output: 'second' }) })
     await act(async () => { runs.a.resolve({ output: 'first' }) })
     expect(savedBlock(view)).toEqual({ ok: true, input: { text: 'ab' }, output: 'second' })
+  })
+
+  it('a pending result does not overwrite a change made outside the card', async () => {
+    const pending = deferred()
+    setAdapters({ jwt: asyncAdapter(() => pending.promise) })
+    const view = mount(noteWith(serializeBlock('jwt', { input: { text: '' }, output: '' })))
+    act(() => { fireEvent.change(screen.getByLabelText('Text'), { target: { value: 'abc' } }) })
+    const block = blockAt(view)
+    const outside = serializeBlock('jwt', { input: { text: 'outside' }, output: 'kept' })
+    act(() => { view.dispatch({ changes: { from: block.from, to: block.to, insert: outside } }) })
+    expect(screen.getByLabelText('Text').value).toBe('outside')
+    const before = view.state.doc.toString()
+    await act(async () => { pending.resolve({ output: 'x' }) })
+    expect(view.state.doc.toString()).toBe(before)
   })
 
   it('a later synchronous result is not overwritten by an earlier async one', async () => {

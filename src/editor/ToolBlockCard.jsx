@@ -35,12 +35,7 @@ function Field({ field, value, fallback, onChange }) {
       </div>
     )
   } else if (field.kind === 'number') {
-    const updateNumber = (event) => {
-      const text = event.target.value
-      const number = Number(text)
-      onChange(field.name, text.trim() === '' || !Number.isFinite(number) ? fallback : number)
-    }
-    control = <input id={id} type="number" value={isNumber(value) ? value : ''} onChange={updateNumber} />
+    return <NumberField id={id} field={field} value={value} fallback={fallback} onChange={onChange} />
   } else {
     control = (
       <input
@@ -61,6 +56,41 @@ function Field({ field, value, fallback, onChange }) {
       {field.secret && <span id={hintId} className="rb-block__hint">{SECRET_HINT}</span>}
     </div>
   )
+}
+
+// The draft is the text being typed. Only a finite number is written while typing, so clearing
+// the field or typing '-' does not snap it back; an unusable draft becomes the default on blur.
+function NumberField({ id, field, value, fallback, onChange }) {
+  const [draft, setDraft] = useState(null)
+  const shown = draft ?? (isNumber(value) ? String(value) : '')
+  const toNumber = (text) => (text.trim() === '' ? NaN : Number(text))
+  const change = (event) => {
+    const text = event.target.value
+    setDraft(text)
+    const number = toNumber(text)
+    if (Number.isFinite(number)) onChange(field.name, number)
+  }
+  const blur = () => {
+    if (draft === null) return
+    setDraft(null)
+    if (!Number.isFinite(toNumber(draft))) onChange(field.name, fallback)
+  }
+  return (
+    <div className="rb-block__field">
+      <label htmlFor={id}>{field.label}</label>
+      <input id={id} type="number" value={shown} onChange={change} onBlur={blur} />
+    </div>
+  )
+}
+
+// What `run` sees: a checkbox is ticked only when its value is true; a number that is not finite is the default.
+function runInputFor(adapter, input) {
+  const runInput = { ...input }
+  for (const field of adapter.fields) {
+    if (field.kind === 'checkbox') runInput[field.name] = runInput[field.name] === true
+    else if (field.kind === 'number' && !isNumber(runInput[field.name])) runInput[field.name] = adapter.defaults?.[field.name]
+  }
+  return runInput
 }
 
 const errorText = (err) => String(err?.message ?? err)
@@ -87,8 +117,14 @@ function AdapterForm({ adapter, parsed, onChange }) {
   const runCount = useRef(0)
   const mounted = useRef(false)
   const latestOnChange = useRef(onChange)
+  const secretNames = adapter.fields.filter((field) => field.secret).map((field) => field.name)
+  const savedInput = JSON.stringify(parsed.input)
+  // The note's input as last rendered. The widget re-renders this form when the block changes from
+  // outside (undo, find/replace), so a pending run must check that the note still holds its input.
+  const latestSavedInput = useRef(savedInput)
   useEffect(() => {
     latestOnChange.current = onChange
+    latestSavedInput.current = savedInput
   })
   useEffect(() => {
     mounted.current = true
@@ -96,9 +132,6 @@ function AdapterForm({ adapter, parsed, onChange }) {
       mounted.current = false
     }
   }, [])
-
-  const secretNames = adapter.fields.filter((field) => field.secret).map((field) => field.name)
-  const savedInput = JSON.stringify(parsed.input)
 
   const save = (input, result) => {
     const error = result && typeof result.error === 'string' ? result.error : null
@@ -110,19 +143,20 @@ function AdapterForm({ adapter, parsed, onChange }) {
     const nextSecrets = secretNames.includes(name) ? { ...secrets, [name]: value } : secrets
     if (nextSecrets !== secrets) setSecrets(nextSecrets)
     const input = withoutKeys(secretNames.includes(name) ? parsed.input : { ...parsed.input, [name]: value }, secretNames)
-    const result = runAdapter(adapter, { ...adapter.defaults, ...input, ...nextSecrets })
+    const result = runAdapter(adapter, runInputFor(adapter, { ...adapter.defaults, ...input, ...nextSecrets }))
     const run = ++runCount.current
     if (!isThenable(result)) {
       save(input, result)
       return
     }
     // Save the input now so the field keeps what was typed; the output follows when the run settles,
-    // unless a later edit started another run or the card is gone.
+    // unless a later edit started another run, the block changed from outside, or the card is gone.
     save(input, { output: '' })
+    const written = JSON.stringify(input)
     Promise.resolve(result)
       .catch((err) => ({ error: errorText(err) }))
       .then((settled) => {
-        if (mounted.current && run === runCount.current) save(input, settled)
+        if (mounted.current && run === runCount.current && latestSavedInput.current === written) save(input, settled)
       })
   }
 
