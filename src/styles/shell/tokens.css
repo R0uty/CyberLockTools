@@ -42,6 +42,9 @@
   --output-ink: light-dark(#f3ead6, #ecdcb8);
   --ribbon: #8e2219;
   --ribbon-ink: light-dark(#f3ead6, #ecdcb8);
+  --binding-ink: light-dark(#f3ead6, #ecdcb8);
+  --output-edge: light-dark(#2b2118, #3e3226);
+  --ribbon-mark: light-dark(#8e2219, #d9a845);
 
   /* Status */
   --error: var(--rubric);
@@ -98,5 +101,13 @@
     --output-ink: #f3ead6;
     --ribbon: #8e2219;
     --ribbon-ink: #f3ead6;
+    --binding-ink: #f3ead6;
+    --output-edge: #2b2118;
+    --ribbon-mark: #8e2219;
+  }
+
+  :root,
+  :root[data-theme] {
+    color-scheme: light;
   }
 }

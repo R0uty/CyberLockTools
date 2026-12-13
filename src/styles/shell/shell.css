@@ -420,6 +420,7 @@ body {
   border: 0;
   border-radius: 2px;
   background: var(--output);
+  box-shadow: inset 0 0 0 1px var(--output-edge);
   color: var(--output-ink);
   font-family: var(--font-mono);
   font-size: var(--text-mono);
@@ -987,6 +988,7 @@ body {
   padding-bottom: 10px;
   color: var(--ribbon-ink);
   background: var(--ribbon);
+  box-shadow: inset 0 3px 0 var(--ribbon-mark);
 }
 
 .rb-shell .rb-tabs__tab {
@@ -1264,6 +1266,12 @@ body {
     outline-offset: -2px;
   }
 
+  .rb-shell .rb-theme-switch button[aria-pressed='true'],
+  .rb-note__toolbar button[aria-pressed='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
   .rb-tree__note.is-active,
   .rb-shell .rb-library__item.is-active,
   .rb-shell .rb-palette__option.is-active {
@@ -1306,7 +1314,7 @@ body {
   margin: 0;
   padding: 24px;
   font: italic 400 var(--text-base)/1.5 var(--font-body);
-  color: var(--page);
+  color: var(--binding-ink);
 }
 
 .rb-wikilink {

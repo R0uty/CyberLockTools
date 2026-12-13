@@ -99,6 +99,9 @@ const COLOURS = {
   '--output-ink': ['#f3ead6', '#ecdcb8'],
   '--ribbon': ['#8e2219', '#8e2219'],
   '--ribbon-ink': ['#f3ead6', '#ecdcb8'],
+  '--binding-ink': ['#f3ead6', '#ecdcb8'],
+  '--output-edge': ['#2b2118', '#3e3226'],
+  '--ribbon-mark': ['#8e2219', '#d9a845'],
 }
 const VALUES = {
   ...Object.fromEntries(
@@ -118,6 +121,8 @@ const VALUES = {
 
 const SURFACES = ['--page', '--leaf', '--plate', '--field']
 const FLOWS = Object.keys(VALUES).filter((n) => n.startsWith('--flow-'))
+// Pairs that only make sense in lamplight: in light the mark is the ribbon colour itself.
+const DARK_ONLY_PAIRS = [['--ribbon-mark', '--ribbon', 3]]
 const STATUS = ['--error', '--warning', '--success', '--info']
 const PAIRS = [
   ...['--ink', '--ink-soft', '--ink-faint', '--rubric', '--lapis'].flatMap((fg) =>
@@ -132,6 +137,8 @@ const PAIRS = [
   ['--page', '--rubric', 4.5],
   ['--output-ink', '--output', 4.5],
   ['--ribbon-ink', '--ribbon', 4.5],
+  ['--binding-ink', '--binding', 4.5],
+  ['--ribbon-mark', '--tab', 3],
   ...STATUS.flatMap((fg) => ['--page', '--leaf', '--plate'].map((bg) => [fg, bg, 4.5])),
   ...FLOWS.flatMap((fg) => ['--plate', '--page'].map((bg) => [fg, bg, 3])),
   ...['--page', '--leaf', '--plate', '--field', '--selected'].map((bg) => ['--rule-control', bg, 3]),
@@ -161,11 +168,23 @@ describe('Vellum design tokens', () => {
   it('falls back to light Vellum without light-dark()', () => {
     expect(tokensCss).toMatch(/@supports not \(color: light-dark\(#000, #fff\)\)/)
     expect(tokensCss.indexOf('@supports not')).toBeGreaterThan(tokensCss.indexOf(':root {'))
-    expect(Object.keys(fallback).sort()).toEqual(Object.keys(COLOURS).sort())
+    const colourTokens = Object.entries(tokens)
+      .filter(([, v]) => /^(#|light-dark\()/.test(v))
+      .map(([k]) => k)
+    expect(Object.keys(fallback).sort()).toEqual([...colourTokens].sort())
+    expect([...colourTokens].sort()).toEqual(Object.keys(COLOURS).sort())
     for (const [name, [light]] of Object.entries(COLOURS)) expect(fallback[name]).toBe(light)
   })
 
-  it.each(PAIRS.flatMap((p) => ['light', 'dark'].map((mode) => [...p.slice(0, 2), mode, p[2]])))(
+  it('keeps native controls light when light-dark() is missing', () => {
+    const block = blockBody(tokensCss, '@supports not')
+    expect(block).toMatch(/:root,\s*:root\[data-theme\]\s*\{[^}]*color-scheme:\s*light;/)
+  })
+
+  it.each([
+    ...PAIRS.flatMap((p) => ['light', 'dark'].map((mode) => [...p.slice(0, 2), mode, p[2]])),
+    ...DARK_ONLY_PAIRS.map((p) => [...p.slice(0, 2), 'dark', p[2]]),
+  ])(
     '%s on %s in %s is at least %s:1',
     (fg, bg, mode, floor) => {
       expect(contrastRatio(hexIn(fg, mode), hexIn(bg, mode))).toBeGreaterThanOrEqual(floor)
@@ -260,6 +279,7 @@ describe('shell', () => {
     expect(rule).not.toBeNull()
     expect(rule[1]).toMatch(/background:\s*var\(--ribbon\)/)
     expect(rule[1]).toMatch(/color:\s*var\(--ribbon-ink\)/)
+    expect(rule[1]).toMatch(/box-shadow:\s*inset 0 3px 0 var\(--ribbon-mark\)/)
   })
 
   it('shell keeps tabs and plates visible in forced colours', () => {
@@ -268,6 +288,7 @@ describe('shell', () => {
     expect(forced).toMatch(/\.rb-block/)
     expect(forced).toMatch(/border:\s*1px solid CanvasText/)
     expect(forced).toMatch(/\.rb-tabs__tab\[aria-selected="true"\]\s*\{[^}]*outline:\s*2px solid Highlight/)
+    expect(forced).toMatch(/\.rb-theme-switch button\[aria-pressed='true'\],\s*\.rb-note__toolbar button\[aria-pressed='true'\]\s*\{[^}]*outline:\s*2px solid Highlight/)
   })
 
   it('shell has a lapis focus ring', () => {
@@ -460,7 +481,32 @@ describe('output strips and active fills', () => {
       expect(rule, sel).toBeDefined()
       expect(bg(rule.body), sel).toBe('var(--output)')
       expect(rule.body, sel).toMatch(/(?:^|;)\s*color:\s*var\(--output-ink\)/)
+      if (sel === '.textarea.output') {
+        expect(rule.body, sel).toMatch(/border-color:\s*var\(--output-edge\)/)
+        const holder = all.find((r) => r.selector === `${sel}::placeholder`)
+        expect(holder?.body, sel).toMatch(/(?:^|;)\s*color:\s*var\(--output-ink\)/)
+      } else {
+        expect(rule.body, sel).toMatch(/box-shadow:\s*inset 0 0 0 1px var\(--output-edge\)/)
+      }
     }
+  })
+
+  // Text in a light-surface colour needs a fill that is dark in both palettes (or flips with it).
+  const FILLS = ['var(--ink)', 'var(--rubric)', 'var(--success)', 'var(--binding)']
+  const LIGHT_TEXT = /(?:^|;)\s*color:\s*var\(--(?:page|leaf|plate|field)\)/
+  const LIGHT_TEXT_ALLOW = {} // { 'file | selector': 'reason' }
+
+  it('light-surface text always sits on a classified fill', () => {
+    const bad = all
+      .filter((r) => LIGHT_TEXT.test(r.body))
+      .filter((r) => !FILLS.includes(bg(r.body)) && !(`${r.file} | ${r.selector}` in LIGHT_TEXT_ALLOW))
+      .map((r) => `${r.file} | ${r.selector} | ${bg(r.body)}`)
+    expect(bad).toEqual([])
+  })
+
+  it('the light-surface text guard flags text with no fill, as the boot text had', () => {
+    expect(LIGHT_TEXT.test('margin: 0; color: var(--page);')).toBe(true)
+    expect(FILLS.includes(bg('margin: 0; color: var(--page);'))).toBe(false)
   })
 
   it('every var(--ink) background is a classified active fill', () => {

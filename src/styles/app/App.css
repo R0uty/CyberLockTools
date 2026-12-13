@@ -1048,7 +1048,7 @@ h2 {
   background: var(--output);
   color: var(--output-ink);
   cursor: not-allowed;
-  border-color: var(--output);
+  border-color: var(--output-edge);
 }
 
 .textarea.output::placeholder {
@@ -1498,6 +1498,7 @@ h2 {
 
 .markdown-preview-box pre {
   background: var(--output);
+  box-shadow: inset 0 0 0 1px var(--output-edge);
   color: var(--output-ink);
   padding: 15px;
   border-radius: 2px;
