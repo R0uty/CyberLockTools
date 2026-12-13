@@ -72,7 +72,7 @@ Colours (names are the proposed variable names):
 | `--ochre` | `#7d5a10` | warning colour, Flow Map testing group |
 | `--tab` | `#c9b78f` | inactive ribbon tabs (ink on it is 7.99:1) |
 
-Ruling P2 (final review): `--ink-faint` is `#685742`, not `#6b5a45`, because the first value was 4.41:1 on `--selected` (the active palette option).
+Final-review ruling F1: `--ink-faint` is `#685742`, not `#6b5a45`, because the first value was 4.41:1 on `--selected` (the active palette option).
 
 Ruling P1 (made while planning): `--ochre` is `#7d5a10` everywhere in this document, because the first value `#8a6414` was 4.48:1 on `--page`. `--rule-control` and `--tab` are new: control borders must reach 3:1 and `--rule-strong` does not, and `--tab` is the inactive tab colour from the mockup.
 
