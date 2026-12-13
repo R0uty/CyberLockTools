@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rootbook, Vellum by lamplight</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&amp;family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0e0706}
+a{color:#93b2ec;text-decoration-thickness:1px;text-underline-offset:3px}a:hover{color:#b9cdf3}
+.leaf a{display:block;padding:5px 10px;color:#ecdcb8;text-decoration:none;border-radius:2px}
+.leaf a:hover{background:#2c231a}
+:focus-visible{outline:2px solid #93b2ec;outline-offset:2px}
+.h2{font-family:'IM Fell English',serif;font-weight:400;font-size:26px;color:#e57a63;margin:30px 0 10px}
+.mg h3{font-family:'IM Fell English',serif;font-weight:400;font-style:italic;font-size:17px;color:#e57a63;margin:0 0 6px}
+.seg button{font:inherit;font-size:14px;border:0;padding:3px 9px;background:transparent;color:#cdb994;cursor:pointer}
+.seg button[aria-pressed="true"]{background:#ecdcb8;color:#1c1612}
+</style>
+</helmet>
+<div style="min-height: 1000px; box-sizing: border-box; padding: 18px; background: #1a0f0c; background-image: radial-gradient(circle at 70% 15%, #2a1712 0, #1a0f0c 55%); font-family: 'EB Garamond', Georgia, serif; color: #ecdcb8">
+<div style="max-width: 1320px; margin: 0 auto; display: flex; flex-wrap: wrap; border-radius: 4px; overflow: hidden; box-shadow: 0 2px 0 #0e0706, 0 18px 40px rgba(0,0,0,0.7); min-height: 964px">
+
+<nav class="leaf" aria-label="Contents" style="flex: 1 1 240px; max-width: 280px; box-sizing: border-box; padding: 26px 18px; background: #211a14; border-right: 1px solid #3e3226; font-size: 17px; display: flex; flex-direction: column">
+<div style="padding: 0 10px 16px; border-bottom: 1px solid #3e3226">
+<span style="font-family: 'IM Fell English', serif; font-size: 30px; color: #ecdcb8">Rootbook</span>
+</div>
+<label for="v2" style="display: block; padding: 14px 10px 4px; font-size: 15px; font-style: italic; color: #ad9874">Volume</label>
+<select id="v2" style="margin: 0 10px; width: calc(100% - 20px); font: inherit; font-size: 16px; background: #14100c; border: 1px solid #8a7452; border-radius: 2px; padding: 6px 8px; color: #ecdcb8"><option>My vault</option></select>
+<p style="margin: 22px 10px 4px; font-family: 'IM Fell English', serif; font-style: italic; font-size: 18px; color: #e57a63">Notes</p>
+<a href="#" style="background: #3b2f22">Decode Flow</a>
+<a href="#">Welcome</a>
+<a href="#" style="font-style: italic; color: #ad9874">New note</a>
+<p style="margin: 22px 10px 4px; font-family: 'IM Fell English', serif; font-style: italic; font-size: 18px; color: #e57a63">Library</p>
+<a href="#">Tools</a>
+<a href="#">Flow Map</a>
+<a href="#">Pentesting tools</a>
+<a href="#">Agent skills</a>
+<a href="#">Lab Notes (classic)</a>
+<a href="#">About</a>
+<div style="flex: 1"></div>
+<div style="margin: 30px 10px 0; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 15px; font-style: italic; color: #ad9874">Reading light</span>
+<div class="seg" role="group" aria-label="Reading light" style="display: flex; border: 1px solid #8a7452; border-radius: 2px; overflow: hidden; align-self: flex-start">
+<button aria-pressed="false">Light</button><button aria-pressed="false">System</button><button aria-pressed="true">Lamplight</button>
+</div>
+<p style="margin: 10px 0 0; font-size: 15px; font-style: italic; color: #ad9874">Notes are stored in this browser</p>
+</div>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; background: #1c1612; background-image: linear-gradient(90deg, rgba(0,0,0,0.45) 0, rgba(0,0,0,0) 30px), radial-gradient(ellipse at 60% 0%, rgba(233,170,90,0.07), rgba(0,0,0,0) 60%)">
+<div role="tablist" aria-label="Open notes" style="display: flex; gap: 6px; padding: 0 40px; align-items: flex-start">
+<button role="tab" aria-selected="true" style="font: inherit; font-size: 16px; border: 0; cursor: pointer; background: #8e2219; color: #ecdcb8; padding: 10px 16px 16px; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%)">Decode Flow</button>
+<button role="tab" aria-selected="false" style="font: inherit; font-size: 16px; border: 0; cursor: pointer; background: #4b3c2a; color: #ecdcb8; padding: 8px 16px 12px; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%)">Welcome</button>
+<div style="flex: 1"></div>
+<button style="margin-top: 10px; font: inherit; font-size: 15px; background: none; border: 1px solid #8a7452; color: #ecdcb8; padding: 6px 12px; border-radius: 2px; cursor: pointer">Search <span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #ad9874">Ctrl K</span></button>
+</div>
+
+<div style="flex: 1; display: flex; flex-wrap: wrap; gap: 40px; padding: 18px 40px 30px 56px">
+<article style="flex: 999 1 420px; min-width: 0; max-width: 640px">
+<div style="display: flex; gap: 14px; align-items: center; font-size: 15px; color: #ad9874">
+<span style="font-style: italic">Analysis</span>
+<span style="flex: 1; border-top: 1px solid #3e3226"></span>
+<div role="group" aria-label="View" style="display: flex; border: 1px solid #8a7452; border-radius: 2px; overflow: hidden">
+<button style="font: inherit; font-size: 15px; border: 0; padding: 4px 12px; background: #ecdcb8; color: #1c1612">Write</button>
+<button style="font: inherit; font-size: 15px; border: 0; padding: 4px 12px; background: transparent; color: #ecdcb8">Read</button>
+</div>
+<span style="font-style: italic">Saved</span>
+</div>
+<h1 style="font-family: 'IM Fell English', serif; font-weight: 400; font-size: 54px; line-height: 1.05; margin: 22px 0 14px; color: #ecdcb8">Decode Flow</h1>
+<p style="font-size: 20px; line-height: 1.55; margin: 0"><span style="float: left; font-family: 'IM Fell English', serif; font-size: 66px; line-height: 0.82; padding: 6px 8px 0 0; color: #e57a63">F</span>ollow a suspicious value from first glance to readable output using lightweight decoders.</p>
+
+<h2 class="h2">Checklist</h2>
+<div style="display: flex; flex-direction: column; gap: 6px; font-size: 19px">
+<label style="display: flex; gap: 12px; align-items: center"><input type="checkbox" style="width: 18px; height: 18px; accent-color: #e57a63"> Encoded?</label>
+<label style="display: flex; gap: 12px; align-items: center"><input type="checkbox" checked style="width: 18px; height: 18px; accent-color: #e57a63"> <span style="text-decoration: line-through; text-decoration-color: #e57a63; color: #ad9874">Decode</span></label>
+<label style="display: flex; gap: 12px; align-items: center"><input type="checkbox" style="width: 18px; height: 18px; accent-color: #e57a63"> Result</label>
+</div>
+
+<h2 class="h2">Tools</h2>
+<section aria-label="Base64 tool" style="border: 1px solid #56462f; outline: 1px solid #56462f; outline-offset: 3px; background: #262019; padding: 16px 18px; margin: 4px">
+<div style="display: flex; align-items: baseline; gap: 12px; border-bottom: 1px solid #3e3226; padding-bottom: 8px">
+<span style="font-family: 'IM Fell English', serif; font-size: 21px">Base64</span>
+<span style="flex: 1"></span>
+<a href="#" style="font-size: 15px">Open in tab</a>
+<a href="#" style="font-size: 15px">Edit source</a>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px">
+<label style="flex: 1 1 220px; display: flex; flex-direction: column; gap: 4px; font-size: 15px; font-style: italic; color: #ad9874">Text
+<input value="dXNlcj1hZG1pbg==" style="font-family: 'IBM Plex Mono', monospace; font-size: 14px; font-style: normal; padding: 8px 10px; background: #14100c; border: 1px solid #8a7452; border-radius: 2px; color: #ecdcb8"></label>
+<label style="flex: 0 1 140px; display: flex; flex-direction: column; gap: 4px; font-size: 15px; font-style: italic; color: #ad9874">Mode
+<select style="font: inherit; font-style: normal; font-size: 15px; padding: 7px 8px; background: #14100c; border: 1px solid #8a7452; border-radius: 2px; color: #ecdcb8"><option>Decode</option></select></label>
+</div>
+<div style="margin-top: 12px; font-family: 'IBM Plex Mono', monospace; font-size: 14px; padding: 10px 12px; background: #100c09; border: 1px solid #3e3226; color: #ecdcb8; border-radius: 2px">user=admin</div>
+</section>
+
+<h2 class="h2">Flow groups</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; font-size: 15px">
+<span style="border-left: 4px solid #93b2ec; padding: 3px 10px; background: #262019">Reconnaissance</span>
+<span style="border-left: 4px solid #79c2a8; padding: 3px 10px; background: #262019">Enumeration</span>
+<span style="border-left: 4px solid #bba0e2; padding: 3px 10px; background: #262019">Entry Points</span>
+<span style="border-left: 4px solid #d9a845; padding: 3px 10px; background: #262019">Testing</span>
+<span style="border-left: 4px solid #e9965f; padding: 3px 10px; background: #262019">Vulnerability Validation</span>
+<span style="border-left: 4px solid #e57a63; padding: 3px 10px; background: #262019">Exploitation &amp; Reporting</span>
+<span style="border-left: 4px solid #c6ad89; padding: 3px 10px; background: #262019">Analysis</span>
+</div>
+
+<h2 class="h2">Notes</h2>
+<p style="font-size: 19px; line-height: 1.6; margin: 0">The <code style="font-family: 'IBM Plex Mono', monospace; font-size: 15px; background: #2c231a; padding: 1px 5px">session</code> cookie decodes to a plain role. Try changing it and see if <a href="#">[[Welcome]]</a> notes cover signing.</p>
+</article>
+
+<aside class="mg" aria-label="Margin" style="flex: 1 1 200px; max-width: 240px; padding-top: 70px; display: flex; flex-direction: column; gap: 28px; font-size: 16px; color: #cdb994; border-left: 1px solid #3e3226; padding-left: 22px">
+<section><h3>Properties</h3>
+<div style="display: grid; grid-template-columns: 60px 1fr; gap: 4px 10px; font-size: 15px"><span style="font-style: italic; color: #ad9874">flow</span><span>decode</span><span style="font-style: italic; color: #ad9874">group</span><span>Analysis</span></div></section>
+<section><h3>Outline</h3>
+<ol style="margin: 0; padding-left: 20px; line-height: 1.6; font-size: 15px"><li>Checklist</li><li>Tools</li><li>Flow groups</li><li>Notes</li></ol></section>
+<section><h3>Palette</h3>
+<div style="border: 1px solid #56462f; border-top: 2px solid #e57a63; background: #262019; font-size: 15px">
+<div style="padding: 6px 10px; border-bottom: 1px solid #3e3226; font-style: italic; color: #ad9874">theme</div>
+<div style="padding: 6px 10px; background: #3b2f22; display: flex; justify-content: space-between"><span>Theme: Lamplight</span><span style="font-style: italic; color: #cdb994">Settings</span></div>
+<div style="padding: 6px 10px; display: flex; justify-content: space-between"><span>Theme: Light</span><span style="font-style: italic; color: #ad9874">Settings</span></div>
+<div style="padding: 6px 10px; display: flex; justify-content: space-between"><span>Theme: System</span><span style="font-style: italic; color: #ad9874">Settings</span></div>
+</div></section>
+</aside>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
