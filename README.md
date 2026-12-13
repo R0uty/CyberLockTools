@@ -2,6 +2,8 @@
 
 Rootbook (formerly R0uty's Cyber Lab) is a local-first workbook for developers, security practitioners, and students.
 
+The look is light Vellum pages in a leather binding, set in IM Fell English, EB Garamond and IBM Plex Mono.
+
 ## What it is
 
 Rootbook is a web app where notes are the main surface and the security tools sit beside them. Notes are Markdown files grouped into vaults, shown in a three-pane shell with a file tree, tabs, and a preview.

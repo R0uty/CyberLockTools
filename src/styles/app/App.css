@@ -11,21 +11,6 @@
 :root {
   --app-shell-max-width: 1200px;
 
-  /* Old names, kept as aliases to the Vellum tokens until Task 9 */
-  --color-bg-base:       var(--page);
-  --color-bg-surface:    var(--plate);
-  --color-bg-elevated:   var(--field);
-  --color-border:        var(--rule);
-  --color-border-hover:  var(--rule-strong);
-  --color-text-primary:  var(--ink);
-  --color-text-secondary: var(--ink-soft);
-  --color-text-muted:    var(--ink-faint);
-  --color-accent:        var(--rubric);
-  --color-accent-bright: var(--ink);
-  --color-blue:          var(--lapis);
-  --color-blue-dim:      color-mix(in srgb, var(--lapis) 12%, transparent);
-  --color-blue-border:   color-mix(in srgb, var(--lapis) 40%, transparent);
-
   /* Radii: Vellum plates are near-square */
   --radius-sm:  2px;
   --radius-md:  2px;

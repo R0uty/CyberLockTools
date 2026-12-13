@@ -118,3 +118,7 @@ B is easiest to build, but it trades away the one property that sets the product
 5. [ ] Phase 2: backlinks, graph view, flow templates, report export (Markdown, PDF). Phase 2a (links and backlinks) is done. Phase 2b (flow templates) is done.
 6. [ ] Phase 3: accounts (passkeys) and E2EE sync. Write a threat model first.
 7. [ ] Phase 4: shared team vaults, which need an ADR on key sharing.
+
+## Note: Vellum replaces the graph-paper look
+
+The graph-paper look described in this ADR is replaced by the Vellum look (light pages in a leather binding). See `docs/superpowers/specs/2026-12-13-rootbook-vellum-redesign-design.md`.

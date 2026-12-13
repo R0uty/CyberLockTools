@@ -49,10 +49,4 @@
   --text-small: 15px;
   --text-mono: 14px;
 
-  /* Old names, kept as aliases until the move is finished */
-  --paper: var(--page);
-  --grid: var(--leaf);
-  --panel: var(--plate);
-  --red: var(--rubric);
-  --blue: var(--lapis);
 }

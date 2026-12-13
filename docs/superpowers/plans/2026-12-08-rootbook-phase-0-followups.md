@@ -145,3 +145,7 @@ The final phase 1 review rated all of these "can wait".
 - Ctrl/Cmd+Enter toggles only the main cursor's line.
 - The editor checkboxes cannot be reached with Tab (Tab indents); Ctrl/Cmd+Enter is the keyboard path.
 - Tool blocks show as plain code in the preview, and pasted textarea, select and button elements still render enabled.
+
+## Vellum redesign follow-ups
+
+- Dark Vellum ("by lamplight") is not built; the app is light only.

@@ -85,11 +85,6 @@ const VALUES = {
   '--text-base': '17px',
   '--text-small': '15px',
   '--text-mono': '14px',
-  '--paper': 'var(--page)',
-  '--grid': 'var(--leaf)',
-  '--panel': 'var(--plate)',
-  '--red': 'var(--rubric)',
-  '--blue': 'var(--lapis)',
 }
 
 const SURFACES = ['--page', '--leaf', '--plate', '--field']
@@ -300,5 +295,21 @@ describe('selected surfaces', () => {
         .map((c) => `${p}: ${c}`)
     })
     expect(bad).toEqual([])
+  })
+})
+
+describe('old names are gone', () => {
+  it('PENDING is empty', () => {
+    expect([...PENDING]).toEqual([])
+  })
+
+  it('uses no retired variable names', () => {
+    const files = walk('src', (p) => /\.(css|jsx?)$/.test(p) && p !== 'src/styles/vellum.test.js')
+    const bad = files.filter((p) => /var\(--(paper|grid|panel|red|blue|color-[a-z-]+)\)/.test(read(p)))
+    expect(bad).toEqual([])
+  })
+
+  it('no longer loads IBM Plex Sans', () => {
+    expect(read('src/main.jsx')).not.toMatch(/@fontsource\/ibm-plex-sans/)
   })
 })

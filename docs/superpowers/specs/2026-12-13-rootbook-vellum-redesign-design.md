@@ -1,6 +1,6 @@
 # Rootbook Vellum redesign
 
-Status: draft for approval, 2026-12-13.
+Status: approved and implemented on branch rootbook-vellum, 2026-12-13.
 Mockup: https://claude.ai/artifact/1P8X52BLMhdRhu1BP7PJ29 (artboard "A. Vellum"). The mockup is the reference for the look; this document is the reference for scope and rules.
 
 ## Intent
@@ -64,10 +64,15 @@ Colours (names are the proposed variable names):
 | `--ink-soft` | `#4a3b2b` | margin text |
 | `--ink-faint` | `#6b5a45` | secondary text, captions (check contrast on `--leaf`) |
 | `--rule` | `#cdbf9f` | hairlines |
-| `--rule-strong` | `#b9a882` | control borders |
+| `--rule-strong` | `#b9a882` | stronger hairlines (1.95:1, not for control borders) |
+| `--rule-control` | `#857150` | borders of inputs, selects and buttons (3:1 or more on every surface) |
 | `--rubric` | `#8e2219` | headings in red, the active tab ribbon, the first letter, ticked boxes, findings |
 | `--lapis` | `#2c4a8a` | links and focus rings |
 | `--selected` | `#dfd2b3` | the current note in the contents |
+| `--ochre` | `#7d5a10` | warning colour, Flow Map testing group |
+| `--tab` | `#c9b78f` | inactive ribbon tabs (ink on it is 7.99:1) |
+
+Ruling P1 (made while planning): `--ochre` is `#7d5a10` everywhere in this document, because the first value `#8a6414` was 4.48:1 on `--page`. `--rule-control` and `--tab` are new: control borders must reach 3:1 and `--rule-strong` does not, and `--tab` is the inactive tab colour from the mockup.
 
 These replace the graph-paper tokens (`--paper`, `--ink`, `--grid`, `--rule`, `--panel`, `--red`, `--blue`) and the old `--color-*` set in `App.css`. Old names may stay as aliases during the move, and are removed at the end.
 
@@ -100,8 +105,8 @@ Type:
 1. **Base type size.** Interface and note text in EB Garamond at 17 px base (it reads smaller than Plex Sans at the same size); nothing in Garamond below 15 px. Dense data (tables, parsed headers, hex dumps, lists of payloads) is set in IBM Plex Mono at 14 px, not Garamond.
 2. **Who owns the plate frame.** The tool block card in a note (`ToolBlockCard`, `.rb-block`) gets the plate. A full-page tool gets it from the one container the shell renders tool tabs into, not from each tool's own stylesheet. The 40 tool stylesheets only swap values to the shared names; no per-tool markup change.
 3. **Flow Map group colours** (each at least 3:1 on `--plate`, told apart by lightness as well as hue; the builder verifies with the contrast check below):
-   recon `#2c4a8a` (lapis), enumeration `#2f6b5e` (verdigris), entry-point `#5a3d7a` (violet), testing `#8a6414` (ochre), vulnerability `#a4481c` (madder), exploitation `#8e2219` (rubric), analysis `#5c4a36` (umber). These live as shared values, and `GROUP_ACCENT` in `src/pages/FlowMap.jsx` and the `#c0c0c0` fallbacks in `FlowMap.jsx` and `Tools.jsx` point at them.
-4. **Status colours:** error `--rubric`, warning `--ochre` `#8a6414`, success `--verdigris` `#2f6b5e`, info `--lapis`. Severity labels use the same four.
+   recon `#2c4a8a` (lapis), enumeration `#2f6b5e` (verdigris), entry-point `#5a3d7a` (violet), testing `#7d5a10` (ochre), vulnerability `#a4481c` (madder), exploitation `#8e2219` (rubric), analysis `#5c4a36` (umber). These live as shared values, and `GROUP_ACCENT` in `src/pages/FlowMap.jsx` and the `#c0c0c0` fallbacks in `FlowMap.jsx` and `Tools.jsx` point at them.
+4. **Status colours:** error `--rubric`, warning `--ochre` `#7d5a10`, success `--verdigris` `#2f6b5e`, info `--lapis`. Severity labels use the same four.
 5. **Drop cap.** In the note preview only, and only when the note body's first element is a paragraph (`.rb-note__preview > p:first-child::first-letter`). Notes that start with a heading, list, code, tool block or image get none.
 6. **Exported HTML stays neutral.** The Markdown Preview tool's generated document and anything downloaded keep a plain, readable style that works without the bundled fonts. Only the in-app preview is Vellum.
 7. **Fonts.** Add `@fontsource/eb-garamond` and `@fontsource/im-fell-english` (Latin subset, only the weights listed above). Remove the IBM Plex Sans imports from `src/main.jsx` once nothing uses them.
@@ -112,6 +117,8 @@ Type:
     - a test that computes contrast for every text/background pair the design uses (the tokens table plus the Flow Map and status colours) and fails under 4.5:1, or 3:1 for large text and non-text marks;
     - a browser check of each page group after it is moved.
 11. **Old variable names** (`--paper`, `--color-*` and the rest) may live on as aliases while the move is in progress, and are deleted in the last step.
+12. **Later ruling P2: the plate lives in the shared CSS.** The full-page plate is the shared `.tool-page` class in `App.css`, which 38 of the 40 tools already use, instead of the container the shell renders tool tabs into (call 2). The result is the same with no markup change, except adding the class to the two tools that lack it.
+13. **Later ruling P3: Flow Map groups are told apart by name.** Seven dark pigments that pass contrast cannot also differ clearly in lightness, so the group name is always shown as text and the colour is a second cue. This relaxes call 3's "told apart by lightness as well as hue".
 
 ## Left to the builder
 
