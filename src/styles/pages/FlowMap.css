@@ -1,18 +1,15 @@
-/* ── Flow Map Page ── */
+/* ── Flow Map Page (Vellum) ──
+   The page is the .tool-page plate; panels inside it are single hairlines.
+   --flow-accent is set inline by FlowMap.jsx to a --flow-* group token. */
 
 .flow-map-page {
-  background:
-    radial-gradient(circle at top right, rgba(192, 192, 192, 0.08), transparent 28%),
-    linear-gradient(180deg, rgba(18, 18, 18, 0.98), rgba(12, 12, 12, 0.99));
-  border: 1px solid rgba(192, 192, 192, 0.12);
-  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.34);
   overflow: hidden;
 }
 
 /* ── Flow Selector (no flow active) ── */
 
 .flow-map-selector {
-  padding: 1.5rem 0 0.5rem;
+  padding: 0.5rem 0 0.5rem;
 }
 
 .flow-map-selector-head {
@@ -26,27 +23,24 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 32px;
-  padding: 0.35rem 0.65rem;
-  border-radius: 8px;
-  border: 1px solid rgba(192, 192, 192, 0.2);
-  background: rgba(255, 255, 255, 0.05);
-  color: #e7e7e7;
+  min-height: 36px;
+  padding: 0.35rem 0.8rem;
+  border-radius: 2px;
+  border: 1px solid var(--rule-control);
+  background: transparent;
+  color: var(--ink);
   cursor: pointer;
-  font: inherit;
-  font-size: 0.75rem;
-  font-weight: 700;
+  font: 500 var(--text-small) var(--font-body);
   letter-spacing: 0.02em;
-  transition: border-color 0.2s ease, background 0.2s ease;
+  transition: background-color 0.15s ease;
 }
 
 .flow-map-command-open:hover {
-  border-color: rgba(87, 199, 255, 0.48);
-  background: rgba(87, 199, 255, 0.16);
+  background: var(--leaf);
 }
 
 .flow-map-command-open:focus-visible {
-  outline: 2px solid rgba(87, 199, 255, 0.76);
+  outline: 2px solid var(--lapis);
   outline-offset: 2px;
 }
 
@@ -57,40 +51,44 @@
 
 .flow-map-selector-title {
   margin: 0 0 0.25rem;
-  color: #f4f4f4;
-  font-size: 1.35rem;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.5rem;
 }
 
 .flow-map-completed-counter {
-  padding: 0.2rem 0.55rem;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(192, 192, 192, 0.14);
-  color: #aaa;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
+  padding: 0.15rem 0.65rem;
+  border-radius: 2px;
+  background: var(--leaf);
+  border: 1px solid var(--rule);
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+  font-weight: 600;
+  letter-spacing: 0.04em;
 }
 
 .flow-map-selector-copy {
   margin: 0 0 1.2rem;
-  color: #b4b4b4;
-  font-size: 0.92rem;
+  color: var(--ink-soft);
+  font-size: var(--text-base);
   line-height: 1.6;
 }
 
 .flow-map-group-progress {
   margin: 0 0 1rem;
   padding: 0.85rem;
-  border-radius: 12px;
-  border: 1px solid rgba(192, 192, 192, 0.16);
-  background: rgba(255, 255, 255, 0.03);
+  border-radius: 2px;
+  border: 1px solid var(--rule);
+  background: var(--page);
 }
 
 .flow-map-group-progress h2 {
   margin: 0;
-  font-size: 0.95rem;
-  color: #ededed;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.1rem;
+  color: var(--ink);
 }
 
 .flow-map-group-progress-grid {
@@ -102,65 +100,67 @@
 
 .flow-map-group-progress-card {
   padding: 0.65rem 0.7rem;
-  border-radius: 10px;
-  border: 1px solid rgba(192, 192, 192, 0.16);
-  background: rgba(0, 0, 0, 0.16);
+  border-radius: 2px;
+  border: 1px solid var(--rule);
+  background: var(--plate);
 }
 
 .flow-map-group-progress-card--completed {
-  border-color: rgba(77, 217, 192, 0.28);
-  background: rgba(77, 217, 192, 0.08);
+  border-color: var(--success);
+  background: color-mix(in srgb, var(--success) 10%, transparent);
 }
 
 .flow-map-group-progress-card--in-progress {
-  border-color: rgba(255, 210, 64, 0.28);
-  background: rgba(255, 210, 64, 0.08);
+  border-color: var(--warning);
+  background: color-mix(in srgb, var(--warning) 10%, transparent);
 }
 
 .flow-map-group-progress-card--untouched {
-  border-color: rgba(192, 192, 192, 0.16);
-  background: rgba(255, 255, 255, 0.03);
+  border-color: var(--rule);
+  background: var(--plate);
 }
 
 .flow-map-group-progress-label {
   margin: 0;
-  color: #ddd;
-  font-size: 0.78rem;
-  font-weight: 700;
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+  font-weight: 600;
 }
 
 .flow-map-group-progress-status {
   margin: 0.24rem 0 0;
-  color: #f5f5f5;
-  font-size: 0.86rem;
-  font-weight: 700;
+  color: var(--ink);
+  font-size: var(--text-small);
+  font-weight: 600;
   letter-spacing: 0.02em;
 }
 
 .flow-map-group-progress-meta {
   margin: 0.22rem 0 0;
-  color: #b8b8b8;
-  font-size: 0.72rem;
+  color: var(--ink-soft);
+  font-size: var(--text-small);
 }
 
 .flow-map-quick-start {
   margin: 0 0 1.2rem;
   padding: 0.85rem;
-  border-radius: 12px;
-  border: 1px solid rgba(87, 199, 255, 0.2);
-  background: rgba(87, 199, 255, 0.06);
+  border-radius: 2px;
+  border: 1px solid var(--rule);
+  background: var(--page);
 }
 
 .flow-map-quick-start h2 {
   margin: 0 0 0.25rem;
-  font-size: 0.95rem;
-  color: #e5f7ff;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.1rem;
+  color: var(--ink);
 }
 
 .flow-map-quick-start p {
   margin: 0;
-  color: #a8c2d1;
-  font-size: 0.82rem;
+  color: var(--ink-soft);
+  font-size: var(--text-small);
 }
 
 .flow-map-quick-grid {
@@ -175,30 +175,34 @@
   flex-direction: column;
   gap: 0.28rem;
   padding: 0.7rem 0.75rem;
-  border-radius: 10px;
-  border: 1px solid rgba(87, 199, 255, 0.26);
-  background: rgba(10, 26, 37, 0.6);
-  color: inherit;
+  border-radius: 2px;
+  border: 1px solid var(--rule-control);
+  background: var(--plate);
+  color: var(--ink);
   cursor: pointer;
   font: inherit;
   text-align: left;
-  transition: border-color 0.2s ease, transform 0.15s ease;
+  transition: background-color 0.15s ease;
 }
 
 .flow-map-quick-button:hover {
-  border-color: rgba(87, 199, 255, 0.46);
-  transform: translateY(-1px);
+  background: var(--leaf);
+}
+
+.flow-map-quick-button:focus-visible {
+  outline: 2px solid var(--lapis);
+  outline-offset: 2px;
 }
 
 .flow-map-quick-label {
-  color: #eff8ff;
-  font-size: 0.82rem;
-  font-weight: 700;
+  color: var(--ink);
+  font-size: var(--text-small);
+  font-weight: 600;
 }
 
 .flow-map-quick-desc {
-  color: #a8c2d1;
-  font-size: 0.74rem;
+  color: var(--ink-soft);
+  font-size: var(--text-small);
   line-height: 1.5;
 }
 
@@ -215,10 +219,10 @@
 }
 
 .flow-map-group-label {
-  color: #8a8a8a;
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+  font-weight: 600;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
@@ -233,51 +237,55 @@
   flex-direction: column;
   gap: 0.3rem;
   padding: 0.75rem 0.9rem;
-  border-radius: 12px;
-  border: 1px solid rgba(192, 192, 192, 0.12);
-  background: rgba(255, 255, 255, 0.025);
-  color: inherit;
+  border-radius: 2px;
+  border: 1px solid var(--rule);
+  background: var(--plate);
+  color: var(--ink);
   cursor: pointer;
   font: inherit;
   text-align: left;
-  transition: border-color 0.2s ease, background 0.2s ease, transform 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .flow-map-flow-button:hover {
-  transform: translateY(-1px);
-  border-color: rgba(192, 192, 192, 0.28);
-  background: rgba(255, 255, 255, 0.05);
+  border-color: var(--rule-control);
+  background: var(--leaf);
+}
+
+.flow-map-flow-button:focus-visible {
+  outline: 2px solid var(--lapis);
+  outline-offset: 2px;
 }
 
 .flow-map-flow-button--done {
-  border-color: rgba(77, 217, 192, 0.22);
+  border-color: var(--success);
 }
 
 .flow-map-flow-name {
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  color: #f0f0f0;
-  font-size: 0.92rem;
-  font-weight: 700;
+  color: var(--ink);
+  font-size: var(--text-base);
+  font-weight: 600;
 }
 
 .flow-map-flow-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
-  background: rgba(77, 217, 192, 0.18);
-  color: #4dd9c0;
-  font-size: 0.6rem;
+  background: var(--success);
+  color: var(--page);
+  font-size: 0.75rem;
   flex-shrink: 0;
 }
 
 .flow-map-flow-summary {
-  color: #999;
-  font-size: 0.8rem;
+  color: var(--ink-soft);
+  font-size: var(--text-small);
   line-height: 1.5;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -291,7 +299,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  padding: 1rem 0 1.5rem;
+  padding: 0.5rem 0 1rem;
   outline: none;
 }
 
@@ -302,9 +310,10 @@
   flex-direction: column;
   gap: 0.6rem;
   padding: 1rem 1.1rem;
-  border-radius: 16px;
-  border: 1px solid rgba(192, 192, 192, 0.12);
-  background: linear-gradient(180deg, rgba(20, 20, 20, 0.96), rgba(10, 10, 10, 0.94));
+  border-radius: 2px;
+  border: 1px solid var(--rule);
+  border-top: 3px solid var(--flow-accent, var(--flow-analysis));
+  background: var(--page);
 }
 
 .flow-map-stepper-header {
@@ -316,47 +325,49 @@
 
 .flow-map-stepper-title h2 {
   margin: 0;
-  color: #f4f4f4;
-  font-size: 1.1rem;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.25rem;
 }
 
-/* Terminal breadcrumb */
+/* Breadcrumb */
 
 .flow-map-breadcrumb {
   margin: 0.3rem 0 0;
-  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
-  font-size: 0.72rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
   line-height: 1.5;
-  color: #666;
+  color: var(--ink-faint);
 }
 
 .flow-map-breadcrumb-flow {
-  color: var(--flow-accent, #c0c0c0);
-  opacity: 0.7;
+  color: var(--ink-soft);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--flow-accent, var(--flow-analysis));
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
 }
 
 .flow-map-breadcrumb-sep {
-  color: #444;
+  color: var(--ink-faint);
   margin: 0 0.05rem;
 }
 
 .flow-map-breadcrumb-done {
-  color: #666;
+  color: var(--ink-faint);
 }
 
 .flow-map-breadcrumb-current {
-  color: var(--flow-accent, #f0f0f0);
+  color: var(--ink);
+  font-weight: 500;
 }
 
+/* Static cursor mark; the blink was decorative. */
 .flow-map-breadcrumb-cursor {
-  color: var(--flow-accent, #f0f0f0);
-  animation: cursor-blink 1s step-end infinite;
+  color: var(--ink-faint);
   margin-left: 1px;
-}
-
-@keyframes cursor-blink {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0; }
 }
 
 .flow-map-stepper-actions {
@@ -369,32 +380,33 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 34px;
-  padding: 0.4rem 0.7rem;
-  border-radius: 8px;
-  border: 1px solid rgba(192, 192, 192, 0.14);
-  background: rgba(255, 255, 255, 0.04);
-  color: #ddd;
+  min-height: 36px;
+  padding: 0.4rem 0.8rem;
+  border-radius: 2px;
+  border: 1px solid var(--rule-control);
+  background: transparent;
+  color: var(--ink);
   cursor: pointer;
-  font: inherit;
-  font-size: 0.8rem;
-  font-weight: 700;
-  transition: border-color 0.2s ease, background 0.2s ease;
+  font: 500 var(--text-small) var(--font-body);
+  transition: background-color 0.15s ease;
 }
 
 .flow-map-stepper-action:hover {
-  border-color: rgba(192, 192, 192, 0.28);
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--leaf);
+}
+
+.flow-map-stepper-action:focus-visible {
+  outline: 2px solid var(--lapis);
+  outline-offset: 2px;
 }
 
 .flow-map-stepper-action--ghost {
-  border-color: rgba(192, 192, 192, 0.08);
-  background: transparent;
-  color: #999;
+  border-color: var(--rule);
+  color: var(--ink-soft);
 }
 
 .flow-map-stepper-action--ghost:hover {
-  color: #ddd;
+  color: var(--ink);
 }
 
 /* ── SVG Node Graph ── */
@@ -403,71 +415,69 @@
   width: 100%;
   height: 160px;
   display: block;
+  font-family: var(--font-body);
 }
 
 .flow-map-edge {
-  stroke: rgba(255, 255, 255, 0.1);
+  stroke: var(--rule-strong);
   stroke-width: 0.8;
   stroke-dasharray: 3 3;
   stroke-dashoffset: 0;
-  transition: stroke 0.3s ease, stroke-dasharray 0.3s ease;
 }
 
 .flow-map-edge--done {
-  stroke: var(--flow-accent, rgba(192, 192, 192, 0.4));
+  stroke: var(--flow-accent, var(--flow-analysis));
   stroke-dasharray: none;
-  opacity: 0.6;
 }
 
 .flow-map-node {
-  fill: rgba(255, 255, 255, 0.06);
-  stroke: rgba(255, 255, 255, 0.12);
+  fill: var(--plate);
+  stroke: var(--rule-strong);
   stroke-width: 0.8;
   cursor: pointer;
-  transition: fill 0.25s ease, stroke 0.25s ease;
+  transition: fill 0.15s ease, stroke 0.15s ease;
   outline: none;
 }
 
+.flow-map-node:hover {
+  fill: var(--leaf);
+  stroke: var(--rule-control);
+}
+
 .flow-map-node:focus-visible {
-  stroke: var(--flow-accent, #f0f0f0);
-  stroke-width: 1.2;
+  stroke: var(--lapis);
+  stroke-width: 1.6;
 }
 
 .flow-map-node--done {
-  fill: rgba(192, 192, 192, 0.12);
-  stroke: var(--flow-accent, rgba(192, 192, 192, 0.35));
+  fill: color-mix(in srgb, var(--flow-accent, var(--flow-analysis)) 14%, var(--plate));
+  stroke: var(--flow-accent, var(--flow-analysis));
   stroke-width: 0.8;
 }
 
 .flow-map-node--current {
-  fill: var(--flow-accent, #f0f0f0);
-  stroke: var(--flow-accent, #f0f0f0);
+  fill: var(--flow-accent, var(--flow-analysis));
+  stroke: var(--flow-accent, var(--flow-analysis));
   stroke-width: 1;
-  filter: drop-shadow(0 0 6px var(--flow-accent, rgba(240, 240, 240, 0.4)));
 }
 
 .flow-map-node--locked {
-  fill: rgba(255, 255, 255, 0.03);
-  stroke: rgba(255, 255, 255, 0.06);
+  fill: var(--leaf);
+  stroke: var(--rule);
   cursor: not-allowed;
-  opacity: 0.4;
+  opacity: 0.6;
 }
 
+/* The pulse ring was decorative; the current node is marked by its fill and ring. */
 .flow-map-node-pulse {
   fill: none;
-  stroke: var(--flow-accent, #f0f0f0);
+  stroke: var(--flow-accent, var(--flow-analysis));
   stroke-width: 0.6;
-  opacity: 0;
-  animation: node-pulse 2s ease-in-out infinite;
-}
-
-@keyframes node-pulse {
-  0%, 100% { opacity: 0; r: 8; }
-  50% { opacity: 0.4; r: 11; }
+  opacity: 0.5;
 }
 
 .flow-map-node-check {
-  fill: var(--flow-accent, #ccc);
+  fill: var(--flow-accent, var(--flow-analysis));
   font-size: 5px;
   text-anchor: middle;
   dominant-baseline: central;
@@ -475,28 +485,27 @@
 }
 
 .flow-map-node-label {
-  fill: rgba(255, 255, 255, 0.35);
+  fill: var(--ink-faint);
   font-size: 3.2px;
   text-anchor: middle;
   pointer-events: none;
-  transition: fill 0.2s ease;
 }
 
 .flow-map-node-label--current {
-  fill: var(--flow-accent, #f0f0f0);
-  font-weight: 700;
+  fill: var(--ink);
+  font-weight: 600;
 }
 
 .flow-map-node-label--done {
-  fill: rgba(255, 255, 255, 0.55);
+  fill: var(--ink-soft);
 }
 
-/* Progress track (threat-gradient bar) */
+/* Progress track */
 
 .flow-map-progress-track {
-  height: 3px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.04);
+  height: 4px;
+  border-radius: 0;
+  background: var(--leaf);
   overflow: hidden;
 }
 
@@ -504,9 +513,8 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--flow-accent, rgba(192, 192, 192, 0.4)), var(--flow-accent, rgba(240, 240, 240, 0.8)));
-  opacity: 0.7;
-  transition: width 0.35s ease;
+  background: var(--flow-accent, var(--flow-analysis));
+  transition: width 0.2s ease;
 }
 
 /* Keyboard hints */
@@ -514,26 +522,26 @@
 .flow-map-kbd-hints {
   margin: 0;
   text-align: center;
-  color: #555;
-  font-size: 0.65rem;
-  letter-spacing: 0.04em;
+  color: var(--ink-faint);
+  font-size: var(--text-small);
+  letter-spacing: 0.02em;
 }
 
 .flow-map-kbd-hints kbd {
   display: inline-block;
-  padding: 0.1rem 0.3rem;
-  border-radius: 3px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.04);
-  color: #777;
-  font-family: inherit;
-  font-size: 0.6rem;
+  padding: 0.05rem 0.35rem;
+  border-radius: 2px;
+  border: 1px solid var(--rule-strong);
+  background: var(--field);
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
   margin: 0 0.1rem;
 }
 
 .flow-map-kbd-sep {
   margin: 0 0.3rem;
-  color: #444;
+  color: var(--ink-faint);
 }
 
 /* ── Flow command palette ── */
@@ -546,19 +554,19 @@
   align-items: flex-start;
   justify-content: center;
   padding: 8vh 1rem 1rem;
-  background: rgba(2, 4, 8, 0.76);
-  backdrop-filter: blur(4px);
+  background: color-mix(in srgb, var(--binding-deep) 60%, transparent);
 }
 
 .flow-map-command-dialog {
   width: min(760px, 100%);
   max-height: 84vh;
   overflow: auto;
-  padding: 0.9rem;
-  border-radius: 14px;
-  border: 1px solid rgba(87, 199, 255, 0.24);
-  background: linear-gradient(180deg, rgba(18, 24, 30, 0.98), rgba(10, 14, 18, 0.99));
-  box-shadow: 0 26px 52px rgba(0, 0, 0, 0.45);
+  padding: 1rem;
+  border-radius: 2px;
+  border: 1px solid var(--rule-strong);
+  background: var(--plate);
+  color: var(--ink);
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--binding-deep) 35%, transparent);
 }
 
 .flow-map-command-head {
@@ -571,30 +579,31 @@
 
 .flow-map-command-head h2 {
   margin: 0;
-  color: #f2f9ff;
-  font-size: 1rem;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.2rem;
 }
 
 .flow-map-command-close {
-  padding: 0.25rem 0.5rem;
-  border-radius: 7px;
-  border: 1px solid rgba(192, 192, 192, 0.2);
-  background: rgba(255, 255, 255, 0.04);
-  color: #dedede;
+  padding: 0.25rem 0.7rem;
+  border-radius: 2px;
+  border: 1px solid var(--rule-control);
+  background: transparent;
+  color: var(--ink);
   cursor: pointer;
-  font: inherit;
-  font-size: 0.74rem;
+  font: 500 var(--text-small) var(--font-body);
 }
 
 .flow-map-command-close:hover {
-  border-color: rgba(192, 192, 192, 0.35);
+  background: var(--leaf);
 }
 
 .flow-map-command-label {
   display: block;
   margin-bottom: 0.36rem;
-  color: #acacac;
-  font-size: 0.73rem;
+  color: var(--ink-soft);
+  font-size: var(--text-small);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -603,18 +612,18 @@
   width: 100%;
   margin-bottom: 0.65rem;
   padding: 0.62rem 0.7rem;
-  border-radius: 9px;
-  border: 1px solid rgba(87, 199, 255, 0.28);
-  background: rgba(6, 11, 16, 0.84);
-  color: #f1f1f1;
+  border-radius: 2px;
+  border: 1px solid var(--rule-control);
+  background: var(--field);
+  color: var(--ink);
   font: inherit;
-  font-size: 0.9rem;
+  font-size: var(--text-base);
 }
 
 .flow-map-command-input:focus-visible,
 .flow-map-command-close:focus-visible,
 .flow-map-command-item:focus-visible {
-  outline: 2px solid rgba(87, 199, 255, 0.76);
+  outline: 2px solid var(--lapis);
   outline-offset: 2px;
 }
 
@@ -634,20 +643,27 @@
   gap: 0.18rem;
   align-items: flex-start;
   padding: 0.62rem 0.68rem;
-  border-radius: 9px;
-  border: 1px solid rgba(192, 192, 192, 0.15);
-  background: rgba(255, 255, 255, 0.03);
-  color: inherit;
+  border-radius: 2px;
+  border: 1px solid var(--rule);
+  background: var(--page);
+  color: var(--ink);
   cursor: pointer;
   font: inherit;
   text-align: left;
-  transition: border-color 0.2s ease, background 0.2s ease;
+  transition: background-color 0.15s ease;
 }
 
-.flow-map-command-item:hover,
-.flow-map-command-item--active {
-  border-color: rgba(87, 199, 255, 0.5);
-  background: rgba(87, 199, 255, 0.13);
+.flow-map-command-item:hover {
+  border-color: var(--rule-control);
+  background: var(--leaf);
+}
+
+/* Keyboard-selected result: filled and ruled in lapis so it stands apart from hover. */
+.flow-map-command-item--active,
+.flow-map-command-item--active:hover {
+  border-color: var(--lapis);
+  box-shadow: inset 3px 0 0 var(--lapis);
+  background: var(--selected);
 }
 
 .flow-map-command-item-top {
@@ -659,18 +675,18 @@
 }
 
 .flow-map-command-item-label {
-  color: #f0f7ff;
-  font-size: 0.86rem;
-  font-weight: 700;
+  color: var(--ink);
+  font-size: var(--text-base);
+  font-weight: 600;
 }
 
 .flow-map-command-kind {
-  padding: 0.12rem 0.42rem;
-  border-radius: 999px;
-  border: 1px solid rgba(192, 192, 192, 0.2);
-  background: rgba(255, 255, 255, 0.05);
-  color: #cfcfcf;
-  font-size: 0.64rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 2px;
+  border: 1px solid var(--rule-strong);
+  background: var(--leaf);
+  color: var(--ink-soft);
+  font-size: var(--text-small);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   flex-shrink: 0;
@@ -678,35 +694,35 @@
 
 .flow-map-command-kind--finding,
 .flow-map-command-kind--outcome {
-  border-color: rgba(87, 199, 255, 0.5);
-  color: #c8ecff;
+  border-color: var(--info);
+  color: var(--ink);
 }
 
 .flow-map-command-kind--vulnerability {
-  border-color: rgba(255, 158, 74, 0.52);
-  color: #ffd9b5;
+  border-color: var(--flow-vulnerability);
+  color: var(--ink);
 }
 
 .flow-map-command-kind--tool {
-  border-color: rgba(120, 210, 170, 0.5);
-  color: #c9f3e2;
+  border-color: var(--success);
+  color: var(--ink);
 }
 
 .flow-map-command-item-meta {
-  color: #acc5d4;
-  font-size: 0.72rem;
+  color: var(--ink-soft);
+  font-size: var(--text-small);
 }
 
 .flow-map-command-item-desc {
-  color: #9ea9b1;
-  font-size: 0.75rem;
+  color: var(--ink-soft);
+  font-size: var(--text-small);
   line-height: 1.45;
 }
 
 .flow-map-command-empty {
   margin: 0;
-  color: #9a9a9a;
-  font-size: 0.82rem;
+  color: var(--ink-soft);
+  font-size: var(--text-small);
 }
 
 /* ── Story panel ── */
@@ -718,42 +734,45 @@
 .flow-map-outcome-export {
   margin-top: 0.75rem;
   padding: 0.95rem 1rem;
-  border-radius: 12px;
-  border: 1px solid rgba(192, 192, 192, 0.12);
-  background: rgba(255, 255, 255, 0.02);
+  border-radius: 2px;
+  border: 1px solid var(--rule);
+  background: var(--page);
 }
 
 .flow-map-outcome-export h3 {
   margin: 0 0 0.3rem;
-  color: #f0f0f0;
-  font-size: 0.95rem;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.1rem;
 }
 
 .flow-map-outcome-export p {
   margin: 0 0 0.6rem;
-  color: #9f9f9f;
-  font-size: 0.82rem;
+  color: var(--ink-soft);
+  font-size: var(--text-small);
   line-height: 1.55;
 }
 
 .flow-map-evidence {
   margin: 0 0 0.7rem;
   padding: 0.75rem;
-  border-radius: 10px;
-  border: 1px solid rgba(192, 192, 192, 0.14);
-  background: rgba(0, 0, 0, 0.22);
+  border-radius: 2px;
+  border: 1px solid var(--rule);
+  background: var(--plate);
 }
 
 .flow-map-evidence h4 {
   margin: 0 0 0.2rem;
-  color: #e6e6e6;
-  font-size: 0.85rem;
+  color: var(--ink);
+  font-size: var(--text-base);
+  font-weight: 600;
 }
 
 .flow-map-evidence p {
   margin: 0 0 0.55rem;
-  color: #9d9d9d;
-  font-size: 0.76rem;
+  color: var(--ink-soft);
+  font-size: var(--text-small);
 }
 
 .flow-map-evidence-grid {
@@ -776,12 +795,12 @@
 .flow-map-evidence-textarea {
   width: 100%;
   padding: 0.55rem 0.65rem;
-  border-radius: 8px;
-  border: 1px solid rgba(192, 192, 192, 0.16);
-  background: rgba(8, 8, 8, 0.5);
-  color: #efefef;
+  border-radius: 2px;
+  border: 1px solid var(--rule-control);
+  background: var(--field);
+  color: var(--ink);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: var(--text-base);
 }
 
 .flow-map-evidence-textarea {
@@ -791,27 +810,30 @@
 
 .flow-map-evidence-input:focus-visible,
 .flow-map-evidence-textarea:focus-visible {
-  outline: 2px solid rgba(87, 199, 255, 0.7);
+  outline: 2px solid var(--lapis);
   outline-offset: 2px;
 }
 
 .flow-map-handoff {
   margin: 0 0 0.85rem;
   padding: 0.7rem;
-  border-radius: 10px;
-  border: 1px solid rgba(87, 199, 255, 0.22);
-  background: rgba(87, 199, 255, 0.07);
+  border-radius: 2px;
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--lapis);
+  background: var(--page);
 }
 
 .flow-map-handoff h3 {
   margin: 0 0 0.2rem;
-  color: #e7f7ff;
-  font-size: 0.9rem;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.1rem;
 }
 
 .flow-map-handoff p {
   margin-bottom: 0.55rem;
-  color: #abc8d9;
+  color: var(--ink-soft);
 }
 
 .flow-map-handoff-grid {
@@ -827,70 +849,70 @@
   align-items: flex-start;
   width: 100%;
   padding: 0.65rem 0.75rem;
-  border-radius: 10px;
-  border: 1px solid rgba(87, 199, 255, 0.3);
-  background: rgba(6, 20, 30, 0.58);
-  color: inherit;
+  border-radius: 2px;
+  border: 1px solid var(--rule-control);
+  background: var(--plate);
+  color: var(--ink);
   cursor: pointer;
   font: inherit;
   text-align: left;
-  transition: border-color 0.2s ease, transform 0.15s ease;
+  transition: background-color 0.15s ease;
 }
 
 .flow-map-handoff-button:hover {
-  transform: translateY(-1px);
-  border-color: rgba(87, 199, 255, 0.5);
+  background: var(--leaf);
 }
 
 .flow-map-handoff-button:focus-visible {
-  outline: 2px solid rgba(87, 199, 255, 0.7);
+  outline: 2px solid var(--lapis);
   outline-offset: 2px;
 }
 
 .flow-map-handoff-title {
-  color: #f2fbff;
-  font-size: 0.84rem;
-  font-weight: 700;
+  color: var(--ink);
+  font-size: var(--text-base);
+  font-weight: 600;
 }
 
 .flow-map-handoff-reason {
-  color: #abc8d9;
-  font-size: 0.75rem;
+  color: var(--ink-soft);
+  font-size: var(--text-small);
   line-height: 1.45;
 }
 
 .flow-map-signal {
   margin: 0 0 0.7rem;
   padding: 0.65rem 0.75rem;
-  border-radius: 10px;
-  border: 1px solid rgba(192, 192, 192, 0.2);
-  background: rgba(255, 255, 255, 0.04);
+  border-radius: 2px;
+  border: 1px solid var(--rule-strong);
+  background: var(--plate);
 }
 
 .flow-map-signal h4 {
   margin: 0 0 0.15rem;
-  color: #f1f1f1;
-  font-size: 0.83rem;
+  color: var(--ink);
+  font-size: var(--text-base);
+  font-weight: 600;
 }
 
 .flow-map-signal p {
   margin: 0;
-  color: #d4d4d4;
-  font-size: 0.78rem;
+  color: var(--ink);
+  font-size: var(--text-small);
 }
 
 .flow-map-signal-hint {
   margin-top: 0.35rem;
-  color: #ececec;
-  font-size: 0.76rem;
+  color: var(--ink);
+  font-size: var(--text-small);
   line-height: 1.45;
 }
 
 .flow-map-signal-checklist {
   margin: 0.5rem 0 0;
-  padding-left: 1rem;
-  color: #e5e5e5;
-  font-size: 0.76rem;
+  padding-left: 1.1rem;
+  color: var(--ink);
+  font-size: var(--text-small);
   line-height: 1.45;
 }
 
@@ -909,59 +931,61 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 30px;
-  padding: 0.32rem 0.58rem;
-  border-radius: 8px;
-  border: 1px solid rgba(240, 240, 240, 0.24);
-  background: rgba(0, 0, 0, 0.24);
-  color: #f4f4f4;
+  min-height: 32px;
+  padding: 0.32rem 0.7rem;
+  border-radius: 2px;
+  border: 1px solid var(--rule-control);
+  background: var(--field);
+  color: var(--ink);
   cursor: pointer;
-  font: inherit;
-  font-size: 0.72rem;
-  font-weight: 700;
-  transition: border-color 0.2s ease, transform 0.15s ease;
+  font: 500 var(--text-small) var(--font-body);
+  transition: background-color 0.15s ease;
 }
 
 .flow-map-related-tool:hover {
-  transform: translateY(-1px);
-  border-color: rgba(240, 240, 240, 0.5);
+  background: var(--leaf);
 }
 
 .flow-map-related-tool:focus-visible {
-  outline: 2px solid rgba(87, 199, 255, 0.7);
+  outline: 2px solid var(--lapis);
   outline-offset: 2px;
 }
 
 .flow-map-signal-separator {
   margin: 0 0.45rem;
-  color: rgba(240, 240, 240, 0.45);
+  color: var(--ink-faint);
 }
 
+/* Signal level: the border and left bar carry the level; the level word is in the text. */
 .flow-map-signal--low {
-  border-color: rgba(120, 210, 170, 0.45);
-  background: rgba(120, 210, 170, 0.1);
+  border-color: var(--success);
+  border-left: 4px solid var(--success);
+  background: color-mix(in srgb, var(--success) 10%, transparent);
 }
 
 .flow-map-signal--medium {
-  border-color: rgba(255, 210, 90, 0.5);
-  background: rgba(255, 210, 90, 0.12);
+  border-color: var(--warning);
+  border-left: 4px solid var(--warning);
+  background: color-mix(in srgb, var(--warning) 12%, transparent);
 }
 
 .flow-map-signal--high {
-  border-color: rgba(255, 158, 74, 0.5);
-  background: rgba(255, 158, 74, 0.12);
+  border-color: var(--flow-vulnerability);
+  border-left: 4px solid var(--flow-vulnerability);
+  background: color-mix(in srgb, var(--flow-vulnerability) 10%, transparent);
 }
 
 .flow-map-signal--critical {
-  border-color: rgba(255, 107, 107, 0.5);
-  background: rgba(255, 107, 107, 0.14);
+  border-color: var(--error);
+  border-left: 4px solid var(--error);
+  background: color-mix(in srgb, var(--error) 10%, transparent);
 }
 
 .flow-map-outcome-label {
   display: inline-block;
   margin-bottom: 0.35rem;
-  color: #b3b3b3;
-  font-size: 0.74rem;
+  color: var(--ink-soft);
+  font-size: var(--text-small);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -971,18 +995,18 @@
   min-height: 88px;
   margin-bottom: 0.6rem;
   padding: 0.65rem 0.75rem;
-  border-radius: 10px;
-  border: 1px solid rgba(192, 192, 192, 0.16);
-  background: rgba(8, 8, 8, 0.45);
-  color: #efefef;
+  border-radius: 2px;
+  border: 1px solid var(--rule-control);
+  background: var(--field);
+  color: var(--ink);
   font: inherit;
-  font-size: 0.9rem;
+  font-size: var(--text-base);
   line-height: 1.5;
   resize: vertical;
 }
 
 .flow-map-outcome-notes:focus-visible {
-  outline: 2px solid rgba(87, 199, 255, 0.7);
+  outline: 2px solid var(--lapis);
   outline-offset: 2px;
 }
 
@@ -990,10 +1014,10 @@
   position: relative;
   width: 100%;
   padding: 1.3rem 1.4rem;
-  border-radius: 16px;
-  background: linear-gradient(180deg, rgba(20, 20, 20, 0.96), rgba(10, 10, 10, 0.94));
-  border: 1px solid rgba(192, 192, 192, 0.14);
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.22);
+  border-radius: 2px;
+  background: var(--plate);
+  border: 1px solid var(--rule);
+  border-left: 4px solid var(--flow-accent, var(--flow-analysis));
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -1014,34 +1038,37 @@
 }
 
 .flow-map-story--success {
-  border-color: rgba(87, 199, 255, 0.24);
-  background: linear-gradient(180deg, rgba(18, 28, 36, 0.96), rgba(10, 14, 18, 0.95));
+  border-color: var(--success);
+  border-left-color: var(--success);
+  background: color-mix(in srgb, var(--success) 6%, var(--plate));
 }
 
 .flow-map-story-step {
   display: inline-flex;
   width: fit-content;
-  padding: 0.28rem 0.6rem;
-  border-radius: 999px;
-  border: 1px solid rgba(192, 192, 192, 0.12);
-  background: rgba(255, 255, 255, 0.03);
-  color: #b3b3b3;
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
+  padding: 0.15rem 0.7rem;
+  border-radius: 2px;
+  border: 1px solid var(--rule);
+  background: var(--leaf);
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+  font-weight: 600;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
 .flow-map-story h2 {
   margin: 0;
-  color: #f5f5f5;
-  font-size: 1.3rem;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.5rem;
   line-height: 1.3;
 }
 
 .flow-map-story p {
   margin: 0;
-  color: #cfcfcf;
+  color: var(--ink);
   line-height: 1.7;
   max-width: 68ch;
 }
@@ -1054,28 +1081,30 @@
 
 .flow-map-guidance-card {
   padding: 0.68rem 0.78rem;
-  border-radius: 11px;
-  border: 1px solid rgba(192, 192, 192, 0.16);
-  background: rgba(255, 255, 255, 0.03);
+  border-radius: 2px;
+  border: 1px solid var(--rule);
+  background: var(--page);
 }
 
 .flow-map-guidance-card h3 {
   margin: 0 0 0.24rem;
-  color: #f2f2f2;
-  font-size: 0.82rem;
-  letter-spacing: 0.06em;
+  color: var(--ink);
+  font-size: var(--text-small);
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
 .flow-map-guidance-card p {
   margin: 0;
-  color: #c7c7c7;
-  font-size: 0.88rem;
+  color: var(--ink-soft);
+  font-size: var(--text-base);
   line-height: 1.6;
 }
 
 .flow-map-story strong {
-  color: #ffffff;
+  color: var(--ink);
+  font-weight: 600;
 }
 
 .flow-map-actions {
@@ -1094,26 +1123,35 @@
   align-items: center;
   justify-content: center;
   min-height: 42px;
-  padding: 0.65rem 0.95rem;
-  border: 1px solid rgba(192, 192, 192, 0.18);
-  border-radius: 10px;
-  background: linear-gradient(135deg, #c0c0c0 0%, #ebebeb 100%);
-  color: #101010;
+  padding: 0.65rem 1rem;
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  background: var(--ink);
+  color: var(--page);
   cursor: pointer;
-  font: inherit;
-  font-size: 0.9rem;
-  font-weight: 700;
-  transition: transform 0.15s ease, box-shadow 0.2s ease;
+  font: 500 var(--text-base) var(--font-body);
+  transition: background-color 0.15s ease;
 }
 
 .flow-map-button:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 8px 18px rgba(192, 192, 192, 0.18);
+  background: var(--ink-soft);
+  border-color: var(--ink-soft);
+}
+
+.flow-map-button:focus-visible {
+  outline: 2px solid var(--lapis);
+  outline-offset: 2px;
 }
 
 .flow-map-button--ghost {
-  background: rgba(255, 255, 255, 0.03);
-  color: #efefef;
+  background: transparent;
+  border-color: var(--rule-control);
+  color: var(--ink);
+}
+
+.flow-map-button--ghost:hover {
+  background: var(--leaf);
+  border-color: var(--rule-control);
 }
 
 .flow-map-export-actions {
@@ -1125,15 +1163,15 @@
 
 .flow-map-export-actions .flow-map-button {
   min-height: 38px;
-  font-size: 0.82rem;
+  font-size: var(--text-small);
 }
 
 .flow-map-feedback {
   margin-top: 0.75rem !important;
   padding: 0.7rem 0.85rem;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(192, 192, 192, 0.1);
+  border-radius: 2px;
+  background: var(--leaf);
+  border: 1px solid var(--rule);
   max-width: 68ch;
 }
 
@@ -1141,17 +1179,17 @@
   position: sticky;
   top: 0.9rem;
   padding: 0.85rem 0.9rem;
-  border-radius: 12px;
-  border: 1px solid rgba(192, 192, 192, 0.12);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.02));
+  border-radius: 2px;
+  border: 1px solid var(--rule);
+  background: var(--page);
 }
 
 .flow-map-story-visual-kicker {
   display: inline-flex;
   margin-bottom: 0.7rem;
-  color: #9fd8ff;
-  font-size: 0.68rem;
-  font-weight: 700;
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+  font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
@@ -1170,26 +1208,27 @@
   position: absolute;
   top: 0.45rem;
   bottom: 0.45rem;
-  left: 0.58rem;
+  left: 0.7rem;
   width: 1px;
-  background: linear-gradient(180deg, rgba(87, 199, 255, 0.35), rgba(255, 255, 255, 0.08));
+  background: var(--rule-strong);
 }
 
 .flow-map-story-visual-step {
   position: relative;
   display: grid;
-  grid-template-columns: 1.16rem minmax(0, 1fr);
+  grid-template-columns: 1.4rem minmax(0, 1fr);
   gap: 0.6rem;
   align-items: center;
-  color: #aab7c2;
+  color: var(--ink-soft);
 }
 
 .flow-map-story-visual-step--completed {
-  color: #7de0b5;
+  color: var(--ink);
 }
 
 .flow-map-story-visual-step--current {
-  color: #f4f8fb;
+  color: var(--ink);
+  font-weight: 600;
 }
 
 .flow-map-story-visual-marker {
@@ -1198,35 +1237,36 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.16rem;
-  height: 1.16rem;
+  width: 1.4rem;
+  height: 1.4rem;
   border-radius: 50%;
-  border: 1px solid rgba(192, 192, 192, 0.16);
-  background: rgba(12, 12, 12, 0.98);
-  box-shadow: 0 0 0 4px rgba(12, 12, 12, 0.95);
+  border: 1px solid var(--rule-control);
+  background: var(--page);
+  box-shadow: 0 0 0 3px var(--page);
 }
 
 .flow-map-story-visual-step--completed .flow-map-story-visual-marker {
-  border-color: rgba(125, 224, 181, 0.5);
-  background: rgba(125, 224, 181, 0.16);
+  border-color: var(--success);
+  background: color-mix(in srgb, var(--success) 18%, var(--page));
 }
 
 .flow-map-story-visual-step--current .flow-map-story-visual-marker {
-  border-color: rgba(87, 199, 255, 0.62);
-  background: rgba(87, 199, 255, 0.18);
-  box-shadow: 0 0 0 4px rgba(10, 10, 10, 0.95), 0 0 18px rgba(87, 199, 255, 0.2);
+  border-color: var(--flow-accent, var(--flow-analysis));
+  border-width: 2px;
+  background: var(--selected);
 }
 
 .flow-map-story-visual-number {
-  font-size: 0.62rem;
-  font-weight: 700;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
   line-height: 1;
 }
 
 .flow-map-story-visual-label {
   display: block;
   min-width: 0;
-  font-size: 0.76rem;
+  font-size: var(--text-small);
   line-height: 1.35;
 }
 
@@ -1239,14 +1279,14 @@
 }
 
 .flow-map-details {
-  border-radius: 12px;
-  border: 1px solid rgba(192, 192, 192, 0.1);
-  background: rgba(255, 255, 255, 0.02);
+  border-radius: 2px;
+  border: 1px solid var(--rule);
+  background: var(--page);
   overflow: hidden;
 }
 
 .flow-map-details[open] {
-  border-color: rgba(192, 192, 192, 0.16);
+  border-color: var(--rule-strong);
 }
 
 .flow-map-details-summary {
@@ -1254,13 +1294,12 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.7rem 0.9rem;
-  color: #ccc;
-  font-size: 0.82rem;
-  font-weight: 700;
+  color: var(--ink);
+  font-size: var(--text-base);
+  font-weight: 600;
   cursor: pointer;
   list-style: none;
   user-select: none;
-  transition: color 0.2s ease;
 }
 
 .flow-map-details-summary::-webkit-details-marker {
@@ -1269,8 +1308,8 @@
 
 .flow-map-details-summary::before {
   content: '▸';
-  font-size: 0.7rem;
-  transition: transform 0.2s ease;
+  font-size: 0.8rem;
+  transition: transform 0.15s ease;
 }
 
 .flow-map-details[open] > .flow-map-details-summary::before {
@@ -1278,20 +1317,28 @@
 }
 
 .flow-map-details-summary:hover {
-  color: #f0f0f0;
+  background: var(--leaf);
+}
+
+.flow-map-details-summary:focus-visible {
+  outline: 2px solid var(--lapis);
+  outline-offset: -2px;
 }
 
 .flow-map-details-count {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 20px;
-  height: 20px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
-  color: #999;
-  font-size: 0.65rem;
-  font-weight: 700;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 0.3rem;
+  border-radius: 2px;
+  background: var(--leaf);
+  border: 1px solid var(--rule);
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  font-weight: 500;
 }
 
 .flow-map-details-grid {
@@ -1306,21 +1353,22 @@
   flex-direction: column;
   gap: 0.3rem;
   padding: 0.65rem 0.75rem;
-  border-radius: 10px;
-  border: 1px solid rgba(192, 192, 192, 0.08);
-  background: rgba(255, 255, 255, 0.02);
+  border-radius: 2px;
+  border: 1px solid var(--rule);
+  background: var(--plate);
 }
 
 .flow-map-detail-card h3 {
   margin: 0;
-  color: #ddd;
-  font-size: 0.88rem;
+  color: var(--ink);
+  font-size: var(--text-base);
+  font-weight: 600;
 }
 
 .flow-map-detail-card p {
   margin: 0;
-  color: #999;
-  font-size: 0.8rem;
+  color: var(--ink-soft);
+  font-size: var(--text-small);
   line-height: 1.5;
 }
 
@@ -1328,45 +1376,50 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: #22b8ff;
+  color: var(--lapis);
   font: inherit;
   font-weight: inherit;
   text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
   cursor: pointer;
 }
 
 .flow-map-tool-link:hover {
-  color: #67cdff;
+  color: var(--ink);
 }
 
-/* Skill difficulty badges */
+.flow-map-tool-link:focus-visible {
+  outline: 2px solid var(--lapis);
+  outline-offset: 2px;
+}
+
+/* Skill difficulty badges: the level word is the text; the border carries the hue. */
 
 .flow-map-skill-difficulty {
   width: fit-content;
-  padding: 0.15rem 0.45rem;
-  border-radius: 999px;
-  font-size: 0.62rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  padding: 0.1rem 0.5rem;
+  border-radius: 2px;
+  color: var(--ink);
+  font-size: var(--text-small);
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 .flow-map-skill-difficulty--beginner {
-  color: #89dfb4;
-  border: 1px solid rgba(137, 223, 180, 0.32);
-  background: rgba(137, 223, 180, 0.11);
+  border: 1px solid var(--success);
+  background: color-mix(in srgb, var(--success) 12%, transparent);
 }
 
 .flow-map-skill-difficulty--intermediate {
-  color: #ffd28a;
-  border: 1px solid rgba(255, 210, 138, 0.36);
-  background: rgba(255, 210, 138, 0.12);
+  border: 1px solid var(--warning);
+  background: color-mix(in srgb, var(--warning) 12%, transparent);
 }
 
 .flow-map-skill-difficulty--advanced {
-  color: #ff9e9e;
-  border: 1px solid rgba(255, 158, 158, 0.34);
-  background: rgba(255, 158, 158, 0.12);
+  border: 1px solid var(--error);
+  background: color-mix(in srgb, var(--error) 12%, transparent);
 }
 
 /* ── Responsive ── */
@@ -1422,7 +1475,7 @@
   }
 
   .flow-map-story h2 {
-    font-size: 1.15rem;
+    font-size: 1.3rem;
   }
 
   .flow-map-actions {
@@ -1450,8 +1503,10 @@
   .flow-map-stepper {
     padding: 0.8rem 0.85rem;
   }
+}
 
-  .flow-map-breadcrumb {
-    font-size: 0.65rem;
+@media (prefers-reduced-motion: reduce) {
+  .flow-map-page * {
+    transition: none !important;
   }
 }

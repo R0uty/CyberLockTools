@@ -85,6 +85,15 @@ describe('FlowMap interactions', () => {
     cleanup()
   })
 
+  it('colours a flow by its group token', () => {
+    renderFlowMap()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Discovery Flow' }))
+
+    const canvas = screen.getByLabelText('Flow map canvas')
+    expect(canvas.style.getPropertyValue('--flow-accent')).toBe('var(--flow-recon)')
+  })
+
   it('allows selecting a flow and keeps future stage tabs locked before start', () => {
     renderFlowMap()
 

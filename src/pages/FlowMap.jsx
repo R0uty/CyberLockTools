@@ -203,17 +203,17 @@ function buildInitialMachineState() {
 }
 
 const GROUP_ACCENT = {
-  recon: '#22b8ff',
-  enumeration: '#4dd9c0',
-  'entry-point': '#57c7ff',
-  testing: '#ffd240',
-  vulnerability: '#ff9e4a',
-  exploitation: '#ff6b6b',
-  analysis: '#c0c0c0'
+  recon: 'var(--flow-recon)',
+  enumeration: 'var(--flow-enumeration)',
+  'entry-point': 'var(--flow-entry-point)',
+  testing: 'var(--flow-testing)',
+  vulnerability: 'var(--flow-vulnerability)',
+  exploitation: 'var(--flow-exploitation)',
+  analysis: 'var(--flow-analysis)'
 }
 
 function getFlowAccent(flow) {
-  return GROUP_ACCENT[flow?.group] ?? '#c0c0c0'
+  return GROUP_ACCENT[flow?.group] ?? 'var(--flow-analysis)'
 }
 
 const TOTAL_FLOWS = Object.entries(FLOWS).filter(([, f]) => ACTIVE_FLOW_GROUP_KEYS.has(f.group)).length

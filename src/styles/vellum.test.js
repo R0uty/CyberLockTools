@@ -9,7 +9,6 @@ const read = (p) => readFileSync(join(ROOT, p), 'utf8')
 
 // Files that still hold raw colours or dark rules. Each task removes the files it moves.
 export const PENDING = new Set([
-  'src/pages/FlowMap.jsx',
   'src/styles/pages/CORSAnalyzer.css',
   'src/styles/pages/CSPGenerator.css',
   'src/styles/pages/CSSBeautifier.css',
@@ -18,7 +17,6 @@ export const PENDING = new Set([
   'src/styles/pages/CommandInjectionGenerator.css',
   'src/styles/pages/CronParser.css',
   'src/styles/pages/DiffViewer.css',
-  'src/styles/pages/FlowMap.css',
   'src/styles/pages/GraphQLInjectionGenerator.css',
   'src/styles/pages/HTMLEncoder.css',
   'src/styles/pages/HTTPHeadersParser.css',
