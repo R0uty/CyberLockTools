@@ -9,15 +9,9 @@
 .yaml-kicker {
   display: inline-flex;
   align-items: center;
-  padding: 0.35rem 0.75rem;
-  border-radius: 999px;
-  background: rgba(192, 192, 192, 0.08);
-  border: 1px solid rgba(192, 192, 192, 0.16);
-  color: #cfcfcf;
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  color: var(--ink-faint);
+  font-size: var(--text-small);
+  font-style: italic;
 }
 
 .yaml-page .tool-header p {
@@ -31,8 +25,8 @@
 
 .yaml-page .info-small,
 .yaml-page .example-note {
-  color: #a8a8a8;
-  font-size: 0.88rem;
+  color: var(--ink-soft);
+  font-size: var(--text-small);
   line-height: 1.55;
 }
 
@@ -44,9 +38,9 @@
 
 .yaml-page .stats-grid > div {
   padding: 1rem;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(192, 192, 192, 0.08);
+  border-radius: 2px;
+  background: var(--field);
+  border: 1px solid var(--rule);
 }
 
 .yaml-page .stats-grid__full {
@@ -64,20 +58,20 @@
 
 .yaml-page .example-block {
   padding-bottom: 0.95rem;
-  border-bottom: 1px solid rgba(192, 192, 192, 0.08);
+  border-bottom: 1px solid var(--rule);
 }
 
 .yaml-page .code-snippet {
-  font-size: 0.84rem;
+  font-size: var(--text-mono);
   line-height: 1.75;
   word-break: break-word;
-  font-family: 'Courier New', monospace;
-  background: rgba(10, 10, 10, 0.72);
-  color: #ececec;
+  font-family: var(--font-mono);
+  background: var(--field);
+  color: var(--ink);
   padding: 0.85rem 0.95rem;
-  border-radius: 12px;
+  border-radius: 2px;
   margin: 0.55rem 0 0;
-  border: 1px solid rgba(192, 192, 192, 0.08);
+  border: 1px solid var(--rule);
   white-space: pre-wrap;
 }
 

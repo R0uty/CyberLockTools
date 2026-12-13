@@ -9,15 +9,9 @@
 .timestamp-kicker {
   display: inline-flex;
   align-items: center;
-  padding: 0.35rem 0.75rem;
-  border-radius: 999px;
-  background: rgba(192, 192, 192, 0.08);
-  border: 1px solid rgba(192, 192, 192, 0.16);
-  color: #cfcfcf;
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  color: var(--ink-faint);
+  font-size: var(--text-small);
+  font-style: italic;
 }
 
 .timestamp-page .tool-header p {
@@ -40,17 +34,17 @@
   align-items: center;
   gap: 0.55rem;
   margin-right: 0;
-  padding: 0.8rem 1rem;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(192, 192, 192, 0.12);
-  color: #d7d7d7;
-  font-size: 0.94rem;
+  padding: 0.7rem 1rem;
+  border-radius: 2px;
+  background: var(--field);
+  border: 1px solid var(--rule-control);
+  color: var(--ink);
+  font-size: var(--text-small);
 }
 
 .timestamp-page .radio-input {
   margin-right: 0;
-  accent-color: #d8d8d8;
+  accent-color: var(--rubric);
 }
 
 .timestamp-page .form-field {
@@ -60,34 +54,32 @@
 .timestamp-page .field-label {
   display: block;
   margin-bottom: 0.6rem;
-  font-weight: 700;
-  color: #ececec;
+  font-weight: 600;
+  color: var(--ink);
 }
 
 .timestamp-page .field-textarea {
   width: 100%;
   min-height: 110px;
   padding: 0.95rem 1rem;
-  border: 1px solid rgba(192, 192, 192, 0.14);
-  border-radius: 14px;
-  background: rgba(9, 9, 9, 0.75);
-  color: #ececec;
-  font-size: 0.95rem;
-  font-family: 'Courier New', monospace;
+  border: 1px solid var(--rule-control);
+  border-radius: 2px;
+  background: var(--field);
+  color: var(--ink);
+  font-size: var(--text-mono);
+  font-family: var(--font-mono);
   box-sizing: border-box;
-  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+  transition: border-color 0.15s ease;
 }
 
 .timestamp-page .field-textarea:focus {
-  outline: none;
-  border-color: rgba(192, 192, 192, 0.28);
-  box-shadow: 0 0 0 3px rgba(192, 192, 192, 0.08);
+  border-color: var(--lapis);
 }
 
 .timestamp-page .info-box--result {
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--page);
   margin-top: 0;
-  border-radius: 16px;
+  border-radius: 2px;
   border-left: 0;
 }
 
@@ -95,27 +87,28 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
-  font-size: 0.95rem;
+  font-size: var(--text-small);
 }
 
 .timestamp-page .result-grid > div {
   padding: 1rem;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(192, 192, 192, 0.08);
+  border-radius: 2px;
+  background: var(--field);
+  border: 1px solid var(--rule);
 }
 
 .timestamp-page .mono-value {
   margin-top: 0.45rem;
-  color: #ececec;
-  font-family: 'Courier New', monospace;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
   word-break: break-word;
   line-height: 1.6;
 }
 
 .timestamp-page .mono-value--large {
   font-size: 1.15rem;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .timestamp-page .mono-value--medium {
@@ -125,12 +118,17 @@
 .timestamp-page .inline-copy-btn {
   margin-left: 0.6rem;
   padding: 0.28rem 0.55rem;
-  font-size: 0.78rem;
+  font: inherit;
+  font-size: var(--text-small);
   cursor: pointer;
-  border-radius: 8px;
-  border: 1px solid rgba(192, 192, 192, 0.12);
-  background: rgba(255, 255, 255, 0.04);
-  color: #e8e8e8;
+  border-radius: 2px;
+  border: 1px solid var(--rule-control);
+  background: transparent;
+  color: var(--ink);
+}
+
+.timestamp-page .inline-copy-btn:hover {
+  background: var(--selected);
 }
 
 .timestamp-page .grid-full-width {
@@ -139,7 +137,7 @@
 
 .timestamp-page .value-details {
   margin-top: 0.45rem;
-  color: #d0d0d0;
+  color: var(--ink-soft);
   line-height: 1.65;
 }
 
@@ -148,7 +146,7 @@
 }
 
 .timestamp-page .info-box--alt {
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--page);
 }
 
 .timestamp-page .info-text {
@@ -157,15 +155,18 @@
 
 .timestamp-page .examples-text {
   margin: 0.75rem 0 0;
-  color: #d0d0d0;
+  color: var(--ink-soft);
   line-height: 1.8;
 }
 
 .timestamp-page .examples-text code {
-  color: #f0f0f0;
-  background: rgba(255, 255, 255, 0.05);
+  color: var(--ink);
+  background: var(--field);
+  border: 1px solid var(--rule);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
   padding: 0.1rem 0.35rem;
-  border-radius: 6px;
+  border-radius: 2px;
 }
 
 @media (max-width: 768px) {

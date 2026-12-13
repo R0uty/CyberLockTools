@@ -10,36 +10,26 @@ const read = (p) => readFileSync(join(ROOT, p), 'utf8')
 // Files that still hold raw colours or dark rules. Each task removes the files it moves.
 export const PENDING = new Set([
   'src/styles/pages/CORSAnalyzer.css',
-  'src/styles/pages/CSSBeautifier.css',
-  'src/styles/pages/CSVFormatter.css',
-  'src/styles/pages/ColorConverter.css',
-  'src/styles/pages/CronParser.css',
   'src/styles/pages/DiffViewer.css',
-  'src/styles/pages/HTMLEncoder.css',
   'src/styles/pages/HTTPHeadersParser.css',
-  'src/styles/pages/JSONFormatter.css',
   'src/styles/pages/JWTDebugger.css',
   'src/styles/pages/JWTEncoder.css',
   'src/styles/pages/MarkdownPreview.css',
-  'src/styles/pages/NumberBaseConverter.css',
   'src/styles/pages/PasswordGenerator.css',
   'src/styles/pages/QRCodeGenerator.css',
   'src/styles/pages/RegexTester.css',
-  'src/styles/pages/SQLFormatter.css',
   'src/styles/pages/SubnetCalculator.css',
-  'src/styles/pages/TimestampConverter.css',
   'src/styles/pages/UUIDGenerator.css',
-  'src/styles/pages/XMLFormatter.css',
-  'src/styles/pages/YAMLFormatter.css',
-  'src/tools/CSSBeautifier.jsx',
-  'src/tools/ColorConverter.jsx',
   'src/tools/MarkdownPreview.jsx',
   'src/tools/PasswordGenerator.jsx',
   'src/tools/QRCodeGenerator.jsx',
 ])
 
 // Files that may keep raw colours for good: { 'repo/relative/path.jsx': 'reason' }.
-export const ALLOW = {}
+export const ALLOW = {
+  'src/tools/ColorConverter.jsx': 'user-chosen and sample colours are data',
+  'src/tools/CSSBeautifier.jsx': 'the example CSS it loads is sample input, not styling',
+}
 
 function walk(dir, keep) {
   const out = []

@@ -1,12 +1,12 @@
 .mode-selector {
   margin-bottom: 1.5rem;
   padding-bottom: 1rem;
-  border-bottom: 1px solid rgba(192, 192, 192, 0.12);
+  border-bottom: 1px solid var(--rule);
 }
 
 .mode-label {
   margin-right: 2rem;
-  font-size: 14px;
+  font-size: var(--text-small);
 }
 
 .mode-label:last-child {
@@ -15,6 +15,7 @@
 
 .mode-radio {
   margin-right: 0.5rem;
+  accent-color: var(--rubric);
 }
 
 .btn-group-row {
@@ -24,9 +25,9 @@
 }
 
 .info-box--alt {
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(192, 192, 192, 0.1);
-  border-radius: 12px;
+  background: var(--page);
+  border: 1px solid var(--rule);
+  border-radius: 2px;
   margin-top: 1.25rem;
 }
 
@@ -34,7 +35,7 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 15px;
-  font-size: 14px;
+  font-size: var(--text-small);
 }
 
 .stats-grid__full {
@@ -43,12 +44,12 @@
 
 .stats-types {
   padding-top: 0.65rem;
-  border-top: 1px solid rgba(192, 192, 192, 0.08);
+  border-top: 1px solid var(--rule);
 }
 
 .stats-type-list {
   margin-top: 8px;
-  font-size: 13px;
+  font-size: var(--text-small);
 }
 
 .stats-type-item {
@@ -56,12 +57,13 @@
 }
 
 .stats-type-code {
-  background: rgba(10, 10, 10, 0.72);
-  color: #ececec;
-  border: 1px solid rgba(192, 192, 192, 0.1);
+  background: var(--field);
+  color: var(--ink);
+  border: 1px solid var(--rule);
   padding: 0.1rem 0.35rem;
-  border-radius: 4px;
-  font-family: 'Courier New', monospace;
+  border-radius: 2px;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
 }
 
 .info-note {
@@ -71,7 +73,7 @@
 .example-block {
   margin-top: 0.75rem;
   padding-bottom: 0.75rem;
-  border-bottom: 1px solid rgba(192, 192, 192, 0.08);
+  border-bottom: 1px solid var(--rule);
 }
 
 .example-block--last {
@@ -79,20 +81,20 @@
 }
 
 .code-snippet {
-  font-size: 0.82rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
   line-height: 1.7;
   word-break: break-word;
-  font-family: 'Courier New', monospace;
-  background: rgba(10, 10, 10, 0.72);
-  color: #ececec;
+  background: var(--field);
+  color: var(--ink);
   padding: 0.75rem 0.9rem;
-  border-radius: 10px;
+  border-radius: 2px;
   margin: 0.5rem 0;
-  border: 1px solid rgba(192, 192, 192, 0.08);
+  border: 1px solid var(--rule);
 }
 
 .example-note {
-  font-size: 12px;
+  font-size: var(--text-small);
   margin-top: 10px;
 }
 

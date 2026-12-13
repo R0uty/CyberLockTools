@@ -1,7 +1,7 @@
 .info-box--alt {
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(192, 192, 192, 0.1);
-  border-radius: 12px;
+  background: var(--page);
+  border: 1px solid var(--rule);
+  border-radius: 2px;
   margin-top: 1.25rem;
 }
 
@@ -9,7 +9,7 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 15px;
-  font-size: 14px;
+  font-size: var(--text-small);
 }
 
 .stats-grid__full {
@@ -23,7 +23,7 @@
 .example-block {
   margin-top: 0.75rem;
   padding-bottom: 0.75rem;
-  border-bottom: 1px solid rgba(192, 192, 192, 0.08);
+  border-bottom: 1px solid var(--rule);
 }
 
 .example-block--last {
@@ -31,20 +31,20 @@
 }
 
 .code-snippet {
-  font-size: 0.82rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
   line-height: 1.7;
   word-break: break-word;
-  font-family: 'Courier New', monospace;
-  background: rgba(10, 10, 10, 0.72);
-  color: #ececec;
+  background: var(--field);
+  color: var(--ink);
   padding: 0.75rem 0.9rem;
-  border-radius: 10px;
+  border-radius: 2px;
   margin: 0.5rem 0;
-  border: 1px solid rgba(192, 192, 192, 0.08);
+  border: 1px solid var(--rule);
 }
 
 .example-note {
-  font-size: 12px;
+  font-size: var(--text-small);
   margin-top: 10px;
 }
 
