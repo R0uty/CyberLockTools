@@ -1,26 +1,16 @@
-.tools-page {
-  background: linear-gradient(180deg, rgba(18, 18, 18, 0.98) 0%, rgba(10, 10, 10, 0.98) 100%);
-  border: 1px solid rgba(192, 192, 192, 0.14);
-}
-
+/* The page itself is the .tool-page plate (double hairline); the lists inside are single hairlines. */
 .tools-panel {
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px solid rgba(192, 192, 192, 0.12);
+  background: transparent;
+  border: 0;
   box-shadow: none;
-}
-
-.tools-panel:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.24);
-  border-color: rgba(192, 192, 192, 0.18);
 }
 
 .tools-controls {
   padding: 1.25rem;
   margin-bottom: 1.5rem;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.025);
-  border: 1px solid rgba(192, 192, 192, 0.1);
+  border-radius: 2px;
+  background: var(--page);
+  border: 1px solid var(--rule);
 }
 
 .tools-category-tabs {
@@ -37,35 +27,33 @@
 
 .tools-category-btn {
   padding: 10px 18px;
-  background-color: rgba(255, 255, 255, 0.03);
-  color: #d0d0d0;
-  border: 1px solid rgba(192, 192, 192, 0.16);
-  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--rule-control);
+  border-radius: 2px;
   cursor: pointer;
-  font-size: 13px;
-  font-weight: 700;
-  transition: all 0.25s ease;
+  font: 500 var(--text-small) var(--font-body);
+  transition: background-color 0.15s ease;
 }
 
 .tools-category-btn:hover {
-  background-color: rgba(255, 255, 255, 0.06);
-  border-color: rgba(192, 192, 192, 0.28);
+  background: var(--leaf);
 }
 
 .tools-category-btn:focus-visible {
-  outline: 2px solid #f0f0f0;
+  outline: 2px solid var(--lapis);
   outline-offset: 2px;
-  border-color: rgba(240, 240, 240, 0.55);
 }
 
-.tools-category-btn--active {
-  background: linear-gradient(135deg, #c0c0c0 0%, #e8e8e8 100%);
-  color: #0f0f0f;
-  border-color: transparent;
-}
-
+.tools-category-btn--active,
 .tools-category-btn--active:hover {
-  background: linear-gradient(135deg, #d7d7d7 0%, #f0f0f0 100%);
+  background: var(--ink);
+  color: var(--page);
+  border-color: var(--ink);
+}
+
+.tools-category-btn--active:focus-visible {
+  outline-color: var(--lapis);
 }
 
 .tools-search-wrapper {
@@ -90,34 +78,38 @@
 .tools-search-input {
   width: 100%;
   padding: 14px 20px 14px 50px;
-  font-size: 16px;
-  border: 1px solid rgba(192, 192, 192, 0.16);
-  border-radius: 14px;
-  background-color: rgba(255, 255, 255, 0.03);
-  color: #e8e8e8;
+  font-size: var(--text-base);
+  border: 1px solid var(--rule-control);
+  border-radius: 2px;
+  background-color: var(--field);
+  color: var(--ink);
   font-family: inherit;
-  transition: all 0.3s ease;
   box-sizing: border-box;
 }
 
+.tools-search-input::placeholder {
+  color: var(--ink-faint);
+  opacity: 1;
+}
+
 .tools-search-input:focus {
-  border-color: rgba(232, 232, 232, 0.36);
-  background-color: rgba(255, 255, 255, 0.05);
-  outline: none;
+  border-color: var(--lapis);
+  outline: 2px solid var(--lapis);
+  outline-offset: 1px;
 }
 
 .tools-search-results {
   text-align: center;
-  color: #d0d0d0;
+  color: var(--ink-soft);
   margin-top: 0.5rem;
-  font-size: 0.9rem;
+  font-size: var(--text-small);
 }
 
 .tools-search-no-results {
   text-align: center;
-  color: #c0c0c0;
+  color: var(--ink-faint);
   margin-top: 0.5rem;
-  font-size: 0.9rem;
+  font-size: var(--text-small);
 }
 
 .tools-intro {
@@ -145,9 +137,9 @@
 }
 
 .tool-card-button:focus-visible .tool-card {
-  transform: translateY(-2px);
-  box-shadow: 0 0 0 2px rgba(245, 245, 245, 0.92), 0 14px 30px rgba(0, 0, 0, 0.32);
-  border-color: rgba(245, 245, 245, 0.62);
+  outline: 2px solid var(--lapis);
+  outline-offset: 2px;
+  border-color: var(--rule-control);
 }
 
 .tool-card-wrapper .tool-card {

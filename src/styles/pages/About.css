@@ -1,11 +1,3 @@
-.about-page {
-  background:
-    radial-gradient(circle at top left, rgba(192, 192, 192, 0.08), transparent 30%),
-    linear-gradient(180deg, rgba(20, 20, 20, 0.96), rgba(14, 14, 14, 0.98));
-  border: 1px solid rgba(192, 192, 192, 0.12);
-  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.34);
-}
-
 .about-layout {
   display: flex;
   flex-direction: column;
@@ -15,17 +7,14 @@
 .about-page .info-box {
   margin-top: 0;
   padding: 1.4rem;
-  border-left: 0;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(192, 192, 192, 0.12);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.02);
+  border-radius: 2px;
+  background: var(--page);
+  border: 1px solid var(--rule);
 }
 
 .about-page .info-box h2 {
   margin-bottom: 0.75rem;
-  color: #f3f3f3;
-  font-size: 1.2rem;
+  font-size: 1.3rem;
 }
 
 .about-page .info-box p + p {
@@ -34,10 +23,8 @@
 
 .about-list {
   margin-top: 0.85rem;
-  padding-left: 1.15rem;
 }
 
 .about-list li {
   margin-bottom: 0.7rem;
-  color: #d0d0d0;
 }

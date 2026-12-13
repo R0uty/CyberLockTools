@@ -10,8 +10,6 @@ const read = (p) => readFileSync(join(ROOT, p), 'utf8')
 // Files that still hold raw colours or dark rules. Each task removes the files it moves.
 export const PENDING = new Set([
   'src/pages/FlowMap.jsx',
-  'src/pages/Tools.jsx',
-  'src/styles/pages/About.css',
   'src/styles/pages/CORSAnalyzer.css',
   'src/styles/pages/CSPGenerator.css',
   'src/styles/pages/CSSBeautifier.css',
@@ -29,7 +27,6 @@ export const PENDING = new Set([
   'src/styles/pages/JWTDebugger.css',
   'src/styles/pages/JWTEncoder.css',
   'src/styles/pages/LDAPInjectionGenerator.css',
-  'src/styles/pages/LabNotes.css',
   'src/styles/pages/MarkdownPreview.css',
   'src/styles/pages/NoSQLInjectionGenerator.css',
   'src/styles/pages/NumberBaseConverter.css',
@@ -41,11 +38,8 @@ export const PENDING = new Set([
   'src/styles/pages/SQLFormatter.css',
   'src/styles/pages/SQLInjectionGenerator.css',
   'src/styles/pages/SSTIGenerator.css',
-  'src/styles/pages/Skills.css',
   'src/styles/pages/SubnetCalculator.css',
   'src/styles/pages/TimestampConverter.css',
-  'src/styles/pages/ToolGuides.css',
-  'src/styles/pages/Tools.css',
   'src/styles/pages/UUIDGenerator.css',
   'src/styles/pages/XMLFormatter.css',
   'src/styles/pages/XSSGenerator.css',

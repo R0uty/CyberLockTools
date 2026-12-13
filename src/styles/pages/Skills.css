@@ -1,10 +1,4 @@
-.skills-page {
-  background:
-    radial-gradient(circle at top right, rgba(34, 184, 255, 0.06), transparent 35%),
-    linear-gradient(180deg, rgba(20, 20, 20, 0.96), rgba(14, 14, 14, 0.98));
-  border: 1px solid rgba(192, 192, 192, 0.12);
-  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.34);
-}
+/* The page is the .tool-page plate (double hairline); controls and cards inside are single hairlines. */
 
 /* Controls */
 
@@ -13,9 +7,9 @@
   flex-direction: column;
   gap: 1rem;
   padding: 1.4rem;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px solid rgba(192, 192, 192, 0.1);
+  border-radius: 2px;
+  background: var(--page);
+  border: 1px solid var(--rule);
   margin-bottom: 1.5rem;
 }
 
@@ -27,13 +21,13 @@
 }
 
 .skills-filter-label {
-  color: #a7a7a7;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
+  color: var(--ink-faint);
+  font-size: var(--text-small);
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   min-width: 70px;
-  padding-top: 0.45rem;
+  padding-top: 0.3rem;
 }
 
 .skills-filter-pills {
@@ -44,25 +38,24 @@
 
 .skills-filter-pill {
   padding: 0.3rem 0.75rem;
-  border-radius: 999px;
+  border-radius: 2px;
   background: transparent;
-  border: 1px solid rgba(192, 192, 192, 0.16);
-  color: #bebebe;
-  font-size: 0.78rem;
-  font-weight: 500;
+  border: 1px solid var(--rule-control);
+  color: var(--ink);
+  font: 500 var(--text-small) var(--font-body);
   cursor: pointer;
-  transition: border-color 0.15s, color 0.15s, background 0.15s;
+  transition: background-color 0.15s ease;
 }
 
 .skills-filter-pill:hover {
-  border-color: rgba(192, 192, 192, 0.35);
-  color: #e0e0e0;
+  background: var(--leaf);
 }
 
-.skills-filter-pill.active {
-  background: rgba(34, 184, 255, 0.12);
-  border-color: rgba(34, 184, 255, 0.4);
-  color: #22b8ff;
+.skills-filter-pill.active,
+.skills-filter-pill.active:hover {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--page);
 }
 
 .skills-controls-actions {
@@ -70,29 +63,27 @@
   align-items: center;
   justify-content: space-between;
   padding-top: 0.5rem;
-  border-top: 1px solid rgba(192, 192, 192, 0.08);
+  border-top: 1px solid var(--rule);
 }
 
 .skills-result-count {
-  color: #aaaaaa;
-  font-size: 0.82rem;
+  color: var(--ink-faint);
+  font-size: var(--text-small);
 }
 
 .skills-export-btn {
   padding: 0.45rem 1rem;
-  border-radius: 8px;
-  background: rgba(34, 184, 255, 0.1);
-  border: 1px solid rgba(34, 184, 255, 0.3);
-  color: #22b8ff;
-  font-size: 0.82rem;
-  font-weight: 600;
+  border-radius: 2px;
+  background: transparent;
+  border: 1px solid var(--rule-control);
+  color: var(--ink);
+  font: 500 var(--text-small) var(--font-body);
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s;
+  transition: background-color 0.15s ease;
 }
 
 .skills-export-btn:hover {
-  background: rgba(34, 184, 255, 0.18);
-  border-color: rgba(34, 184, 255, 0.5);
+  background: var(--leaf);
 }
 
 /* Grid */
@@ -106,7 +97,7 @@
 .skills-empty {
   grid-column: 1 / -1;
   text-align: center;
-  color: #6f6f6f;
+  color: var(--ink-faint);
   padding: 3rem 0;
 }
 
@@ -117,15 +108,14 @@
   flex-direction: column;
   gap: 0.75rem;
   padding: 1.25rem;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(192, 192, 192, 0.1);
-  transition: border-color 0.2s, box-shadow 0.2s;
+  border-radius: 2px;
+  background: var(--plate);
+  border: 1px solid var(--rule);
+  transition: border-color 0.15s ease;
 }
 
 .skills-card:hover {
-  border-color: rgba(34, 184, 255, 0.2);
-  box-shadow: 0 4px 20px rgba(34, 184, 255, 0.06);
+  border-color: var(--rule-control);
 }
 
 .skills-card-header {
@@ -142,96 +132,92 @@
 }
 
 .skills-cat-badge {
-  padding: 0.2rem 0.6rem;
-  border-radius: 999px;
-  background: rgba(192, 192, 192, 0.07);
-  border: 1px solid rgba(192, 192, 192, 0.14);
-  color: #b0b0b0;
-  font-size: 0.7rem;
+  padding: 0.15rem 0.6rem;
+  border-radius: 2px;
+  background: var(--leaf);
+  border: 1px solid var(--rule);
+  color: var(--ink-soft);
+  font-size: var(--text-small);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 .skills-badge {
-  padding: 0.2rem 0.6rem;
-  border-radius: 999px;
-  font-size: 0.7rem;
+  padding: 0.15rem 0.6rem;
+  border-radius: 2px;
+  background: transparent;
+  border: 1px solid currentColor;
+  font-size: var(--text-small);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 .skills-badge--beginner {
-  background: rgba(72, 199, 142, 0.1);
-  border: 1px solid rgba(72, 199, 142, 0.25);
-  color: #48c78e;
+  color: var(--success);
 }
 
 .skills-badge--intermediate {
-  background: rgba(255, 183, 77, 0.1);
-  border: 1px solid rgba(255, 183, 77, 0.25);
-  color: #ffb74d;
+  color: var(--warning);
 }
 
 .skills-badge--advanced {
-  background: rgba(255, 87, 87, 0.1);
-  border: 1px solid rgba(255, 87, 87, 0.25);
-  color: #ff5757;
+  color: var(--error);
 }
 
 .skills-copy-btn {
   padding: 0.25rem 0.65rem;
-  border-radius: 6px;
+  border-radius: 2px;
   background: transparent;
-  border: 1px solid rgba(192, 192, 192, 0.16);
-  color: #b8b8b8;
-  font-size: 0.72rem;
-  font-weight: 600;
+  border: 1px solid var(--rule-control);
+  color: var(--ink);
+  font: 500 var(--text-small) var(--font-body);
   cursor: pointer;
-  transition: border-color 0.15s, color 0.15s;
+  transition: background-color 0.15s ease;
   white-space: nowrap;
 }
 
 .skills-copy-btn:hover {
-  border-color: rgba(34, 184, 255, 0.35);
-  color: #22b8ff;
+  background: var(--leaf);
 }
 
 .skills-card-name {
-  font-size: 1rem;
-  font-weight: 700;
-  color: #f0f0f0;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 400;
+  color: var(--ink);
   margin: 0;
 }
 
 .skills-card-desc {
-  font-size: 0.85rem;
-  color: #bababa;
+  font-size: var(--text-small);
+  color: var(--ink-soft);
   line-height: 1.55;
   margin: 0;
 }
 
 .skills-agent-hint {
   padding: 0.75rem;
-  border-radius: 10px;
-  background: rgba(34, 184, 255, 0.05);
-  border: 1px solid rgba(34, 184, 255, 0.14);
+  border-radius: 2px;
+  background: var(--page);
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--lapis);
 }
 
 .skills-agent-label {
   display: block;
   margin-bottom: 0.35rem;
-  color: #22b8ff;
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
+  color: var(--lapis);
+  font-size: var(--text-small);
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
 .skills-agent-hint p {
-  font-size: 0.82rem;
-  color: #b8d8ea;
+  font-size: var(--text-small);
+  color: var(--ink-soft);
   line-height: 1.5;
   margin: 0;
 }
@@ -244,19 +230,19 @@
 }
 
 .skills-tag {
-  padding: 0.15rem 0.5rem;
-  border-radius: 5px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  color: #b1b1b1;
-  font-size: 0.68rem;
-  font-family: monospace;
+  padding: 0.1rem 0.5rem;
+  border-radius: 2px;
+  background: var(--leaf);
+  border: 1px solid var(--rule);
+  color: var(--ink-soft);
+  font-size: var(--text-mono);
+  font-family: var(--font-mono);
 }
 
 .skills-filter-pill:focus-visible,
 .skills-export-btn:focus-visible,
 .skills-copy-btn:focus-visible {
-  outline: 2px solid #22b8ff;
+  outline: 2px solid var(--lapis);
   outline-offset: 2px;
 }
 
