@@ -3,6 +3,8 @@
 import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import FlowMap from './FlowMap'
 import {
   FINDING_QUICK_STARTS,
@@ -337,5 +339,18 @@ describe('FlowMap interactions', () => {
 
     const progressPanel = screen.getByLabelText('Flow progress')
     expect(within(progressPanel).getByRole('heading', { name: 'Confirm XSS' })).toBeTruthy()
+  })
+})
+
+describe('FlowMap.css node states', () => {
+  it('keeps the node hover rule off the current, done and locked states', () => {
+    const css = readFileSync(join(process.cwd(), 'src/styles/pages/FlowMap.css'), 'utf8')
+    const hovers = [...css.matchAll(/([^{}]*\.flow-map-node[^{},]*:hover)\s*\{/g)].map(m => m[1].trim())
+    expect(hovers.length).toBeGreaterThan(0)
+    for (const sel of hovers) {
+      for (const state of ['current', 'done', 'locked']) {
+        expect(sel, sel).toContain(`:not(.flow-map-node--${state})`)
+      }
+    }
   })
 })

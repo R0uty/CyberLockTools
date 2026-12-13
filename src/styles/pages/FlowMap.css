@@ -439,7 +439,7 @@
   outline: none;
 }
 
-.flow-map-node:hover {
+.flow-map-node:not(.flow-map-node--current):not(.flow-map-node--done):not(.flow-map-node--locked):hover {
   fill: var(--leaf);
   stroke: var(--rule-control);
 }
@@ -970,15 +970,15 @@
 }
 
 .flow-map-signal--high {
-  border-color: var(--flow-vulnerability);
-  border-left: 4px solid var(--flow-vulnerability);
-  background: color-mix(in srgb, var(--flow-vulnerability) 10%, transparent);
+  border-color: var(--error);
+  border-left: 4px solid var(--error);
+  background: color-mix(in srgb, var(--error) 8%, transparent);
 }
 
 .flow-map-signal--critical {
   border-color: var(--error);
-  border-left: 4px solid var(--error);
-  background: color-mix(in srgb, var(--error) 10%, transparent);
+  border-left: 8px solid var(--error);
+  background: color-mix(in srgb, var(--error) 16%, transparent);
 }
 
 .flow-map-outcome-label {
@@ -1258,7 +1258,7 @@
 
 .flow-map-story-visual-number {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--text-mono);
   font-weight: 500;
   line-height: 1;
 }
