@@ -9,6 +9,8 @@ import TabBar from './TabBar.jsx'
 import LegacyView from './LegacyView.jsx'
 import TabErrorBoundary from './TabErrorBoundary.jsx'
 import CommandPalette from './CommandPalette.jsx'
+import ThemeSwitch from './ThemeSwitch.jsx'
+import { setTheme } from './theme.js'
 import { flowTemplate, flowToolSlugs } from '../vault/flowTemplates.js'
 import { blockTextFor, buildCommands, LIBRARY, VIEW_LABELS } from './palette.js'
 import { useVault } from './useVault.js'
@@ -246,6 +248,7 @@ export default function Shell({ store, storageKind }) {
     else if (run.type === 'insert') insertBlock(run.slug)
     else if (run.type === 'newNote') createNoteIn('')
     else if (run.type === 'flowNote') createFlowNote(run.key)
+    else if (run.type === 'theme') setTheme(run.theme)
   }
 
   const paletteCommands = useMemo(
@@ -400,6 +403,8 @@ export default function Shell({ store, storageKind }) {
             ))}
           </ul>
         </section>
+
+        <ThemeSwitch />
 
         <p className="rb-left__storage">
           {storageKind === 'indexeddb'

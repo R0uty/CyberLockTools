@@ -441,6 +441,7 @@ const ACTIVE_FILL_SELECTORS = [
   '.xss-quick-copy-btn',
   '.xxe-copy-btn',
   ".rb-note__toolbar button[aria-pressed='true']",
+  ".rb-shell .rb-theme-switch button[aria-pressed='true']",
 ]
 
 describe('output strips and active fills', () => {

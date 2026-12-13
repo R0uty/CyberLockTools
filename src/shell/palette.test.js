@@ -35,6 +35,12 @@ describe('buildCommands', () => {
     expect(inGroup('Views')).toHaveLength(viewCount)
     expect(inGroup('Views').find((c) => c.label === 'Flow Map').run).toEqual({ type: 'view', view: 'flow-map' })
     expect(inGroup('Actions').map((c) => c.label)).toEqual(['New note'])
+    expect(inGroup('Settings').map((c) => [c.id, c.label])).toEqual([
+      ['theme:light', 'Theme: Light'],
+      ['theme:system', 'Theme: System'],
+      ['theme:dark', 'Theme: Lamplight'],
+    ])
+    expect(inGroup('Settings')[2].run).toEqual({ type: 'theme', theme: 'dark' })
     expect(new Set(commands.map((c) => c.id)).size).toBe(commands.length)
   })
 

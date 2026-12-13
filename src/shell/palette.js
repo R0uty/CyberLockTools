@@ -1,6 +1,7 @@
 import { TOOL_SLUGS } from '../blocks/toolSlugs.js'
 import { titleFromPath } from '../vault/note.js'
 import { flowList } from '../vault/flowTemplates.js'
+import { THEMES, THEME_LABELS } from './theme.js'
 
 // Library views, in the order the left pane lists them.
 export const VIEW_LABELS = {
@@ -40,6 +41,9 @@ export function buildCommands({ notes, canInsert, hasVault = false }) {
     }
   }
   commands.push({ id: 'action:new-note', label: 'New note', group: 'Actions', run: { type: 'newNote' } })
+  for (const theme of THEMES) {
+    commands.push({ id: `theme:${theme}`, label: `Theme: ${THEME_LABELS[theme]}`, group: 'Settings', run: { type: 'theme', theme } })
+  }
   return commands
 }
 
