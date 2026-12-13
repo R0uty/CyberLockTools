@@ -1,64 +1,53 @@
 /* GraphQLInjectionGenerator.css */
 
 /* Disclaimer screen */
-.graphql-disclaimer-page {
-  max-width: 900px;
-  margin: 0 auto;
-  padding: 20px;
-}
-
 .graphql-legal-box {
-  background-color: #ff6b6b22;
-  border: 2px solid #ff6b6b;
-  border-radius: 8px;
+  background-color: color-mix(in srgb, var(--rubric) 12%, transparent);
+  border-radius: 2px;
   padding: 20px;
   margin-bottom: 20px;
-  color: #d0d0d0;
   white-space: pre-wrap;
-  font-family: monospace;
-  font-size: 13px;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
   line-height: 1.6;
+  color: var(--ink);
+  border: 1px solid var(--error);
+  border-left: 4px solid var(--error);
 }
 
 .graphql-accept-btn {
-  background-color: #c0c0c0;
-  color: #1a1a1a;
+  background-color: var(--ink);
+  color: var(--page);
   border: none;
   padding: 12px 24px;
-  border-radius: 6px;
+  border-radius: 2px;
   cursor: pointer;
   font-size: 16px;
-  font-weight: bold;
+  font-weight: 600;
   margin-right: 10px;
 }
 
 .graphql-accept-btn:hover {
-  background-color: #d0d0d0;
+  text-decoration: underline;
 }
 
 .graphql-back-btn {
-  background-color: #2a2a2a;
-  color: #d0d0d0;
-  border: 2px solid #c0c0c0;
   padding: 12px 24px;
-  border-radius: 6px;
+  border-radius: 2px;
   cursor: pointer;
   font-size: 16px;
+  background-color: transparent;
+  color: var(--ink);
+  border: 1px solid var(--rule-control);
 }
 
 .graphql-back-btn:hover {
-  background-color: #333333;
+  background-color: var(--leaf);
 }
 
 /* Main page */
-.graphql-page {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 20px;
-}
-
 .graphql-page-desc {
-  color: #c0c0c0;
+  color: var(--ink-soft);
   margin-bottom: 20px;
 }
 
@@ -71,21 +60,21 @@
 .graphql-field-label {
   display: block;
   margin-bottom: 8px;
-  color: #d0d0d0;
-  font-weight: bold;
+  font-weight: 600;
+  color: var(--ink);
 }
 
 /* Select dropdown */
 .graphql-select {
-  background-color: #2a2a2a;
-  color: #d0d0d0;
-  border: 2px solid #c0c0c0;
   padding: 10px;
-  border-radius: 6px;
+  border-radius: 2px;
   width: 100%;
   max-width: 400px;
-  font-size: 14px;
+  font-size: var(--text-small);
   cursor: pointer;
+  background-color: var(--field);
+  color: var(--ink);
+  border: 1px solid var(--rule-control);
 }
 
 /* Two-column grid layout */
@@ -98,20 +87,20 @@
 
 /* Column headings */
 .graphql-col-heading {
-  color: #c0c0c0;
   margin-top: 0;
+  color: var(--ink);
 }
 
 /* Search input */
 .graphql-search-input {
   width: 100%;
-  background-color: #2a2a2a;
-  color: #d0d0d0;
-  border: 2px solid #c0c0c0;
   padding: 10px;
-  border-radius: 6px;
+  border-radius: 2px;
   margin-bottom: 15px;
-  font-size: 14px;
+  font-size: var(--text-small);
+  background-color: var(--field);
+  color: var(--ink);
+  border: 1px solid var(--rule-control);
 }
 
 /* Category buttons */
@@ -124,43 +113,41 @@
   width: 100%;
   padding: 12px;
   margin-bottom: 8px;
-  background-color: #2a2a2a;
-  color: #d0d0d0;
-  border: 2px solid #c0c0c0;
-  border-radius: 6px;
+  border-radius: 2px;
   cursor: pointer;
-  font-size: 14px;
-  font-weight: bold;
-  transition: all 0.2s;
+  font-size: var(--text-small);
+  font-weight: 600;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+  background-color: var(--field);
+  color: var(--ink);
+  border: 1px solid var(--rule-control);
 }
 
-.graphql-category-btn:hover {
-  background-color: #444444;
+.graphql-category-btn:not(.graphql-category-btn--active):hover {
+  background-color: var(--leaf);
 }
 
 .graphql-category-btn--active {
-  background-color: #c0c0c0;
-  color: #1a1a1a;
+  background-color: var(--ink);
+  color: var(--page);
+  border-color: var(--ink);
 }
 
-.graphql-category-btn--active:hover {
-  background-color: #c0c0c0;
-}
 
 /* Payload list container */
 .graphql-payload-list {
-  background-color: #2a2a2a;
-  border: 2px solid #c0c0c0;
-  border-radius: 8px;
+  border-radius: 2px;
   max-height: 500px;
   overflow-y: auto;
+  background-color: var(--field);
+  border: 1px solid var(--rule-control);
 }
 
 /* Empty payload state */
 .graphql-payload-empty {
   padding: 20px;
-  color: #c0c0c0;
   text-align: center;
+  color: var(--ink-faint);
 }
 
 /* Payload item buttons */
@@ -169,69 +156,66 @@
   width: 100%;
   padding: 12px 15px;
   text-align: left;
-  background-color: #2a2a2a;
-  color: #c0c0c0;
   border: none;
-  border-bottom: 1px solid #1a1a1a;
+  border-bottom: 1px solid var(--rule);
   cursor: pointer;
-  font-size: 13px;
-  transition: all 0.1s;
+  font-size: var(--text-small);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
   font-weight: normal;
+  background-color: var(--field);
+  color: var(--ink);
 }
 
-.graphql-payload-item:hover {
-  background-color: #444444;
-  color: #d0d0d0;
+.graphql-payload-item:not(.graphql-payload-item--selected):hover {
+  background-color: var(--leaf);
+  color: var(--ink);
 }
 
 .graphql-payload-item--selected {
-  background-color: #444444;
-  color: #d0d0d0;
-  font-weight: bold;
+  font-weight: 600;
+  background-color: var(--selected);
+  color: var(--ink);
 }
 
-.graphql-payload-item--selected:hover {
-  background-color: #444444;
-}
 
 .graphql-payload-item__desc {
-  font-size: 12px;
-  color: #a0a0a0;
+  font-size: var(--text-small);
+  color: var(--ink-faint);
   margin-top: 4px;
 }
 
 /* Payload code box */
 .graphql-code-box {
-  background-color: #1a1a1a;
-  border: 2px solid #c0c0c0;
-  border-radius: 8px;
+  background-color: var(--field);
+  border-radius: 2px;
   padding: 15px;
   margin-bottom: 15px;
   max-height: 300px;
   overflow-y: auto;
+  border: 1px solid var(--rule-control);
 }
 
 /* Code content display */
 .graphql-code-display {
-  font-family: monospace;
-  font-size: 13px;
-  color: #d0d0d0;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
   line-height: 1.6;
   word-break: break-all;
   white-space: pre-wrap;
+  color: var(--ink);
 }
 
 /* Copy button */
 .graphql-copy-btn {
   width: 100%;
-  background-color: #c0c0c0;
-  color: #1a1a1a;
+  background-color: var(--ink);
+  color: var(--page);
   border: none;
   padding: 12px;
-  border-radius: 6px;
+  border-radius: 2px;
   cursor: pointer;
-  font-size: 14px;
-  font-weight: bold;
+  font-size: var(--text-small);
+  font-weight: 600;
   margin-bottom: 15px;
   display: flex;
   align-items: center;
@@ -240,36 +224,36 @@
 }
 
 .graphql-copy-btn:hover {
-  background-color: #d0d0d0;
+  text-decoration: underline;
 }
 
 /* Explanation / info boxes */
 .graphql-explanation-box {
-  background-color: #2a2a2a;
-  border: 2px solid #c0c0c0;
-  border-radius: 8px;
+  border-radius: 2px;
   padding: 15px;
+  background-color: var(--page);
+  border: 1px solid var(--rule);
 }
 
 .graphql-explanation-title {
-  color: #c0c0c0;
   margin-top: 0;
+  color: var(--ink);
 }
 
 .graphql-explanation-text {
-  color: #c0c0c0;
+  color: var(--ink-soft);
   margin: 0;
   line-height: 1.6;
 }
 
 /* Empty payload preview */
 .graphql-empty-preview {
-  background-color: #2a2a2a;
-  border: 2px solid #c0c0c0;
-  border-radius: 8px;
+  border-radius: 2px;
   padding: 30px;
   text-align: center;
-  color: #a0a0a0;
+  color: var(--ink-faint);
+  background-color: var(--page);
+  border: 1px solid var(--rule);
 }
 
 /* Defense bypass / cards grid */
@@ -281,37 +265,39 @@
 
 /* Generic card */
 .graphql-card {
-  background-color: #2a2a2a;
-  border: 2px solid #c0c0c0;
-  border-radius: 8px;
+  border-radius: 2px;
   padding: 15px;
+  background-color: var(--page);
+  border: 1px solid var(--rule);
 }
 
 .graphql-card-title {
-  color: #d0d0d0;
+  color: var(--ink);
 }
 
 .graphql-card-text {
-  color: #a0a0a0;
+  color: var(--ink-faint);
   margin: 8px 0 0 0;
 }
 
 /* Bottom info sections */
 .graphql-info-section {
-  background-color: #2a2a2a;
-  border: 2px solid #c0c0c0;
-  border-radius: 8px;
+  border-radius: 2px;
   padding: 20px;
   margin-bottom: 30px;
+  background-color: var(--page);
+  border: 1px solid var(--rule);
 }
 
 .graphql-info-section-title {
-  color: #c0c0c0;
   margin-top: 0;
+  color: var(--ink);
 }
 
 .graphql-info-list {
-  color: #c0c0c0;
+  color: var(--ink-soft);
   line-height: 1.8;
 }
-.graphql-section-title { color: #c0c0c0; }
+.graphql-section-title {
+  color: var(--ink);
+}

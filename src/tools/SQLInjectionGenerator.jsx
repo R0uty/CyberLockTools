@@ -38,7 +38,7 @@ export default function SQLInjectionGenerator() {
 
   if (showLegalWarning) {
     return (
-      <div className="sqli-disclaimer-page">
+      <div className="tool-page sqli-disclaimer-page">
         <h1>SQL Injection Generator</h1>
         <div className="sqli-legal-box">
           {LEGAL_DISCLAIMER}
@@ -60,7 +60,7 @@ export default function SQLInjectionGenerator() {
   }
 
   return (
-    <div className="sqli-page">
+    <div className="tool-page sqli-page">
       <h1>SQL Injection Generator</h1>
       <p className="sqli-page-desc">
         Learn SQL injection techniques for authorized security testing and educational purposes.

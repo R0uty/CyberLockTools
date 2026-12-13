@@ -38,7 +38,7 @@ export default function GraphQLInjectionGenerator() {
 
   if (showLegalWarning) {
     return (
-      <div className="graphql-disclaimer-page">
+      <div className="tool-page graphql-disclaimer-page">
         <h1>GraphQL Injection Generator</h1>
         <div className="graphql-legal-box">
           {LEGAL_DISCLAIMER}
@@ -60,7 +60,7 @@ export default function GraphQLInjectionGenerator() {
   }
 
   return (
-    <div className="graphql-page">
+    <div className="tool-page graphql-page">
       <h1>GraphQL Injection Generator</h1>
       <p className="graphql-page-desc">
         Learn GraphQL security vulnerabilities for authorized penetration testing and educational research.

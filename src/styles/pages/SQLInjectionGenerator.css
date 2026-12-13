@@ -1,64 +1,53 @@
 /* SQLInjectionGenerator.css */
 
 /* Disclaimer screen */
-.sqli-disclaimer-page {
-  max-width: 900px;
-  margin: 0 auto;
-  padding: 20px;
-}
-
 .sqli-legal-box {
-  background-color: #ff6b6b22;
-  border: 2px solid #ff6b6b;
-  border-radius: 8px;
+  background-color: color-mix(in srgb, var(--rubric) 12%, transparent);
+  border-radius: 2px;
   padding: 20px;
   margin-bottom: 20px;
-  color: #d0d0d0;
   white-space: pre-wrap;
-  font-family: monospace;
-  font-size: 13px;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
   line-height: 1.6;
+  color: var(--ink);
+  border: 1px solid var(--error);
+  border-left: 4px solid var(--error);
 }
 
 .sqli-accept-btn {
-  background-color: #c0c0c0;
-  color: #1a1a1a;
+  background-color: var(--ink);
+  color: var(--page);
   border: none;
   padding: 12px 24px;
-  border-radius: 6px;
+  border-radius: 2px;
   cursor: pointer;
   font-size: 16px;
-  font-weight: bold;
+  font-weight: 600;
   margin-right: 10px;
 }
 
 .sqli-accept-btn:hover {
-  background-color: #d0d0d0;
+  text-decoration: underline;
 }
 
 .sqli-back-btn {
-  background-color: #2a2a2a;
-  color: #d0d0d0;
-  border: 2px solid #c0c0c0;
   padding: 12px 24px;
-  border-radius: 6px;
+  border-radius: 2px;
   cursor: pointer;
   font-size: 16px;
+  background-color: transparent;
+  color: var(--ink);
+  border: 1px solid var(--rule-control);
 }
 
 .sqli-back-btn:hover {
-  background-color: #333333;
+  background-color: var(--leaf);
 }
 
 /* Main page */
-.sqli-page {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 20px;
-}
-
 .sqli-page-desc {
-  color: #c0c0c0;
+  color: var(--ink-soft);
   margin-bottom: 20px;
 }
 
@@ -71,35 +60,35 @@
 .sqli-field-label {
   display: block;
   margin-bottom: 8px;
-  color: #d0d0d0;
-  font-weight: bold;
+  font-weight: 600;
+  color: var(--ink);
 }
 
 /* Select dropdown */
 .sqli-select {
-  background-color: #2a2a2a;
-  color: #d0d0d0;
-  border: 2px solid #c0c0c0;
   padding: 10px;
-  border-radius: 6px;
+  border-radius: 2px;
   width: 100%;
   max-width: 300px;
-  font-size: 14px;
+  font-size: var(--text-small);
   cursor: pointer;
+  background-color: var(--field);
+  color: var(--ink);
+  border: 1px solid var(--rule-control);
 }
 
 /* Database info card */
 .sqli-db-card {
-  background-color: #2a2a2a;
-  border: 2px solid #c0c0c0;
-  border-radius: 8px;
+  border-radius: 2px;
   padding: 15px;
   margin-bottom: 30px;
+  background-color: var(--page);
+  border: 1px solid var(--rule);
 }
 
 .sqli-db-card-title {
-  color: #c0c0c0;
   margin-top: 0;
+  color: var(--ink);
 }
 
 .sqli-db-grid {
@@ -109,18 +98,18 @@
 }
 
 .sqli-db-entry-label {
-  color: #d0d0d0;
+  color: var(--ink);
 }
 
 .sqli-db-entry-value {
-  background-color: #1a1a1a;
+  background-color: var(--field);
   padding: 8px;
-  border-radius: 4px;
+  border-radius: 2px;
   margin-top: 5px;
-  font-family: monospace;
-  font-size: 12px;
-  color: #c0c0c0;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
   word-break: break-all;
+  color: var(--ink);
 }
 
 /* Two-column grid layout */
@@ -133,20 +122,20 @@
 
 /* Column headings */
 .sqli-col-heading {
-  color: #c0c0c0;
   margin-top: 0;
+  color: var(--ink);
 }
 
 /* Search input */
 .sqli-search-input {
   width: 100%;
-  background-color: #2a2a2a;
-  color: #d0d0d0;
-  border: 2px solid #c0c0c0;
   padding: 10px;
-  border-radius: 6px;
+  border-radius: 2px;
   margin-bottom: 15px;
-  font-size: 14px;
+  font-size: var(--text-small);
+  background-color: var(--field);
+  color: var(--ink);
+  border: 1px solid var(--rule-control);
 }
 
 /* Category buttons */
@@ -159,43 +148,41 @@
   width: 100%;
   padding: 12px;
   margin-bottom: 8px;
-  background-color: #2a2a2a;
-  color: #d0d0d0;
-  border: 2px solid #c0c0c0;
-  border-radius: 6px;
+  border-radius: 2px;
   cursor: pointer;
-  font-size: 14px;
-  font-weight: bold;
-  transition: all 0.2s;
+  font-size: var(--text-small);
+  font-weight: 600;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+  background-color: var(--field);
+  color: var(--ink);
+  border: 1px solid var(--rule-control);
 }
 
-.sqli-category-btn:hover {
-  background-color: #444444;
+.sqli-category-btn:not(.sqli-category-btn--active):hover {
+  background-color: var(--leaf);
 }
 
 .sqli-category-btn--active {
-  background-color: #c0c0c0;
-  color: #1a1a1a;
+  background-color: var(--ink);
+  color: var(--page);
+  border-color: var(--ink);
 }
 
-.sqli-category-btn--active:hover {
-  background-color: #c0c0c0;
-}
 
 /* Payload list container */
 .sqli-payload-list {
-  background-color: #2a2a2a;
-  border: 2px solid #c0c0c0;
-  border-radius: 8px;
+  border-radius: 2px;
   max-height: 500px;
   overflow-y: auto;
+  background-color: var(--field);
+  border: 1px solid var(--rule-control);
 }
 
 /* Empty payload state */
 .sqli-payload-empty {
   padding: 20px;
-  color: #c0c0c0;
   text-align: center;
+  color: var(--ink-faint);
 }
 
 /* Payload item buttons */
@@ -204,69 +191,66 @@
   width: 100%;
   padding: 12px 15px;
   text-align: left;
-  background-color: #2a2a2a;
-  color: #c0c0c0;
   border: none;
-  border-bottom: 1px solid #1a1a1a;
+  border-bottom: 1px solid var(--rule);
   cursor: pointer;
-  font-size: 13px;
-  transition: all 0.1s;
+  font-size: var(--text-small);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
   font-weight: normal;
+  background-color: var(--field);
+  color: var(--ink);
 }
 
-.sqli-payload-item:hover {
-  background-color: #444444;
-  color: #d0d0d0;
+.sqli-payload-item:not(.sqli-payload-item--selected):hover {
+  background-color: var(--leaf);
+  color: var(--ink);
 }
 
 .sqli-payload-item--selected {
-  background-color: #444444;
-  color: #d0d0d0;
-  font-weight: bold;
+  font-weight: 600;
+  background-color: var(--selected);
+  color: var(--ink);
 }
 
-.sqli-payload-item--selected:hover {
-  background-color: #444444;
-}
 
 .sqli-payload-item__desc {
-  font-size: 12px;
-  color: #a0a0a0;
+  font-size: var(--text-small);
+  color: var(--ink-faint);
   margin-top: 4px;
 }
 
 /* Payload code box */
 .sqli-code-box {
-  background-color: #1a1a1a;
-  border: 2px solid #c0c0c0;
-  border-radius: 8px;
+  background-color: var(--field);
+  border-radius: 2px;
   padding: 15px;
   margin-bottom: 15px;
   max-height: 300px;
   overflow-y: auto;
+  border: 1px solid var(--rule-control);
 }
 
 /* Code content display */
 .sqli-code-display {
-  font-family: monospace;
-  font-size: 13px;
-  color: #d0d0d0;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
   line-height: 1.6;
   word-break: break-all;
   white-space: pre-wrap;
+  color: var(--ink);
 }
 
 /* Copy button */
 .sqli-copy-btn {
   width: 100%;
-  background-color: #c0c0c0;
-  color: #1a1a1a;
+  background-color: var(--ink);
+  color: var(--page);
   border: none;
   padding: 12px;
-  border-radius: 6px;
+  border-radius: 2px;
   cursor: pointer;
-  font-size: 14px;
-  font-weight: bold;
+  font-size: var(--text-small);
+  font-weight: 600;
   margin-bottom: 15px;
   display: flex;
   align-items: center;
@@ -275,36 +259,36 @@
 }
 
 .sqli-copy-btn:hover {
-  background-color: #d0d0d0;
+  text-decoration: underline;
 }
 
 /* Explanation / info boxes */
 .sqli-explanation-box {
-  background-color: #2a2a2a;
-  border: 2px solid #c0c0c0;
-  border-radius: 8px;
+  border-radius: 2px;
   padding: 15px;
+  background-color: var(--page);
+  border: 1px solid var(--rule);
 }
 
 .sqli-explanation-title {
-  color: #c0c0c0;
   margin-top: 0;
+  color: var(--ink);
 }
 
 .sqli-explanation-text {
-  color: #c0c0c0;
+  color: var(--ink-soft);
   margin: 0;
   line-height: 1.6;
 }
 
 /* Empty payload preview */
 .sqli-empty-preview {
-  background-color: #2a2a2a;
-  border: 2px solid #c0c0c0;
-  border-radius: 8px;
+  border-radius: 2px;
   padding: 30px;
   text-align: center;
-  color: #a0a0a0;
+  color: var(--ink-faint);
+  background-color: var(--page);
+  border: 1px solid var(--rule);
 }
 
 /* Vulnerable params grid */
@@ -316,37 +300,39 @@
 
 /* Generic card */
 .sqli-card {
-  background-color: #2a2a2a;
-  border: 2px solid #c0c0c0;
-  border-radius: 8px;
+  border-radius: 2px;
   padding: 15px;
+  background-color: var(--page);
+  border: 1px solid var(--rule);
 }
 
 .sqli-card-title {
-  color: #d0d0d0;
+  color: var(--ink);
 }
 
 .sqli-card-text {
-  color: #a0a0a0;
+  color: var(--ink-faint);
   margin: 8px 0 0 0;
 }
 
 /* Bottom info sections */
 .sqli-info-section {
-  background-color: #2a2a2a;
-  border: 2px solid #c0c0c0;
-  border-radius: 8px;
+  border-radius: 2px;
   padding: 20px;
   margin-bottom: 30px;
+  background-color: var(--page);
+  border: 1px solid var(--rule);
 }
 
 .sqli-info-section-title {
-  color: #c0c0c0;
   margin-top: 0;
+  color: var(--ink);
 }
 
 .sqli-info-list {
-  color: #c0c0c0;
+  color: var(--ink-soft);
   line-height: 1.8;
 }
-.sqli-section-title { color: #c0c0c0; }
+.sqli-section-title {
+  color: var(--ink);
+}

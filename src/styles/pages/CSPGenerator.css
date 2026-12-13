@@ -5,31 +5,31 @@
 
 .csp-tab {
   padding: 0.65rem 1.4rem;
-  background: #1a1a1a;
-  border: 1px solid #3a3a3a;
-  border-radius: 6px;
-  color: #a0a0a0;
+  background: var(--field);
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  color: var(--ink-faint);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
-.csp-tab:hover,
-.csp-preset-btn:hover {
-  border-color: #808080;
-  color: #e8e8e8;
+.csp-tab:not(.csp-tab--active):hover,
+.csp-preset-btn:not(.csp-preset-btn--active):hover {
+  border-color: var(--rule-control);
+  color: var(--ink);
 }
 
 .csp-tab--active,
 .csp-preset-btn--active {
-  background: #2a2a2a;
-  border-color: #c0c0c0;
-  color: #f0f0f0;
+  background: var(--selected);
+  border-color: var(--rule-control);
+  color: var(--ink);
   font-weight: 600;
 }
 
 .section-title {
   margin: 0 0 1rem;
-  color: #f0f0f0;
+  color: var(--ink);
 }
 
 .csp-preset-grid,
@@ -41,12 +41,12 @@
 
 .csp-preset-btn {
   padding: 0.8rem 1rem;
-  background: #1a1a1a;
-  border: 1px solid #3a3a3a;
-  border-radius: 6px;
-  color: #c0c0c0;
+  background: var(--field);
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  color: var(--ink-soft);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .csp-field-grid {
@@ -65,16 +65,16 @@
 .csp-field-card,
 .csp-checkbox-card,
 .csp-summary-card {
-  background: #111111;
-  border: 1px solid #2a2a2a;
-  border-radius: 8px;
+  background: var(--field);
+  border: 1px solid var(--rule);
+  border-radius: 2px;
   padding: 1rem;
 }
 
 .csp-field-help {
   margin: 0.6rem 0 0;
-  color: #9a9a9a;
-  font-size: 0.85rem;
+  color: var(--ink-faint);
+  font-size: var(--text-small);
   line-height: 1.5;
 }
 
@@ -93,11 +93,11 @@
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
-  color: #d8d8d8;
+  color: var(--ink-soft);
 }
 
 .csp-checkbox-card small {
-  color: #9a9a9a;
+  color: var(--ink-faint);
   line-height: 1.4;
 }
 
@@ -131,13 +131,13 @@
 
 .csp-summary-label {
   display: block;
-  color: #9a9a9a;
-  font-size: 0.8rem;
+  color: var(--ink-faint);
+  font-size: var(--text-small);
   margin-bottom: 0.4rem;
 }
 
 .csp-summary-card strong {
-  color: #f0f0f0;
+  color: var(--ink);
   font-size: 1.2rem;
 }
 

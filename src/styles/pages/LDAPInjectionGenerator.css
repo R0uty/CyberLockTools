@@ -1,21 +1,21 @@
 /* LDAPInjectionGenerator.css */
 
 .ldap-disclaimer {
-  background-color: #2a2a2a;
-  border: 2px solid #ff6b6b;
-  border-radius: 8px;
+  background-color: var(--page);
+  border: 2px solid var(--error);
+  border-radius: 2px;
   padding: 1.5rem;
   margin-bottom: 2rem;
 }
 
 .ldap-disclaimer-title {
-  color: #ff6b6b;
+  color: var(--error);
   margin-top: 0;
 }
 
 .ldap-disclaimer-text {
-  color: #d0d0d0;
-  font-size: 0.9rem;
+  color: var(--ink-soft);
+  font-size: var(--text-small);
 }
 
 .ldap-form-group {
@@ -26,7 +26,7 @@
   display: block;
   margin-bottom: 0.5rem;
   font-weight: 600;
-  color: #e8e8e8;
+  color: var(--ink);
 }
 
 .ldap-input-full {
@@ -41,22 +41,22 @@
 
 .ldap-payload-item {
   padding: 1rem;
-  background-color: #1a1a1a;
-  border: 1px solid #3a3a3a;
-  border-radius: 8px;
-  color: #e8e8e8;
+  background-color: var(--field);
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  color: var(--ink);
   cursor: pointer;
   text-align: left;
-  transition: all 0.3s ease;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
-.ldap-payload-item:hover {
-  border-color: #808080;
+.ldap-payload-item:not(.ldap-payload-item--selected):hover {
+  border-color: var(--rule-control);
 }
 
 .ldap-payload-item--selected {
-  background-color: #2a2a2a;
-  border: 2px solid #c0c0c0;
+  background-color: var(--selected);
+  border-color: var(--ink);
 }
 
 .ldap-payload-item__name {
@@ -65,76 +65,77 @@
 }
 
 .ldap-payload-item__desc {
-  font-size: 0.85rem;
-  color: #a0a0a0;
+  font-size: var(--text-small);
+  color: var(--ink-faint);
 }
 
 .ldap-no-results {
-  color: #808080;
+  color: var(--ink-faint);
   text-align: center;
   padding: 1rem;
 }
 
 .ldap-code-output {
   padding: 1rem;
-  background-color: #0f0f0f;
-  border-radius: 8px;
-  font-family: monospace;
-  font-size: 0.9rem;
+  background-color: var(--field);
+  border-radius: 2px;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
   white-space: pre-wrap;
   word-break: break-all;
-  color: #a8d5ba;
+  color: var(--ink);
   min-height: 60px;
 }
 
 .ldap-explanation {
-  background-color: #1a1a1a;
-  border-left: 4px solid #c0c0c0;
-  border-radius: 4px;
+  background-color: var(--field);
+  border-left: 4px solid var(--rule-control);
+  border-radius: 2px;
   padding: 0.75rem 1rem;
-  color: #d0d0d0;
-  font-size: 0.9rem;
+  color: var(--ink-soft);
+  font-size: var(--text-small);
   line-height: 1.6;
 }
 
 .ldap-copy-btn {
   margin-top: 0.5rem;
   padding: 0.5rem 1rem;
-  background-color: #c0c0c0;
+  background-color: var(--ink);
   border: none;
-  border-radius: 6px;
-  color: #0f0f0f;
+  border-radius: 2px;
+  color: var(--page);
   cursor: pointer;
   font-weight: 600;
-  transition: all 0.3s ease;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
   width: 100%;
 }
 
 .ldap-copy-btn--copied {
-  background-color: #4a7c4e;
-  color: #e8e8e8;
+  background-color: color-mix(in srgb, var(--success) 14%, transparent);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--success);
 }
 
 .ldap-empty-state {
   text-align: center;
   padding: 2rem;
-  color: #808080;
+  color: var(--ink-faint);
 }
 
 .ldap-quick-section {
   margin-top: 2rem;
   padding-top: 2rem;
-  border-top: 1px solid #3a3a3a;
+  border-top: 1px solid var(--rule);
 }
 
 .ldap-quick-section-title {
   margin-top: 0;
-  color: #e8e8e8;
+  color: var(--ink);
 }
 
 .ldap-quick-section-desc {
-  font-size: 0.9rem;
-  color: #d0d0d0;
+  font-size: var(--text-small);
+  color: var(--ink-soft);
 }
 
 .ldap-quick-list {
@@ -145,9 +146,9 @@
 
 .ldap-quick-item {
   padding: 0.75rem;
-  background-color: #0f0f0f;
-  border: 1px solid #3a3a3a;
-  border-radius: 6px;
+  background-color: var(--field);
+  border: 1px solid var(--rule);
+  border-radius: 2px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -155,38 +156,40 @@
 }
 
 .ldap-quick-code {
-  color: #a8d5ba;
-  font-size: 0.85rem;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
   overflow: auto;
   flex: 1;
 }
 
 .ldap-quick-copy-btn {
   padding: 0.4rem 0.8rem;
-  background-color: #c0c0c0;
+  background-color: var(--ink);
   border: none;
-  border-radius: 4px;
-  color: #0f0f0f;
+  border-radius: 2px;
+  color: var(--page);
   cursor: pointer;
   font-weight: 600;
-  font-size: 0.8rem;
+  font-size: var(--text-small);
   white-space: nowrap;
 }
 
 .ldap-quick-copy-btn--copied {
-  background-color: #4a7c4e;
-  color: #e8e8e8;
+  background-color: color-mix(in srgb, var(--success) 14%, transparent);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--success);
 }
 
 .ldap-syntax-section {
   margin-top: 2rem;
   padding-top: 2rem;
-  border-top: 1px solid #3a3a3a;
+  border-top: 1px solid var(--rule);
 }
 
 .ldap-syntax-title {
   margin-top: 0;
-  color: #e8e8e8;
+  color: var(--ink);
 }
 
 .ldap-syntax-grid {
@@ -199,33 +202,34 @@
   display: flex;
   gap: 0.75rem;
   align-items: baseline;
-  font-size: 0.85rem;
+  font-size: var(--text-small);
 }
 
 .ldap-syntax-key {
-  color: #a0a0a0;
+  color: var(--ink-faint);
   font-weight: 600;
   min-width: 80px;
 }
 
 .ldap-syntax-value {
-  color: #a8d5ba;
-  font-family: monospace;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
 }
 
 .ldap-legal-note {
-  background-color: #1a1a1a;
+  background-color: var(--field);
   padding: 1rem;
-  border-radius: 6px;
-  border-left: 4px solid #ff6b6b;
+  border-radius: 2px;
+  border-left: 4px solid var(--error);
   margin-top: 1rem;
 }
 
 .ldap-legal-note-list {
-  color: #d0d0d0;
+  color: var(--ink-soft);
   margin: 0;
 }
 
 .ldap-info-list {
-  color: #d0d0d0;
+  color: var(--ink-soft);
 }
