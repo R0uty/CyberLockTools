@@ -516,3 +516,39 @@ describe('output strips and active fills', () => {
     expect(OUTPUT_SELECTORS.filter((s) => ink.includes(s))).toEqual([])
   })
 })
+
+describe('markdown preview code blocks', () => {
+  const declsOf = (body) =>
+    Object.fromEntries([...body.matchAll(/([\w-]+)\s*:\s*([^;]+);/g)].map((d) => [d[1], d[2].trim()]))
+  // Flat rules (no nested at-rules) in load order; a later rule of equal specificity wins.
+  function rulesFor(file, selector) {
+    const css = read(file).replace(/\/\*[\s\S]*?\*\//g, '')
+    const out = []
+    for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      if (m[1].split(',').some((s) => s.trim() === selector)) out.push(declsOf(m[2]))
+    }
+    return out
+  }
+  const effective = (selector) =>
+    Object.assign(
+      {},
+      ...['src/styles/app/App.css', 'src/styles/pages/MarkdownPreview.css'].flatMap((f) =>
+        rulesFor(f, selector),
+      ),
+    )
+
+  it('the in-app preview pre is an output strip once both files load', () => {
+    const pre = effective('.markdown-preview-box pre')
+    expect(pre.background).toBe('var(--output)')
+    expect(pre.color).toBe('var(--output-ink)')
+    expect(pre.border ?? '').not.toMatch(/--rule|--page/)
+    expect(pre['box-shadow']).toContain('var(--output-edge)')
+  })
+
+  it('code inside the preview pre takes the strip text colour on no fill of its own', () => {
+    const code = effective('.markdown-preview-box pre code')
+    expect(['inherit', 'var(--output-ink)']).toContain(code.color)
+    expect(['none', 'transparent']).toContain(code.background)
+    expect(code.border ?? '0').toMatch(/^(0|none)/)
+  })
+})

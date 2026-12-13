@@ -128,14 +128,6 @@
   font-size: var(--text-mono);
 }
 
-.markdown-preview-box pre {
-  background: var(--page);
-  border: 1px solid var(--rule);
-  border-radius: 2px;
-  padding: 1rem;
-  overflow-x: auto;
-}
-
 .markdown-preview-box pre code {
   display: block;
   padding: 0;
