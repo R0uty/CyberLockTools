@@ -6,7 +6,7 @@ Rootbook (formerly R0uty's Cyber Lab) is a local-first workbook for developers, 
 
 Rootbook is a web app where notes are the main surface and the security tools sit beside them. Notes are Markdown files grouped into vaults, shown in a three-pane shell with a file tree, tabs, and a preview.
 
-Status (phase 1): the shell has vaults, notes (autosave, preview, rename, delete), and the existing tools, flows, guides and skills reachable from the Library. Existing Lab Notes cases are copied into a vault named "Lab Notes (imported)" on first load. Search, backlinks and sync come in later phases. See `docs/adr/0001-workbook-redesign.md`.
+Status (phase 1): the shell has vaults, notes (autosave, preview, rename, delete), and the existing tools, flows, guides and skills reachable from the Library. Existing Lab Notes cases are copied into a vault named "Lab Notes (imported)" on first load. Notes link to each other with `[[links]]`, and the side pane lists backlinks. Search and sync come in later phases. See `docs/adr/0001-workbook-redesign.md`.
 
 ### Notes and tool blocks
 

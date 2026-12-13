@@ -123,10 +123,13 @@ The final phase 1 review rated all of these "can wait".
 
 ## Phase 2a review follow-ups
 
-- Fence detection in links.js is looser than CommonMark and does not know indented code blocks, 4+ backtick fences or multi-line code spans, so backlinks and rename can count links the preview shows as code.
-- linkNameFor can produce an ambiguous bare name for two root notes differing only by case, and note names containing `#`, `|`, `[` or `]` produce links that cannot be parsed back.
+- Links inside HTML comments, indented code and multi-line code spans count for backlinks and rename but do not render as links.
+- linkNameFor can produce an ambiguous bare name for two root notes differing only by case.
 - A `[[link|alias]]` inside a GFM table cell is cut at the `|`.
 - A link whose target contains a backtick is not clickable in the preview.
 - In the editor, a plain click on a link opens it, so the mouse cannot place the caret inside link text.
 - Accepting a completion mid-word (`[[Re|con]]`) leaves the rest of the word after the inserted `]]`.
 - Renaming does not rewrite the renamed note's own links to itself, or notes with an unsaved draft.
+- A rename can overwrite a closed note whose save is still in flight, losing that newer text (narrow race; fix by re-reading each note just before writing or awaiting hand-off saves).
+- Escaped `\[\[x]]` and entity-encoded brackets still render as links in the preview.
+- Creating a note whose shorter path takes over an existing bare `[[Name]]` retargets it silently.
