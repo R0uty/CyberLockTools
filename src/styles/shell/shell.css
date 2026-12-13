@@ -419,8 +419,8 @@ body {
   padding: 10px 12px;
   border: 0;
   border-radius: 2px;
-  background: var(--ink);
-  color: var(--page);
+  background: var(--output);
+  color: var(--output-ink);
   font-family: var(--font-mono);
   font-size: var(--text-mono);
   white-space: pre-wrap;
@@ -938,8 +938,8 @@ body {
 
 .rb-shell .rb-tabs__item.is-active {
   padding-bottom: 10px;
-  color: var(--page);
-  background: var(--rubric);
+  color: var(--ribbon-ink);
+  background: var(--ribbon);
 }
 
 .rb-shell .rb-tabs__tab {
@@ -977,7 +977,7 @@ body {
 }
 
 .rb-shell .rb-tabs__item.is-active :is(.rb-tabs__tab, .rb-tabs__close):focus-visible {
-  outline-color: var(--page);
+  outline-color: var(--ribbon-ink);
 }
 
 .rb-shell .rb-tabs__close:hover {

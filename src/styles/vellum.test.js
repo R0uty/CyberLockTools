@@ -244,8 +244,22 @@ describe('shell', () => {
   })
 
   it('shell keeps focus visible on dark controls', () => {
-    expect(shell).toMatch(/\.rb-tabs__item\.is-active :is\(\.rb-tabs__tab, \.rb-tabs__close\):focus-visible[^{]*\{[^}]*outline-color:\s*var\(--page\)/)
+    expect(shell).toMatch(/\.rb-tabs__item\.is-active :is\(\.rb-tabs__tab, \.rb-tabs__close\):focus-visible[^{]*\{[^}]*outline-color:\s*var\(--ribbon-ink\)/)
     expect(shell).toMatch(/\.rb-note__modes button\[aria-pressed='true'\]:focus-visible\s*\{[^}]*outline-color:\s*var\(--page\)/)
+  })
+
+  it('focus rings on dark controls pass 3:1 in both palettes', () => {
+    for (const mode of ['light', 'dark']) {
+      expect(contrastRatio(hexIn('--page', mode), hexIn('--ink', mode))).toBeGreaterThanOrEqual(3)
+      expect(contrastRatio(hexIn('--ribbon-ink', mode), hexIn('--ribbon', mode))).toBeGreaterThanOrEqual(3)
+    }
+  })
+
+  it('the active tab is a ribbon', () => {
+    const rule = /\.rb-shell \.rb-tabs__item\.is-active\s*\{([^}]*)\}/.exec(shell)
+    expect(rule).not.toBeNull()
+    expect(rule[1]).toMatch(/background:\s*var\(--ribbon\)/)
+    expect(rule[1]).toMatch(/color:\s*var\(--ribbon-ink\)/)
   })
 
   it('shell keeps tabs and plates visible in forced colours', () => {
@@ -381,5 +395,77 @@ describe('old names are gone', () => {
 
   it('no longer loads IBM Plex Sans', () => {
     expect(read('src/main.jsx')).not.toMatch(/@fontsource\/ibm-plex-sans/)
+  })
+})
+
+// Every rule whose background is var(--ink) is sorted: a tool output strip moves to --output;
+// a pressed/selected/active control, a primary or copy button, a badge or a toast stays an
+// active fill (--ink with --page text, which is a cream fill with dark text in lamplight).
+const OUTPUT_SELECTORS = [
+  '.textarea.output',
+  '.markdown-preview-box pre',
+  '.rb-block__output',
+]
+const ACTIVE_FILL_SELECTORS = [
+  '.app-feedback-toast',
+  '.cta-button',
+  '.toggle-btn.active',
+  '.toggle-btn.active:hover',
+  '.copy-btn',
+  '.encode-btn',
+  '.btn-primary',
+  '.match-number',
+  '.cmdi-copy-btn',
+  '.cmdi-quick-copy-btn',
+  '.cron-button--primary',
+  '.flow-map-button',
+  '.graphql-accept-btn',
+  '.graphql-category-btn--active',
+  '.graphql-copy-btn',
+  '.hpp-category-btn--active',
+  '.ldap-copy-btn',
+  '.ldap-quick-copy-btn',
+  '.nosql-category-btn--active',
+  '.pt-copy-btn',
+  '.pt-quick-copy-btn',
+  '.shell-copy-btn',
+  '.shell-listener-copy-btn',
+  '.sqli-accept-btn',
+  '.sqli-category-btn--active',
+  '.sqli-copy-btn',
+  '.ssti-group-btn--active',
+  '.skills-filter-pill.active, .skills-filter-pill.active:hover',
+  '.subnet-calc-btn',
+  '.tools-category-btn--active, .tools-category-btn--active:hover',
+  '.xss-copy-btn',
+  '.xss-quick-copy-btn',
+  '.xxe-copy-btn',
+  ".rb-note__toolbar button[aria-pressed='true']",
+]
+
+describe('output strips and active fills', () => {
+  const rulesOf = (p) =>
+    [...read(p).replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
+      selector: m[1].trim().replace(/\s+/g, ' '),
+      body: m[2],
+    }))
+  const all = cssFiles.flatMap((p) => rulesOf(p).map((r) => ({ ...r, file: p })))
+  const bg = (body) => /(?:^|;)\s*background(?:-color)?\s*:\s*([^;]+)/.exec(body)?.[1].trim()
+
+  it('tool output strips use the output role', () => {
+    expect(OUTPUT_SELECTORS.length).toBeGreaterThan(0)
+    for (const sel of OUTPUT_SELECTORS) {
+      const rule = all.find((r) => r.selector === sel && /var\(--output\)/.test(r.body))
+      expect(rule, sel).toBeDefined()
+      expect(bg(rule.body), sel).toBe('var(--output)')
+      expect(rule.body, sel).toMatch(/(?:^|;)\s*color:\s*var\(--output-ink\)/)
+    }
+  })
+
+  it('every var(--ink) background is a classified active fill', () => {
+    const ink = all.filter((r) => bg(r.body) === 'var(--ink)').map((r) => r.selector)
+    expect(ink.filter((s) => !ACTIVE_FILL_SELECTORS.includes(s))).toEqual([])
+    expect(ACTIVE_FILL_SELECTORS.filter((s) => !ink.includes(s))).toEqual([])
+    expect(OUTPUT_SELECTORS.filter((s) => ink.includes(s))).toEqual([])
   })
 })

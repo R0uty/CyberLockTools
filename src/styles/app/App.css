@@ -1045,14 +1045,14 @@ h2 {
 
 /* The output strip: ink with page text, as in a tool block. */
 .textarea.output {
-  background: var(--ink);
-  color: var(--page);
+  background: var(--output);
+  color: var(--output-ink);
   cursor: not-allowed;
-  border-color: var(--ink);
+  border-color: var(--output);
 }
 
 .textarea.output::placeholder {
-  color: var(--page);
+  color: var(--output-ink);
   font-style: italic;
 }
 
@@ -1497,8 +1497,8 @@ h2 {
 }
 
 .markdown-preview-box pre {
-  background: var(--ink);
-  color: var(--page);
+  background: var(--output);
+  color: var(--output-ink);
   padding: 15px;
   border-radius: 2px;
   overflow-x: auto;
