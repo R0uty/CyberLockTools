@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { blockTextFor, buildCommands, rankCommands, VIEW_LABELS } from './palette.js'
 import { TOOL_SLUGS } from '../blocks/toolSlugs.js'
 import { loadAdapter, setAdapters } from '../blocks/adapters.js'
+import { flowList } from '../vault/flowTemplates.js'
 import { parseBlockBody, serializeBlock } from '../blocks/blockFormat.js'
 
 const notes = [
@@ -14,6 +15,16 @@ const viewCount = Object.keys(VIEW_LABELS).length
 const command = (label) => ({ id: label, label, group: 'Tools', run: { type: 'tool', title: label } })
 
 describe('buildCommands', () => {
+  it('lists a Flows command per flow only when a vault is open', () => {
+    const withVault = buildCommands({ notes, canInsert: false, hasVault: true }).filter((c) => c.group === 'Flows')
+    expect(withVault).toHaveLength(26)
+    expect(withVault.map((c) => c.label)).toContain('New note from flow: Decode Flow')
+    expect(withVault.find((c) => c.id === 'flow:decode').run).toEqual({ type: 'flowNote', key: 'decode' })
+    expect(withVault.map((c) => c.label)).toEqual(flowList().map((f) => `New note from flow: ${f.label}`))
+    expect(buildCommands({ notes, canInsert: false, hasVault: false }).filter((c) => c.group === 'Flows')).toHaveLength(0)
+    expect(buildCommands({ notes, canInsert: false }).filter((c) => c.group === 'Flows')).toHaveLength(0)
+  })
+
   it('builds one entry per note, tool and view', () => {
     const commands = buildCommands({ notes, canInsert: false })
     const inGroup = (group) => commands.filter((c) => c.group === group)

@@ -6,6 +6,7 @@ import TabBar from './TabBar.jsx'
 import LegacyView from './LegacyView.jsx'
 import TabErrorBoundary from './TabErrorBoundary.jsx'
 import CommandPalette from './CommandPalette.jsx'
+import { flowTemplate, flowToolSlugs } from '../vault/flowTemplates.js'
 import { blockTextFor, buildCommands, LIBRARY, VIEW_LABELS } from './palette.js'
 import { useVault } from './useVault.js'
 import { loadWorkspace, saveWorkspace, tabKey, workspaceReducer } from './workspace.js'
@@ -189,6 +190,38 @@ export default function Shell({ store, storageKind }) {
     }
   }
 
+  // Creates a note named after the flow at the vault root, with tool blocks filled from a run on the defaults.
+  const createFlowNote = async (key) => {
+    if (!vaultId) return
+    setShellError(null)
+    try {
+      // Fetch the block texts first, so a failure leaves no half-made note.
+      const slugs = flowToolSlugs(key)
+      const texts = await Promise.all(slugs.map((slug) => blockTextFor(slug).catch(() => null)))
+      const blocks = {}
+      slugs.forEach((slug, i) => {
+        if (typeof texts[i] === 'string') blocks[slug] = texts[i]
+      })
+      const template = flowTemplate(key, blocks)
+      if (!template) return
+      const base = sanitizeFileName(template.name)
+      const taken = new Set((await vault.refresh()).map((n) => n.path.toLowerCase()))
+      for (let n = 1; ; n += 1) {
+        const path = `${n === 1 ? base : `${base} ${n}`}.md`
+        if (taken.has(path.toLowerCase())) continue
+        try {
+          const note = await vault.createNoteAt(path, template.body)
+          openNote(note.id)
+          return
+        } catch (err) {
+          if (err?.code !== 'PATH_TAKEN') throw err
+        }
+      }
+    } catch (err) {
+      setShellError(`Could not create note: ${errorText(err, 'unknown error')}`)
+    }
+  }
+
   const insertBlock = async (slug) => {
     const api = editorApiRef.current
     if (!api) return
@@ -211,11 +244,12 @@ export default function Shell({ store, storageKind }) {
     else if (run.type === 'view') openTab({ kind: 'view', view: run.view })
     else if (run.type === 'insert') insertBlock(run.slug)
     else if (run.type === 'newNote') createNoteIn('')
+    else if (run.type === 'flowNote') createFlowNote(run.key)
   }
 
   const paletteCommands = useMemo(
-    () => (palette ? buildCommands({ notes, canInsert: palette.canInsert }) : []),
-    [palette, notes],
+    () => (palette ? buildCommands({ notes, canInsert: palette.canInsert, hasVault: Boolean(vaultId) }) : []),
+    [palette, notes, vaultId],
   )
 
   const updateDrafts = (change) => {

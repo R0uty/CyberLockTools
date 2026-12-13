@@ -1,5 +1,6 @@
 import { TOOL_SLUGS } from '../blocks/toolSlugs.js'
 import { titleFromPath } from '../vault/note.js'
+import { flowList } from '../vault/flowTemplates.js'
 
 // Library views, in the order the left pane lists them.
 export const VIEW_LABELS = {
@@ -16,7 +17,7 @@ export const LIBRARY = Object.keys(VIEW_LABELS)
 const MAX_RESULTS = 50
 
 // A command's `run` is plain data; the Shell decides what it does.
-export function buildCommands({ notes, canInsert }) {
+export function buildCommands({ notes, canInsert, hasVault = false }) {
   const commands = []
   for (const note of notes) {
     commands.push({ id: `note:${note.id}`, label: titleFromPath(note.path), group: 'Notes', run: { type: 'note', noteId: note.id } })
@@ -32,6 +33,11 @@ export function buildCommands({ notes, canInsert }) {
   }
   for (const [view, label] of Object.entries(VIEW_LABELS)) {
     commands.push({ id: `view:${view}`, label, group: 'Views', run: { type: 'view', view } })
+  }
+  if (hasVault) {
+    for (const flow of flowList()) {
+      commands.push({ id: `flow:${flow.key}`, label: `New note from flow: ${flow.label}`, group: 'Flows', run: { type: 'flowNote', key: flow.key } })
+    }
   }
   commands.push({ id: 'action:new-note', label: 'New note', group: 'Actions', run: { type: 'newNote' } })
   return commands

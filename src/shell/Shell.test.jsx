@@ -5,6 +5,7 @@ import { cleanup, configure, fireEvent, render, screen, waitFor } from '@testing
 import Shell from './Shell.jsx'
 import { createMemoryStore } from '../vault/store.js'
 import { createNote } from '../vault/note.js'
+import { setAdapters } from '../blocks/adapters.js'
 import { getEditorText, setEditorText } from '../editor/editorTestUtils.js'
 
 // The full shell is a large tree, and role queries over it can take more than
@@ -241,5 +242,73 @@ describe('Shell', () => {
     expect(await screen.findByRole('tab', { name: /10\.10\.10\.5-8080/, selected: true })).toBeTruthy()
     expect(screen.queryByRole('alert')).toBeNull()
     expect((await store.listNotes(v.id)).map((n) => n.path).sort()).toEqual(['10.10.10.5-8080.md', 'Index.md'])
+  })
+
+  describe('new note from flow', () => {
+    afterEach(() => setAdapters(null))
+
+    const stub = (run = () => Promise.resolve({ output: 'out' })) => ({ slug: 'x', fields: [], defaults: {}, run })
+
+    async function runFlow(label) {
+      fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+      const box = await screen.findByRole('combobox', { name: 'Search commands' })
+      fireEvent.change(box, { target: { value: `New note from flow: ${label}` } })
+      fireEvent.keyDown(box, { key: 'Enter' })
+    }
+
+    const bodies = async (store, v) => Object.fromEntries((await store.listNotes(v.id)).map((n) => [n.path, n.body]))
+
+    it('creates and opens a note, then numbers a repeat', async () => {
+      setAdapters({})
+      const { store, v } = await setup()
+      await runFlow('Login Entry Flow')
+      await screen.findByRole('tab', { name: /Login Entry Flow/, selected: true })
+      let all = await bodies(store, v)
+      expect(all['Login Entry Flow.md'].startsWith('---\n')).toBe(true)
+      expect(all['Login Entry Flow.md']).toContain('- [ ] Login Page')
+      await runFlow('Login Entry Flow')
+      await waitFor(async () => expect(Object.keys(await bodies(store, v))).toContain('Login Entry Flow 2.md'))
+      all = await bodies(store, v)
+      expect(Object.keys(all).filter((p) => p.startsWith('Login Entry Flow'))).toHaveLength(2)
+    })
+
+    it('treats taken names case-insensitively', async () => {
+      setAdapters({})
+      const store = createMemoryStore()
+      const v = await store.createVault({ name: 'acme', kind: 'engagement' })
+      await store.putNote(createNote({ vaultId: v.id, path: 'login entry flow.md', body: 'mine' }))
+      render(<Shell store={store} storageKind="indexeddb" />)
+      await screen.findByRole('treeitem', { name: 'login entry flow' })
+      await runFlow('Login Entry Flow')
+      await waitFor(async () => expect(Object.keys(await bodies(store, v))).toContain('Login Entry Flow 2.md'))
+      expect((await bodies(store, v))['login entry flow.md']).toBe('mine')
+    })
+
+    it('fills tool blocks for a flow with tools', async () => {
+      setAdapters({ base64: stub(), url: stub() })
+      const { store, v } = await setup()
+      await runFlow('Decode Flow')
+      await screen.findByRole('tab', { name: /Decode Flow/, selected: true })
+      expect((await bodies(store, v))['Decode Flow.md']).toContain('```tool:base64')
+    })
+
+    it('keeps an empty fence for a slug whose block text fails', async () => {
+      setAdapters({ base64: stub(), url: stub() })
+      const { store, v } = await setup()
+      // A getter that throws makes blockTextFor itself reject.
+      setAdapters({ base64: { get fields() { throw new Error('boom') } }, url: stub() })
+      await runFlow('Decode Flow')
+      await screen.findByRole('tab', { name: /Decode Flow/, selected: true })
+      const body = (await bodies(store, v))['Decode Flow.md']
+      expect(body).toContain('```tool:base64\n```')
+    })
+
+    it('shows an alert when the store rejects', async () => {
+      setAdapters({})
+      const { store } = await setup()
+      store.putNote = () => Promise.reject(new Error('disk full'))
+      await runFlow('Decode Flow')
+      expect((await screen.findByRole('alert')).textContent).toContain('Could not create note: disk full')
+    })
   })
 })

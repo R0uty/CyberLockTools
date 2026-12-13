@@ -69,8 +69,8 @@ export function useVault(store, vaultId) {
     }
   }, [store, vaultId, refresh])
 
-  const createNoteAt = useCallback(async (path) => {
-    const saved = await store.putNote(buildNote({ vaultId, path }))
+  const createNoteAt = useCallback(async (path, body = '') => {
+    const saved = await store.putNote(buildNote({ vaultId, path, body }))
     await refresh()
     return saved
   }, [store, vaultId, refresh])
