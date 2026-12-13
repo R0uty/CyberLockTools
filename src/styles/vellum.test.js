@@ -11,7 +11,6 @@ const read = (p) => readFileSync(join(ROOT, p), 'utf8')
 export const PENDING = new Set([
   'src/pages/FlowMap.jsx',
   'src/pages/Tools.jsx',
-  'src/styles/app/App.css',
   'src/styles/pages/About.css',
   'src/styles/pages/CORSAnalyzer.css',
   'src/styles/pages/CSPGenerator.css',
