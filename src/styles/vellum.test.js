@@ -163,7 +163,7 @@ describe('Vellum design tokens', () => {
     const dark = cssFiles.filter((p) => {
       if (PENDING.has(p)) return false
       const css = read(p)
-      return /prefers-color-scheme:\s*dark/.test(css) || /data-theme=["']?dark/.test(css)
+      return /prefers-color-scheme\s*:\s*dark/i.test(css) || /data-theme\s*=\s*["']?dark/i.test(css)
     })
     expect(dark).toEqual([])
   })
