@@ -64,8 +64,20 @@ function lockDown(html, resolve) {
     a.setAttribute('target', '_blank')
     a.setAttribute('rel', 'noopener noreferrer')
   }
+  unforgeLinks(doc)
   linkify(doc, resolve)
   return doc.body.innerHTML
+}
+
+// Only linkify may make wiki links: strip their marks from HTML that came from the note.
+function unforgeLinks(doc) {
+  for (const el of doc.body.querySelectorAll('[data-link]')) el.removeAttribute('data-link')
+  for (const el of doc.body.querySelectorAll('[class*="rb-wikilink"]')) {
+    for (const name of [...el.classList]) {
+      if (name.startsWith('rb-wikilink')) el.classList.remove(name)
+    }
+    if (!el.classList.length) el.removeAttribute('class')
+  }
 }
 
 const SKIP_LINKIFY = 'code, pre, a'

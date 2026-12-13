@@ -34,6 +34,11 @@ describe('linkCompletionSource', () => {
     expect(labels).toContain('b/c/Login')
     expect(run('[[').options.find((o) => o.label === 'a/Login').detail).toBe('a')
   })
+  it('skips names whose link would not parse back', () => {
+    const odd = [...notes, { id: '4', path: 'C# notes.md' }, { id: '5', path: 'x/a]b.md' }]
+    const labels = run('[[', () => odd).options.map((o) => o.label)
+    expect(labels).toEqual(['Recon', 'a/Login', 'b/c/Login'])
+  })
   it('apply adds ]] unless already present', () => {
     const opt = run('[[Re').options[0]
     const a = EditorState.create({ doc: '[[Re' })

@@ -125,4 +125,13 @@ describe('renderPreview', () => {
     expect(doc.querySelector('img')).toBeNull()
     expect(doc.querySelector('[onerror]')).toBeNull()
   })
+
+  it('does not let pasted HTML forge a wiki link', () => {
+    const html = renderPreview('<a class="rb-wikilink rb-wikilink--missing x" data-link="X">t</a> <span data-link="Y" class="rb-wikilink">u</span> [[Real]]')
+    const doc = new DOMParser().parseFromString(html, 'text/html')
+    expect([...doc.querySelectorAll('.rb-wikilink')].map((el) => el.textContent)).toEqual(['Real'])
+    expect([...doc.querySelectorAll('[data-link]')].map((el) => el.getAttribute('data-link'))).toEqual(['Real'])
+    expect(doc.querySelector('a.x').textContent).toBe('t')
+    expect(doc.querySelector('[class*="rb-wikilink--"]')).toBeNull()
+  })
 })

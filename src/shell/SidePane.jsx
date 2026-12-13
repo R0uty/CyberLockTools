@@ -1,11 +1,10 @@
 import React, { useMemo } from 'react'
-import { buildBacklinks } from '../vault/links.js'
+import { buildBacklinks, closesFence, openFence } from '../vault/links.js'
 import { parseFrontmatter, titleFromPath } from '../vault/note.js'
 import '../styles/shell/shell.css'
 
 const HIDDEN_PROPERTIES = new Set(['snapshot'])
 const HEADING = /^(#{1,2})\s+(.+?)\s*#*\s*$/
-const FENCE = /^\s*(```|~~~)/
 
 function formatValue(value) {
   return typeof value === 'string' ? value : JSON.stringify(value)
@@ -15,12 +14,11 @@ function outlineOf(content) {
   const headings = []
   let fence = null
   for (const line of String(content ?? '').split(/\r?\n/)) {
-    const fenceMatch = FENCE.exec(line)
-    if (fenceMatch) {
-      if (!fence) fence = fenceMatch[1]
-      else if (fence === fenceMatch[1]) fence = null
+    if (fence) {
+      if (closesFence(line, fence)) fence = null
       continue
     }
+    fence = openFence(line)
     if (fence) continue
     const match = HEADING.exec(line)
     if (match) headings.push({ level: match[1].length, text: match[2] })

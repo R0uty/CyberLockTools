@@ -84,20 +84,24 @@ export function useVault(store, vaultId) {
   }, [store, refresh])
 
   // Renames a note, then rewrites links to it in the other notes of the vault.
-  // Resolves to `{ saved, failed }`; `failed` counts other notes that could not be updated.
+  // Resolves to `{ saved, failed }`; `failed` counts other notes that could not be updated,
+  // including those whose new link text would not parse back.
   // Notes in `skipIds` (unsaved drafts) are left alone.
   const renameNote = useCallback(async (note, path, skipIds = new Set()) => {
     const before = await store.listNotes(vaultId)
     const saved = await store.putNote({ ...note, path })
     const after = before.map((n) => (n.id === saved.id ? { ...n, path: saved.path } : n))
     const writes = []
+    let unparsable = 0
     for (const other of before) {
       if (other.id === saved.id || skipIds.has(other.id)) continue
       const body = renameLinks(other.body, note, before, after)
-      if (body !== other.body) writes.push(store.putNote({ ...other, body }))
+      // null: the new link text would not parse back, so the note keeps its old links.
+      if (body === null) unparsable += 1
+      else if (body !== other.body) writes.push(store.putNote({ ...other, body }))
     }
     const results = await Promise.allSettled(writes)
-    const failed = results.filter((r) => r.status === 'rejected').length
+    const failed = unparsable + results.filter((r) => r.status === 'rejected').length
     await refresh()
     return { saved, failed }
   }, [store, vaultId, refresh])

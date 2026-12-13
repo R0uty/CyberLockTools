@@ -1,9 +1,27 @@
-import { parseFrontmatter, titleFromPath } from './note.js'
+import { frontmatterEnd, titleFromPath } from './note.js'
 
 export const WIKILINK = /(?<!!)\[\[([^[\]\n|#]+)(?:#([^[\]\n|]*))?(?:\|([^[\]\n]*))?\]\]/g
 
-const FENCE = /^\s*(```|~~~)/
+const FENCE_OPEN = /^\s*(`{3,}|~{3,})(.*)$/
+const FENCE_CLOSE = /^\s*(`{3,}|~{3,})\s*$/
 const MAX_LINE = 120
+
+// The fence a line opens, as `{ char, length }`, or null. A backtick fence's info
+// string may not contain a backtick.
+export function openFence(line) {
+  const m = FENCE_OPEN.exec(line)
+  if (!m) return null
+  const char = m[1][0]
+  if (char === '`' && m[2].includes('`')) return null
+  return { char, length: m[1].length }
+}
+
+// Whether a line closes `fence`: a run of the same character, at least as long, with
+// only whitespace after it.
+export function closesFence(line, fence) {
+  const m = FENCE_CLOSE.exec(line)
+  return Boolean(m) && m[1][0] === fence.char && m[1].length >= fence.length
+}
 
 // Offset ranges [from, to) of the body that must not yield links.
 function codeRanges(body, start) {
@@ -16,17 +34,15 @@ function codeRanges(body, start) {
     const nl = body.indexOf('\n', pos)
     const end = nl === -1 ? body.length : nl
     const line = body.slice(pos, end)
-    const m = FENCE.exec(line)
-    if (m) {
-      if (!fence) {
-        fence = m[1]
-        fenceFrom = pos
-      } else if (fence === m[1]) {
+    if (fence) {
+      if (closesFence(line, fence)) {
         ranges.push([fenceFrom, end])
         fence = null
       }
-    } else if (!fence) {
-      inlineCode(line, pos, ranges)
+    } else {
+      fence = openFence(line)
+      if (fence) fenceFrom = pos
+      else inlineCode(line, pos, ranges)
     }
     if (nl === -1) break
     pos = nl + 1
@@ -58,7 +74,7 @@ function lineAt(body, from) {
 
 export function parseLinks(body) {
   const text = String(body ?? '')
-  const start = text.length - parseFrontmatter(text).content.length
+  const start = frontmatterEnd(text)
   const ranges = codeRanges(text, start)
   const links = []
   for (const m of text.matchAll(WIKILINK)) {
@@ -158,13 +174,39 @@ export function buildBacklinks(notes) {
   return map
 }
 
+// Whether `[[name]]` parses back to one plain link that resolves to `note` in `notes`.
+export function linkRoundTrips(name, note, notes) {
+  const links = parseLinks(`[[${name}]]`)
+  return (
+    links.length === 1 &&
+    links[0].target === name &&
+    links[0].heading === null &&
+    links[0].alias === null &&
+    resolveLink(name, notes)?.id === note.id
+  )
+}
+
+// Rewrites links in `body` after `renamed` moved (`before` -> `after` note lists): links
+// to the renamed note get its new name, and links the renamed note would take over keep
+// pointing at their old note through its folder form. Returns null when a new link text
+// would not parse back to its note; the caller must then leave the body alone.
 export function renameLinks(body, renamed, before, after) {
   const renamedAfter = after.find((note) => note.id === renamed.id)
   if (!renamedAfter) return body
-  const name = linkNameFor(renamedAfter, after)
+  const edits = []
+  for (const link of parseLinks(body)) {
+    const was = resolveLink(link.target, before)
+    if (!was) continue
+    let target
+    if (was.id === renamed.id) target = renamedAfter
+    else if (was.id !== resolveLink(link.target, after)?.id) target = after.find((n) => n.id === was.id)
+    if (!target) continue
+    const name = linkNameFor(target, after)
+    if (!linkRoundTrips(name, target, after)) return null
+    edits.push({ link, name })
+  }
   let result = body
-  const hits = parseLinks(body).filter((l) => resolveLink(l.target, before)?.id === renamed.id)
-  for (const link of hits.reverse()) {
+  for (const { link, name } of edits.reverse()) {
     const heading = link.heading === null ? '' : `#${link.heading}`
     const alias = link.alias === null ? '' : `|${link.alias}`
     result = `${result.slice(0, link.from)}[[${name}${heading}${alias}]]${result.slice(link.to)}`

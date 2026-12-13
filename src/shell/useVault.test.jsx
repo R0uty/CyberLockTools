@@ -88,6 +88,27 @@ describe('useVault', () => {
       expect((await store.getNote(two.id)).body).toContain('[[Scope|alias]]')
     })
 
+    it('keeps links to a note the renamed note would take over pointing at it', async () => {
+      const { store, recon, result } = await setupRename()
+      const login = await store.putNote(createNote({ vaultId: recon.vaultId, path: 'a/Login.md', body: '# Login' }))
+      const ref = await store.putNote(createNote({ vaultId: recon.vaultId, path: 'Ref.md', body: 'go [[Login#Auth|in]] and [[Login]]' }))
+      let out
+      await act(async () => { out = await result.current.renameNote(recon, 'Login.md') })
+      expect(out.failed).toBe(0)
+      expect((await store.getNote(ref.id)).body).toBe('go [[a/Login#Auth|in]] and [[a/Login]]')
+      expect((await store.getNote(login.id)).body).toBe('# Login')
+    })
+
+    it('leaves a note alone and counts it as failed when the new link would not parse back', async () => {
+      const { store, recon, one, two, result } = await setupRename()
+      let out
+      await act(async () => { out = await result.current.renameNote(recon, 'C# notes.md') })
+      expect(out.saved.path).toBe('C# notes.md')
+      expect(out.failed).toBe(2)
+      expect((await store.getNote(one.id)).body).toBe('a [[Recon]] b')
+      expect((await store.getNote(two.id)).body).toContain('[[recon|alias]]')
+    })
+
     it('changes no other note when the rename is rejected', async () => {
       const { store, recon, one, two, result } = await setupRename()
       let error

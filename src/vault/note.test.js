@@ -14,6 +14,11 @@ describe('note model', () => {
     expect(sanitizeFileName('  ')).toBe('Untitled')
     expect(sanitizeFileName('a\\b*c?d"e<f>g|h')).toBe('a-b-c-d-e-f-g-h')
   })
+  it('sanitizeFileName reserves the link characters #, [ and ]', () => {
+    expect(sanitizeFileName('C# notes')).toBe('C - notes')
+    expect(sanitizeFileName('a[b]c#d')).toBe('a-b-c-d')
+    expect(sanitizeFileName('[[x]]')).toBe('-x-')
+  })
   it('normalizePath trims slashes, collapses repeats, adds .md', () => {
     expect(normalizePath('/Findings//F-03 ')).toBe('Findings/F-03.md')
     expect(normalizePath('Notes/a.md')).toBe('Notes/a.md')

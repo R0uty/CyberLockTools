@@ -1,4 +1,4 @@
-import { linkNamesFor } from '../vault/links.js'
+import { linkNamesFor, linkRoundTrips } from '../vault/links.js'
 
 function applyLink(view, completion, from, to) {
   const doc = view.state.doc
@@ -20,7 +20,8 @@ export function linkCompletionSource(getNotes) {
     const names = linkNamesFor(notes)
     return {
       from: match.from + 2,
-      options: notes.map((note) => {
+      // A name with link syntax in it (an older note such as `C# notes`) would not link back.
+      options: notes.filter((note) => linkRoundTrips(names.get(note.id), note, notes)).map((note) => {
         const slash = note.path.lastIndexOf('/')
         const option = { label: names.get(note.id), apply: applyLink }
         if (slash > 0) option.detail = note.path.slice(0, slash)

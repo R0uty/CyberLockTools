@@ -38,3 +38,23 @@ describe('SidePane backlinks', () => {
     expect(screen.getByText('No backlinks')).toBeTruthy()
   })
 })
+
+describe('SidePane outline and long fences', () => {
+  it('keeps a ```` fence open across an inner ``` line', () => {
+    const target = mk('Target.md', '# Top\n````\n```\n# Hidden\n[[Recon]]\n````\n## After')
+    const recon = mk('Recon.md')
+    render(<SidePane note={target} notes={[target, recon]} onOpenNote={() => {}} />)
+    const items = screen.getAllByRole('listitem').map((li) => li.textContent)
+    expect(items).toEqual(['Top', 'After'])
+    cleanup()
+    render(<SidePane note={recon} notes={[target, recon]} onOpenNote={() => {}} />)
+    expect(screen.getByText('No backlinks')).toBeTruthy()
+  })
+
+  it('finds links after a properly closed ```` fence', () => {
+    const target = mk('Target.md')
+    const a = mk('Alpha.md', '````\n```\n````\nsee [[Target]]')
+    render(<SidePane note={target} notes={[target, a]} onOpenNote={() => {}} />)
+    expect(screen.getByRole('button', { name: /Alpha/ }).textContent).toContain('see [[Target]]')
+  })
+})

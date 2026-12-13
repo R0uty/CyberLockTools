@@ -1,7 +1,8 @@
 import { dump, load } from 'js-yaml'
 
 const MAX_NAME_LENGTH = 120
-const RESERVED_RUN = /\s*[\\/:*?"<>|]+\s*/g
+// Path and OS-reserved characters, plus #, [ and ], which would break a [[link]] to the note.
+const RESERVED_RUN = /\s*[\\/:*?"<>|#[\]]+\s*/g
 const FRONTMATTER = /^---\r?\n(?:([\s\S]*?)\r?\n)?---[ \t]*(?:\r?\n|$)/
 
 export function sanitizeFileName(name) {

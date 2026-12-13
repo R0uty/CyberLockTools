@@ -1,6 +1,14 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { load } from 'js-yaml'
 import { createNote } from './note.js'
-import { buildBacklinks, linkNameFor, linkNamesFor, parseLinks, renameLinks, resolveLink } from './links.js'
+import {
+  buildBacklinks, linkNameFor, linkNamesFor, linkRoundTrips, parseLinks, renameLinks, resolveLink,
+} from './links.js'
+
+vi.mock('js-yaml', async (importOriginal) => {
+  const actual = await importOriginal()
+  return { ...actual, load: vi.fn(actual.load) }
+})
 
 const mk = (path, body = '', id) => createNote({ vaultId: 'v', path, body, id: id ?? path })
 
@@ -37,6 +45,25 @@ describe('parseLinks', () => {
 
   it('finds links after a closed fence', () => {
     expect(parseLinks('```\n[[a]]\n```\n[[b]]').map((l) => l.target)).toEqual(['b'])
+  })
+
+  it('closes a fence only on a run of the same character at least as long', () => {
+    expect(parseLinks('````\n```\n[[Recon]]\n````')).toEqual([])
+    expect(parseLinks('````md\n[[a]]\n```\n[[b]]\n````\n[[c]]').map((l) => l.target)).toEqual(['c'])
+    expect(parseLinks('~~~~\n~~~\n[[a]]\n~~~~~\n[[b]]').map((l) => l.target)).toEqual(['b'])
+    expect(parseLinks('```\n[[a]]\n``` x\n[[b]]\n```\n[[c]]').map((l) => l.target)).toEqual(['c'])
+  })
+
+  it('does not open a backtick fence whose info string has a backtick', () => {
+    expect(parseLinks('```a`b [[x]]\n[[y]]').map((l) => l.target)).toEqual(['x', 'y'])
+  })
+
+  it('finds frontmatter without parsing its YAML', () => {
+    load.mockClear()
+    const body = '---\ntags: [a]\n---\n[[Y]]'
+    expect(parseLinks(body).map((l) => l.target)).toEqual(['Y'])
+    expect(parseLinks('---\nbad: [\n---\n[[Z]]').map((l) => l.target)).toEqual(['Z'])
+    expect(load).not.toHaveBeenCalled()
   })
 
   it('ignores embeds and empty or multiline links', () => {
@@ -137,10 +164,37 @@ describe('renameLinks', () => {
     expect(renameLinks(body, before, [before, other], [after, other])).toBe(body)
   })
 
+  it('rewrites links that the renamed note would take over to their folder form', () => {
+    const login = mk('a/Login.md', '', 'l')
+    const renamed = { ...before, path: 'Login.md' }
+    const body = 'see [[Login#Auth|in]] and [[Recon]] and [[Other]]'
+    expect(renameLinks(body, before, [before, login, other], [renamed, login, other]))
+      .toBe('see [[a/Login#Auth|in]] and [[Login]] and [[Other]]')
+  })
+
+  it('returns null when the new link text would not parse back', () => {
+    const hashed = { ...before, path: 'C# notes.md' }
+    expect(renameLinks('[[Recon]]', before, [before, other], [hashed, other])).toBeNull()
+    expect(renameLinks('[[Other]]', before, [before, other], [hashed, other])).toBe('[[Other]]')
+  })
+
   it('writes the folder form when the new name is ambiguous', () => {
     const dup = mk('x/Scope.md')
     const inFolder = { ...before, path: 'a/Scope.md' }
     const r = renameLinks('[[Recon#H]]', before, [before, dup], [inFolder, dup])
     expect(r).toBe('[[a/Scope#H]]')
+  })
+})
+
+describe('linkRoundTrips', () => {
+  it('is true only when [[name]] parses to one link that resolves to the note', () => {
+    const recon = mk('Recon.md')
+    const hash = mk('C# notes.md')
+    const bracket = mk('a]b.md')
+    const notes = [recon, hash, bracket]
+    expect(linkRoundTrips('Recon', recon, notes)).toBe(true)
+    expect(linkRoundTrips('C# notes', hash, notes)).toBe(false)
+    expect(linkRoundTrips('a]b', bracket, notes)).toBe(false)
+    expect(linkRoundTrips('Recon', hash, notes)).toBe(false)
   })
 })
