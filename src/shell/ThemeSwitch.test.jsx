@@ -35,4 +35,14 @@ describe('ThemeSwitch', () => {
     expect(screen.getByRole('button', { name: 'Light' }).getAttribute('aria-pressed')).toBe('true')
     expect(document.documentElement.dataset.theme).toBe('light')
   })
+
+  it('falls back to System when another tab clears storage', () => {
+    render(<ThemeSwitch />)
+    fireEvent.click(screen.getByRole('button', { name: 'Lamplight' }))
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key: null }))
+    })
+    expect(screen.getByRole('button', { name: 'System' }).getAttribute('aria-pressed')).toBe('true')
+    expect(document.documentElement.hasAttribute('data-theme')).toBe(false)
+  })
 })

@@ -1,6 +1,6 @@
 # Rootbook Vellum by lamplight (dark variant)
 
-Status: approved by the user, 2026-12-13.
+Status: approved by the user, 2026-12-13; implemented on branch rootbook-lamplight.
 Mockup: https://claude.ai/artifact/1P8X52BLMhdRhu1BP7PJ29, board "A2. Vellum by lamplight". The mockup is the reference for the look; this document is the reference for scope and rules.
 Builds on: `docs/superpowers/specs/2026-12-13-rootbook-vellum-redesign-design.md` (the light Vellum spec, now on main).
 
@@ -66,7 +66,7 @@ The user chose approach 1.
 | `--ink-faint` | `#685742` | `#ad9874` | captions, secondary |
 | `--rule` | `#cdbf9f` | `#3e3226` | hairlines |
 | `--rule-strong` | `#b9a882` | `#56462f` | plate frames |
-| `--rule-control` | `#857150` | `#8a7452` | control borders |
+| `--rule-control` | `#857150` | `#8d7755` | control borders |
 | `--rubric` | `#8e2219` | `#e57a63` | red headings, drop cap, ticks, findings |
 | `--lapis` | `#2c4a8a` | `#93b2ec` | links, focus |
 | `--ochre` | `#7d5a10` | `#d9a845` | warning |
@@ -78,6 +78,8 @@ The user chose approach 1.
 | `--flow-vulnerability` | `#a4481c` | `#e9965f` | |
 | `--flow-exploitation` | `#8e2219` | `#e57a63` | |
 | `--flow-analysis` | `#5c4a36` | `#c6ad89` | |
+
+Ruling (build): `--rule-control` lamplight is `#8d7755`, not `#8a7452`, because the first value was 2.91:1 on lamplight `--selected` (needs 3:1).
 
 Status tokens (`--error`, `--warning`, `--success`, `--info`) stay aliases and follow automatically.
 
@@ -96,7 +98,7 @@ Active fills (pressed toggles, active filter pills, primary buttons) keep using 
 
 - **Choices:** Light, System, Lamplight. Default is System.
 - **Saved** in this browser's local storage, through the existing `src/utils/localStorage.js` helpers, under one key. A missing or unknown value means System.
-- **Applied before the shell paints:** `src/main.jsx` reads the saved choice and sets `data-theme` on `<html>` before rendering, so a forced choice never flashes the other theme. System needs nothing set.
+- **Applied before the shell paints:** `src/main.jsx` reads the saved choice and sets `data-theme` on `<html>` before rendering (backstop; `public/theme-init.js` does it before first paint), so a forced choice never flashes the other theme. System needs nothing set.
 - **Contents column:** a small "Reading light" three-way control at the foot of the column, above "Notes are stored in this browser", as in the mockup. It is a real radio group (or pressed buttons with `aria-pressed`), reachable by keyboard, with visible focus.
 - **Palette:** three commands, "Theme: Light", "Theme: System", "Theme: Lamplight", in a "Settings" group.
 - **Small screens:** at the 699px breakpoint the control stays in the contents drawer.

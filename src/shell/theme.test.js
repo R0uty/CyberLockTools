@@ -47,11 +47,31 @@ describe('theme', () => {
     expect(document.documentElement.hasAttribute('data-theme')).toBe(false)
   })
 
-  it('theme-init.js uses the same key and values', () => {
-    const script = readFileSync('public/theme-init.js', 'utf8')
-    expect(script).toContain("'rootbook.theme'")
-    expect(script).toContain("'light'")
-    expect(script).toContain("'dark'")
+  describe('public/theme-init.js', () => {
+    const run = () => new Function(readFileSync('public/theme-init.js', 'utf8'))()
+    const attr = () => document.documentElement.getAttribute('data-theme')
+
+    it.each([['dark', 'dark'], ['light', 'light'], ['system', null], ['sepia', null]])(
+      'stored %s gives data-theme %s',
+      (stored, expected) => {
+        window.localStorage.setItem(THEME_KEY, stored)
+        run()
+        expect(attr()).toBe(expected)
+      },
+    )
+
+    it('leaves data-theme off when nothing is stored', () => {
+      run()
+      expect(attr()).toBeNull()
+    })
+
+    it('does not throw or set anything when storage is blocked', () => {
+      vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+        throw new Error('blocked')
+      })
+      expect(run).not.toThrow()
+      expect(attr()).toBeNull()
+    })
   })
 
   it('index.html applies the saved theme before the app script', () => {

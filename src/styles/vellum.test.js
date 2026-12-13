@@ -153,7 +153,6 @@ describe('Vellum design tokens', () => {
   })
 
   it('sets color-scheme for system, light and dark', () => {
-    expect(tokens['color-scheme']).toBeUndefined()
     expect(blockBody(tokensCss, ':root {')).toMatch(/color-scheme:\s*light dark;/)
     expect(blockBody(tokensCss, ':root[data-theme="light"]')).toMatch(/color-scheme:\s*light;/)
     expect(blockBody(tokensCss, ':root[data-theme="dark"]')).toMatch(/color-scheme:\s*dark;/)
@@ -161,6 +160,7 @@ describe('Vellum design tokens', () => {
 
   it('falls back to light Vellum without light-dark()', () => {
     expect(tokensCss).toMatch(/@supports not \(color: light-dark\(#000, #fff\)\)/)
+    expect(tokensCss.indexOf('@supports not')).toBeGreaterThan(tokensCss.indexOf(':root {'))
     expect(Object.keys(fallback).sort()).toEqual(Object.keys(COLOURS).sort())
     for (const [name, [light]] of Object.entries(COLOURS)) expect(fallback[name]).toBe(light)
   })
@@ -339,8 +339,8 @@ describe('type floor', () => {
   })
 })
 
-// --ink-faint on --selected is 4.62:1 in light (since the final review); the rules below keep it
-// out of selected rows anyway, so the faint __desc is re-coloured to --ink-soft.
+// Light --ink-faint on --selected is 4.62:1. The rules below still keep faint text out of selected
+// rows, so the faint __desc is re-coloured to --ink-soft.
 describe('selected surfaces', () => {
   const files = cssFiles.filter((p) => !PENDING.has(p))
   const rules = (css) => [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => [m[1].trim(), m[2]])

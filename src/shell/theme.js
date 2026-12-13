@@ -29,8 +29,9 @@ export function useTheme() {
   useEffect(() => {
     const sync = () => setChoice(readTheme())
     const onStorage = (event) => {
-      if (event.key !== THEME_KEY) return
-      const next = THEMES.includes(event.newValue) ? event.newValue : 'system'
+      // A null key means another tab called localStorage.clear().
+      if (event.key !== null && event.key !== THEME_KEY) return
+      const next = event.key !== null && THEMES.includes(event.newValue) ? event.newValue : 'system'
       applyTheme(next)
       setChoice(next)
     }

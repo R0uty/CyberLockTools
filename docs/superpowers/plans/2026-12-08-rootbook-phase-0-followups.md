@@ -12,7 +12,7 @@ These items came out of the phase 0 reviews and were deliberately left for later
   - Only the active tab is rendered, so legacy pages lose their state when you switch tabs.
   - Legacy pages are still dark inside the light shell.
 - **Theme and drawer.**
-  - There is no `data-theme="light"` override for users whose operating system is dark.
+  - Resolved: the Reading light switch overrides a dark operating system (`data-theme="light"`).
   - The drawer has no Escape key or backdrop to close it.
 - **Back button.** It now leaves the app, because browser history was replaced by tabs.
 - **File tree.**
@@ -148,4 +148,4 @@ The final phase 1 review rated all of these "can wait".
 
 ## Vellum redesign follow-ups
 
-- Dark Vellum ("by lamplight") is not built; the app is light only.
+- Dark Vellum ("by lamplight") shipped: it follows the system, and the Reading light switch (Light, System, Lamplight) overrides it. Browsers without `light-dark()` get light Vellum.
