@@ -1,6 +1,6 @@
 /* Rootbook shell in Vellum: a bound book with a contents leaf, ribbon tabs, the page and margin notes. */
 
-/* Base. Later than App.css, so these win over its dark body. */
+/* Base. Shell.jsx imports App.css before any component that loads this file, so these win over its dark body. */
 body {
   font-family: var(--font-body);
   font-size: var(--text-base);
@@ -207,6 +207,11 @@ body {
 
 .rb-note__modes button:focus-visible {
   outline-offset: -2px;
+}
+
+/* Lapis cannot be seen on the ink of the pressed mode, so its ring is drawn in page colour. */
+.rb-note__modes button[aria-pressed='true']:focus-visible {
+  outline-color: var(--page);
 }
 
 .rb-note__status {
@@ -671,6 +676,7 @@ body {
 
 /* Rubric headings: the contents column's and the margin notes'. */
 .rb-shell .rb-side__heading,
+.rb-shell .rb-left__heading,
 .rb-shell .rb-library__heading {
   color: var(--rubric);
 }
@@ -783,16 +789,6 @@ body {
   margin-top: 6px;
 }
 
-/* The "Notes" rubric. FileTree names its tree only for assistive tech, so this label is decorative (empty alt text). */
-.rb-shell .rb-left__tree::before {
-  content: 'Notes';
-  content: 'Notes' / '';
-  display: block;
-  margin: 18px 10px 4px;
-  font: italic 400 18px/1.3 var(--font-display);
-  color: var(--rubric);
-}
-
 .rb-shell .rb-left__hint {
   margin: 0;
   padding: 8px 10px;
@@ -804,6 +800,7 @@ body {
   padding: 0;
 }
 
+.rb-shell .rb-left__heading,
 .rb-shell .rb-library__heading {
   margin: 18px 10px 4px;
   padding: 0;
@@ -931,7 +928,7 @@ body {
   flex: none;
   align-items: flex-start;
   max-width: 220px;
-  padding-bottom: 6px;
+  padding-bottom: 9px;
   color: var(--ink);
   background: var(--tab);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%);
@@ -975,6 +972,10 @@ body {
 
 .rb-shell .rb-tabs__item.is-active .rb-tabs__close {
   margin-top: 9px;
+}
+
+.rb-shell .rb-tabs__item.is-active :is(.rb-tabs__tab, .rb-tabs__close):focus-visible {
+  outline-color: var(--page);
 }
 
 .rb-shell .rb-tabs__close:hover {
@@ -1206,6 +1207,8 @@ body {
 
   .rb-shell .rb-tabs__tab[aria-selected="true"] {
     border: 2px solid CanvasText;
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
   }
 
   .rb-tree__note.is-active,

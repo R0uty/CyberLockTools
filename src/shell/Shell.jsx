@@ -1,4 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
+// Legacy styles and tokens first: the components below pull in shell.css, which must come after App.css.
+import '../styles/app/App.css'
+import '../styles/shell/tokens.css'
 import FileTree from './FileTree.jsx'
 import NotePane from './NotePane.jsx'
 import SidePane from './SidePane.jsx'
@@ -13,8 +16,6 @@ import { loadWorkspace, saveWorkspace, tabKey, workspaceReducer } from './worksp
 import { sanitizeFileName, titleFromPath } from '../vault/note.js'
 import { resolveLink } from '../vault/links.js'
 import { titleForSlug } from '../blocks/toolSlugs.js'
-import '../styles/app/App.css'
-import '../styles/shell/tokens.css'
 import '../styles/shell/shell.css'
 
 const NEW_VAULT = '__new_vault__'
@@ -368,6 +369,7 @@ export default function Shell({ store, storageKind }) {
         </div>
 
         <div className="rb-left__tree">
+          <h2 className="rb-left__heading">Notes</h2>
           {notesError ? (
             <p className="rb-error" role="alert">{`Could not load notes: ${notesError}`}</p>
           ) : vaultId ? (

@@ -38,7 +38,7 @@ const theme = EditorView.theme({
 
 const codeFont = syntaxHighlighting(
   HighlightStyle.define([
-    { tag: tags.monospace, fontFamily: "'IBM Plex Mono', monospace", fontSize: '13px' },
+    { tag: tags.monospace, fontFamily: 'var(--font-mono)', fontSize: 'var(--text-mono)' },
   ]),
 )
 

@@ -229,6 +229,23 @@ describe('shell', () => {
   it('shell drops the binding on phones', () => {
     const phone = mediaBlock(shell, 'max-width:\\s*699px')
     expect(phone).toMatch(/\.rb-shell\s*(,[^{]*)?\{[^}]*padding:\s*0\s*;/)
+    expect(phone).toMatch(/\.rb-shell::after\s*\{[^}]*display:\s*none/)
+    expect(phone).toMatch(/\.rb-shell \.rb-main\s*\{[^}]*background-image:\s*none/)
+  })
+
+  it('shell loads App.css and tokens.css before any shell component and its shell.css', () => {
+    const imports = read('src/shell/Shell.jsx').split('\n').filter((line) => /^import\b/.test(line))
+    const app = imports.findIndex((line) => line.includes('styles/app/App.css'))
+    const tokens = imports.findIndex((line) => line.includes('styles/shell/tokens.css'))
+    const firstLocal = imports.findIndex((line) => /from '\.\.?\//.test(line) || /^import '\.\//.test(line))
+    expect(app).toBeGreaterThan(-1)
+    expect(tokens).toBeGreaterThan(app)
+    expect(firstLocal).toBeGreaterThan(tokens)
+  })
+
+  it('shell keeps focus visible on dark controls', () => {
+    expect(shell).toMatch(/\.rb-tabs__item\.is-active :is\(\.rb-tabs__tab, \.rb-tabs__close\):focus-visible[^{]*\{[^}]*outline-color:\s*var\(--page\)/)
+    expect(shell).toMatch(/\.rb-note__modes button\[aria-pressed='true'\]:focus-visible\s*\{[^}]*outline-color:\s*var\(--page\)/)
   })
 
   it('shell keeps tabs and plates visible in forced colours', () => {
@@ -236,6 +253,7 @@ describe('shell', () => {
     expect(forced).toMatch(/\.rb-tabs__tab/)
     expect(forced).toMatch(/\.rb-block/)
     expect(forced).toMatch(/border:\s*1px solid CanvasText/)
+    expect(forced).toMatch(/\.rb-tabs__tab\[aria-selected="true"\]\s*\{[^}]*outline:\s*2px solid Highlight/)
   })
 
   it('shell has a lapis focus ring', () => {
