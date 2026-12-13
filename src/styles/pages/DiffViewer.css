@@ -1,7 +1,7 @@
 .diff-viewer-page .tool-section {
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(192, 192, 192, 0.12);
-  border-radius: 16px;
+  background: var(--page);
+  border: 1px solid var(--rule);
+  border-radius: 2px;
   padding: 1.35rem;
 }
 
@@ -41,9 +41,9 @@
 
 .diff-stats-grid div {
   padding: 1rem;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(192, 192, 192, 0.1);
+  border-radius: 2px;
+  background: var(--field);
+  border: 1px solid var(--rule);
 }
 
 .diff-stats-grid strong,
@@ -53,16 +53,15 @@
 
 .diff-stats-grid strong {
   margin-bottom: 0.4rem;
-  font-size: 0.78rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #9f9f9f;
+  font-size: var(--text-small);
+  font-weight: 600;
+  color: var(--ink-soft);
 }
 
 .diff-stats-grid span {
-  color: #f1f1f1;
+  color: var(--ink);
   font-size: 1.2rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .diff-results-header {
@@ -75,14 +74,14 @@
 
 .diff-results-header p {
   margin: 0;
-  color: #bcbcbc;
+  color: var(--ink-soft);
 }
 
 .diff-table {
-  border: 1px solid rgba(192, 192, 192, 0.12);
-  border-radius: 16px;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
   overflow: hidden;
-  background: rgba(10, 10, 10, 0.72);
+  background: var(--field);
 }
 
 .diff-table-head,
@@ -92,17 +91,15 @@
 }
 
 .diff-table-head {
-  background: rgba(255, 255, 255, 0.04);
-  border-bottom: 1px solid rgba(192, 192, 192, 0.12);
+  background: var(--leaf);
+  border-bottom: 1px solid var(--rule);
 }
 
 .diff-table-head span {
   padding: 0.85rem 1rem;
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #aaaaaa;
+  font-size: var(--text-small);
+  font-weight: 600;
+  color: var(--ink-soft);
 }
 
 .diff-table-body {
@@ -111,7 +108,7 @@
 }
 
 .diff-row + .diff-row {
-  border-top: 1px solid rgba(192, 192, 192, 0.08);
+  border-top: 1px solid var(--rule);
 }
 
 .diff-row--same {
@@ -119,11 +116,27 @@
 }
 
 .diff-row--added {
-  background: linear-gradient(90deg, transparent 0%, rgba(103, 184, 130, 0.12) 100%);
+  background: color-mix(in srgb, var(--success) 12%, transparent);
 }
 
 .diff-row--removed {
-  background: linear-gradient(90deg, rgba(189, 86, 86, 0.12) 0%, transparent 100%);
+  background: color-mix(in srgb, var(--error) 12%, transparent);
+}
+
+.diff-row--added .diff-line-text {
+  color: var(--success);
+}
+
+.diff-row--removed .diff-line-text {
+  color: var(--error);
+}
+
+.diff-row--removed .diff-cell:first-child .diff-line-text::before {
+  content: '- ';
+}
+
+.diff-row--added .diff-cell:last-child .diff-line-text::before {
+  content: '+ ';
 }
 
 .diff-cell {
@@ -135,20 +148,21 @@
 }
 
 .diff-cell + .diff-cell {
-  border-left: 1px solid rgba(192, 192, 192, 0.08);
+  border-left: 1px solid var(--rule);
 }
 
 .diff-line-number {
-  color: #777;
-  font-size: 0.8rem;
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
   text-align: right;
   user-select: none;
 }
 
 .diff-line-text {
-  color: #ececec;
-  font-family: 'Courier New', monospace;
-  font-size: 0.88rem;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
   line-height: 1.65;
   white-space: pre-wrap;
   word-break: break-word;
@@ -173,6 +187,6 @@
 
   .diff-cell + .diff-cell {
     border-left: 0;
-    border-top: 1px solid rgba(192, 192, 192, 0.08);
+    border-top: 1px solid var(--rule);
   }
 }

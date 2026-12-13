@@ -1,12 +1,12 @@
 .mode-selector {
   margin-bottom: 1.5rem;
   padding-bottom: 1rem;
-  border-bottom: 1px solid rgba(192, 192, 192, 0.12);
+  border-bottom: 1px solid var(--rule);
 }
 
 .mode-label {
   margin-right: 2rem;
-  font-size: 14px;
+  font-size: var(--text-small);
 }
 
 .mode-label:last-child {
@@ -15,6 +15,7 @@
 
 .mode-radio {
   margin-right: 0.5rem;
+  accent-color: var(--rubric);
 }
 
 .form-section {
@@ -24,28 +25,34 @@
 .field-label {
   display: block;
   margin-bottom: 0.5rem;
-  font-weight: bold;
+  font-weight: 600;
 }
 
 .algo-select {
   padding: 0.75rem;
-  border: 1px solid rgba(192, 192, 192, 0.14);
-  border-radius: 8px;
-  font-size: 0.875rem;
+  border: 1px solid var(--rule-control);
+  border-radius: 2px;
+  font-size: var(--text-small);
   min-width: 150px;
-  background: rgba(9, 9, 9, 0.75);
-  color: #ececec;
+  background: var(--field);
+  color: var(--ink);
 }
 
 .secret-input {
   width: 100%;
   padding: 0.75rem;
-  border: 1px solid rgba(192, 192, 192, 0.14);
-  border-radius: 8px;
-  font-size: 0.875rem;
+  border: 1px solid var(--rule-control);
+  border-radius: 2px;
+  font-size: var(--text-small);
   box-sizing: border-box;
-  background: rgba(9, 9, 9, 0.75);
-  color: #ececec;
+  background: var(--field);
+  color: var(--ink);
+}
+
+.algo-select:focus,
+.secret-input:focus,
+.jwt-textarea:focus {
+  border-color: var(--lapis);
 }
 
 .jwt-input-grid {
@@ -58,13 +65,13 @@
 .jwt-textarea {
   width: 100%;
   padding: 0.75rem;
-  border: 1px solid rgba(192, 192, 192, 0.14);
-  border-radius: 8px;
-  font-size: 0.82rem;
-  font-family: 'Courier New', monospace;
+  border: 1px solid var(--rule-control);
+  border-radius: 2px;
+  font-size: var(--text-mono);
+  font-family: var(--font-mono);
   box-sizing: border-box;
-  background: rgba(9, 9, 9, 0.75);
-  color: #ececec;
+  background: var(--field);
+  color: var(--ink);
   resize: vertical;
 }
 
@@ -82,9 +89,9 @@
 }
 
 .info-box--gray {
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(192, 192, 192, 0.1);
-  border-radius: 12px;
+  background: var(--page);
+  border: 1px solid var(--rule);
+  border-radius: 2px;
 }
 
 .info-box--mt {
@@ -96,22 +103,22 @@
 }
 
 .jwt-token-display {
-  background: rgba(10, 10, 10, 0.72);
-  color: #ececec;
+  background: var(--field);
+  color: var(--ink);
   padding: 0.9rem 1rem;
-  border-radius: 10px;
+  border-radius: 2px;
   margin-top: 0.5rem;
-  font-family: 'Courier New', monospace;
-  font-size: 0.82rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
   line-height: 1.65;
   word-break: break-all;
-  border: 1px solid rgba(192, 192, 192, 0.1);
+  border: 1px solid var(--rule);
 }
 
 .jwt-copy-btn {
   margin-left: 10px;
   padding: 4px 8px;
-  font-size: 11px;
+  font-size: var(--text-small);
   cursor: pointer;
 }
 
@@ -122,13 +129,13 @@
 }
 
 .jwt-pre {
-  background: rgba(10, 10, 10, 0.72);
-  color: #ececec;
+  background: var(--field);
+  color: var(--ink);
   padding: 0.75rem 0.9rem;
-  border-radius: 10px;
-  font-size: 0.82rem;
-  font-family: 'Courier New', monospace;
-  border: 1px solid rgba(192, 192, 192, 0.1);
+  border-radius: 2px;
+  font-size: var(--text-mono);
+  font-family: var(--font-mono);
+  border: 1px solid var(--rule);
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -141,19 +148,20 @@
 .verify-status {
   margin-bottom: 1rem;
   padding: 0.75rem;
-  border-radius: 5px;
+  border-radius: 2px;
+  border: 1px solid var(--rule);
+  border-left-width: 3px;
+  color: var(--ink);
 }
 
 .verify-status--valid {
-  background: rgba(103, 184, 130, 0.1);
-  border: 1px solid rgba(103, 184, 130, 0.2);
-  color: #8fd4a8;
+  background: color-mix(in srgb, var(--success) 10%, transparent);
+  border-left-color: var(--success);
 }
 
 .verify-status--error {
-  background: rgba(189, 86, 86, 0.1);
-  border: 1px solid rgba(189, 86, 86, 0.2);
-  color: #f0b0b0;
+  background: color-mix(in srgb, var(--error) 10%, transparent);
+  border-left-color: var(--error);
 }
 
 .jwt-verify-section {
@@ -161,7 +169,7 @@
 }
 
 .jwt-expiration-info {
-  font-size: 13px;
+  font-size: var(--text-small);
 }
 
 @media (max-width: 768px) {

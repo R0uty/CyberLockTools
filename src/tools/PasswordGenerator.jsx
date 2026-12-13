@@ -107,12 +107,11 @@ export default function PasswordGenerator() {
   }
 
   const getStrengthColor = () => {
-    if (!strength) return '#ddd'
+    if (!strength) return 'var(--rule)'
     const score = strength.score
-    if (score >= 80) return '#28a745'
-    if (score >= 60) return '#17a2b8'
-    if (score >= 40) return '#ffc107'
-    return '#dc3545'
+    if (score >= 60) return 'var(--success)'
+    if (score >= 40) return 'var(--warning)'
+    return 'var(--error)'
   }
 
   return (

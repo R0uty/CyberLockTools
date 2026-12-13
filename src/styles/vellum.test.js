@@ -8,27 +8,14 @@ const ROOT = join(import.meta.dirname, '..', '..')
 const read = (p) => readFileSync(join(ROOT, p), 'utf8')
 
 // Files that still hold raw colours or dark rules. Each task removes the files it moves.
-export const PENDING = new Set([
-  'src/styles/pages/CORSAnalyzer.css',
-  'src/styles/pages/DiffViewer.css',
-  'src/styles/pages/HTTPHeadersParser.css',
-  'src/styles/pages/JWTDebugger.css',
-  'src/styles/pages/JWTEncoder.css',
-  'src/styles/pages/MarkdownPreview.css',
-  'src/styles/pages/PasswordGenerator.css',
-  'src/styles/pages/QRCodeGenerator.css',
-  'src/styles/pages/RegexTester.css',
-  'src/styles/pages/SubnetCalculator.css',
-  'src/styles/pages/UUIDGenerator.css',
-  'src/tools/MarkdownPreview.jsx',
-  'src/tools/PasswordGenerator.jsx',
-  'src/tools/QRCodeGenerator.jsx',
-])
+export const PENDING = new Set([])
 
 // Files that may keep raw colours for good: { 'repo/relative/path.jsx': 'reason' }.
 export const ALLOW = {
   'src/tools/ColorConverter.jsx': 'user-chosen and sample colours are data',
   'src/tools/CSSBeautifier.jsx': 'the example CSS it loads is sample input, not styling',
+  'src/tools/QRCodeGenerator.jsx': 'QR codes must be true black on white to scan',
+  'src/tools/MarkdownPreview.jsx': 'exported document stays neutral and works outside the app',
 }
 
 function walk(dir, keep) {

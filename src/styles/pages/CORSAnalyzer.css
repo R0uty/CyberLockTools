@@ -1,7 +1,7 @@
 .cors-analyzer-page .tool-section {
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(192, 192, 192, 0.12);
-  border-radius: 16px;
+  background: var(--page);
+  border: 1px solid var(--rule);
+  border-radius: 2px;
   padding: 1.35rem;
 }
 
@@ -27,10 +27,10 @@
   gap: 0.75rem;
   align-items: flex-start;
   padding: 0.95rem 1rem;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(192, 192, 192, 0.08);
-  color: #dddddd;
+  border-radius: 2px;
+  background: var(--field);
+  border: 1px solid var(--rule);
+  color: var(--ink);
 }
 
 .cors-checkbox input {
@@ -47,15 +47,15 @@
 
 .cors-summary-grid,
 .cors-policy-grid {
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
 }
 
 .cors-summary-grid div,
 .cors-policy-grid div {
   padding: 1rem;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(192, 192, 192, 0.08);
+  border-radius: 2px;
+  background: var(--field);
+  border: 1px solid var(--rule);
 }
 
 .cors-summary-grid strong,
@@ -69,23 +69,21 @@
 .cors-policy-grid strong,
 .cors-finding-level {
   margin-bottom: 0.35rem;
-  color: #9f9f9f;
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+  font-weight: 600;
 }
 
 .cors-summary-grid span,
 .cors-policy-grid span {
-  color: #f1f1f1;
-  font-size: 1.05rem;
-  font-weight: 700;
+  color: var(--ink);
+  font-size: var(--text-base);
+  font-weight: 600;
 }
 
 .cors-summary-verdict {
   margin: 1rem 0 0;
-  color: #d9d9d9;
+  color: var(--ink-soft);
 }
 
 .cors-results-header {
@@ -97,29 +95,36 @@
 }
 
 .cors-findings-grid {
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
 }
 
 .cors-finding-card {
   padding: 1rem;
-  border-radius: 16px;
-  border: 1px solid rgba(192, 192, 192, 0.12);
-  background: rgba(255, 255, 255, 0.03);
+  border-radius: 2px;
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--lapis);
+  background: var(--field);
+  min-width: 0;
 }
 
+/* Severity: the level word stays in the text; the bar is heavier for high. */
 .cors-finding-card--high {
-  background: rgba(190, 90, 90, 0.12);
-  border-color: rgba(190, 90, 90, 0.22);
+  background: color-mix(in srgb, var(--error) 8%, transparent);
+  border-left: 6px solid var(--error);
 }
 
 .cors-finding-card--medium {
-  background: rgba(204, 168, 83, 0.12);
-  border-color: rgba(204, 168, 83, 0.22);
+  background: color-mix(in srgb, var(--warning) 8%, transparent);
+  border-left-color: var(--warning);
 }
 
 .cors-finding-card--low {
-  background: rgba(103, 184, 130, 0.1);
-  border-color: rgba(103, 184, 130, 0.18);
+  background: color-mix(in srgb, var(--success) 8%, transparent);
+  border-left-color: var(--success);
+}
+
+.cors-finding-card--info {
+  border-left-color: var(--info);
 }
 
 .cors-finding-card h4 {
@@ -128,7 +133,7 @@
 
 .cors-finding-card p {
   margin: 0;
-  color: #dfdfdf;
+  color: var(--ink);
 }
 
 @media (max-width: 768px) {
