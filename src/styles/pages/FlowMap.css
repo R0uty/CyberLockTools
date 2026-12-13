@@ -444,9 +444,11 @@
   stroke: var(--rule-control);
 }
 
+/* Class plus pseudo-class beats the state rules below, so focus shows on current, done and locked nodes. */
 .flow-map-node:focus-visible {
-  stroke: var(--lapis);
-  stroke-width: 1.6;
+  stroke: var(--ink);
+  stroke-width: 1.8;
+  stroke-dasharray: 2 1;
 }
 
 .flow-map-node--done {

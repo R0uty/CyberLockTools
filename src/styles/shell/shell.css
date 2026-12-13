@@ -920,6 +920,8 @@ body {
   gap: 6px;
   min-width: 0;
   overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule-control) transparent;
 }
 
 /* The ribbon wraps the tab and its close button, so the × sits on the ribbon. */
@@ -1186,6 +1188,10 @@ body {
   font-size: var(--text-small);
   font-style: italic;
   color: var(--ink-faint);
+}
+
+.rb-shell .rb-palette__option.is-active .rb-palette__group {
+  color: var(--ink-soft);
 }
 
 .rb-shell .rb-palette__empty {

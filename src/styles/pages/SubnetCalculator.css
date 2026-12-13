@@ -207,7 +207,7 @@
 
 .subnet-example-btn {
   background-color: var(--field);
-  border: 1px solid var(--rule);
+  border: 1px solid var(--rule-control);
   border-radius: 2px;
   padding: 0.65rem 1rem;
   color: var(--ink);

@@ -140,7 +140,7 @@ export default function Tools({ tools, onToolClick, initialCategory = null }) {
               <div className="tools-search-container">
                 <Search01Icon
                   size={20}
-                  color="var(--rule-strong)"
+                  color="var(--rule-control)"
                   className="tools-search-icon"
                 />
                 <input

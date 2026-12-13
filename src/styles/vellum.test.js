@@ -12,7 +12,7 @@ export const PENDING = new Set([])
 
 // Files that may keep raw colours for good: { 'repo/relative/path.jsx': 'reason' }.
 export const ALLOW = {
-  'src/tools/ColorConverter.jsx': 'user-chosen and sample colours are data',
+  'src/tools/ColorConverter.jsx': 'user-chosen and sample colours, and label text picked per user swatch, are data',
   'src/tools/CSSBeautifier.jsx': 'the example CSS it loads is sample input, not styling',
   'src/tools/QRCodeGenerator.jsx': 'QR codes must be true black on white to scan',
   'src/tools/MarkdownPreview.jsx': 'exported document stays neutral and works outside the app',
@@ -58,7 +58,7 @@ const VALUES = {
   '--field': '#fffaf0',
   '--ink': '#2b2118',
   '--ink-soft': '#4a3b2b',
-  '--ink-faint': '#6b5a45',
+  '--ink-faint': '#685742',
   '--rule': '#cdbf9f',
   '--rule-strong': '#b9a882',
   '--rule-control': '#857150',
@@ -96,6 +96,8 @@ const PAIRS = [
   ),
   ['--ink', '--selected', 4.5],
   ['--ink-soft', '--selected', 4.5],
+  ['--ink-faint', '--selected', 4.5],
+  ['--page', '--success', 4.5],
   ['--ink', '--tab', 4.5],
   ['--page', '--ink', 4.5],
   ['--page', '--rubric', 4.5],
@@ -219,9 +221,19 @@ describe('shell', () => {
 // Garamond floor: a font size under 15px is only for mono text. A rule passes when every
 // selector in it also has `font-family: var(--font-mono)` (or a mono `font:`) somewhere in the
 // same file, so media-query overrides of mono rules pass. Sizes in em or % are not checked.
-const FLOOR_FILES = ['src/styles/app/App.css', 'src/styles/shell/shell.css']
+const FLOOR_FILES = [
+  'src/styles/app/App.css',
+  'src/styles/shell/shell.css',
+  ...walk('src/styles/pages', (p) => p.endsWith('.css')),
+]
 // { 'file | selector': 'reason' } for small sizes that are deliberately not mono.
-const FLOOR_ALLOW = {}
+const FM = 'src/styles/pages/FlowMap.css'
+const FLOOR_ALLOW = {
+  [`${FM} | .flow-map-flow-badge`]: 'glyph-only check mark in a 20px badge, no words',
+  [`${FM} | .flow-map-details-summary::before`]: 'glyph-only disclosure arrow, no words',
+  [`${FM} | .flow-map-node-check`]: 'SVG check glyph in viewBox units, scales with the graph',
+  [`${FM} | .flow-map-node-label`]: 'SVG label in viewBox units, scales with the graph',
+}
 const SIZE_TOKENS = { '--text-mono': 14, '--text-small': 15, '--text-base': 17 }
 
 function sizeInPx(value) {
@@ -254,7 +266,7 @@ function smallNonMonoSizes(css) {
 
 describe('type floor', () => {
   it.each(FLOOR_FILES)('%s sets no non-mono font size under 15px', (file) => {
-    const offenders = smallNonMonoSizes(read(file)).filter((o) => !(`${file} | ${o.split(':')[0]}` in FLOOR_ALLOW))
+    const offenders = smallNonMonoSizes(read(file)).filter((o) => !(`${file} | ${o.slice(0, o.lastIndexOf(': '))}` in FLOOR_ALLOW))
     expect(offenders).toEqual([])
   })
 
@@ -298,6 +310,16 @@ describe('selected surfaces', () => {
   })
 })
 
+describe('forced colours on tool pages', () => {
+  it('App.css outlines selected and active controls', () => {
+    const css = read('src/styles/app/App.css')
+    const block = /@media\s*\(forced-colors:\s*active\)\s*\{[\s\S]*?outline:\s*2px solid Highlight/.exec(css)
+    expect(block).not.toBeNull()
+    expect(block[0]).toContain('[class*="--selected"]')
+    expect(block[0]).toContain('[class*="--active"]')
+  })
+})
+
 describe('old names are gone', () => {
   it('PENDING is empty', () => {
     expect([...PENDING]).toEqual([])
@@ -305,7 +327,7 @@ describe('old names are gone', () => {
 
   it('uses no retired variable names', () => {
     const files = walk('src', (p) => /\.(css|jsx?)$/.test(p) && p !== 'src/styles/vellum.test.js')
-    const bad = files.filter((p) => /var\(--(paper|grid|panel|red|blue|color-[a-z-]+)\)/.test(read(p)))
+    const bad = files.filter((p) => /var\(--(paper|grid|panel|red|blue|color-[a-z-]+)[,)]/.test(read(p)))
     expect(bad).toEqual([])
   })
 

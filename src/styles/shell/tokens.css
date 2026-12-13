@@ -13,7 +13,7 @@
   /* Ink */
   --ink: #2b2118;
   --ink-soft: #4a3b2b;
-  --ink-faint: #6b5a45;
+  --ink-faint: #685742;
 
   /* Rules */
   --rule: #cdbf9f;
@@ -48,5 +48,4 @@
   --text-base: 17px;
   --text-small: 15px;
   --text-mono: 14px;
-
 }

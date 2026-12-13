@@ -1976,3 +1976,10 @@ h2 {
   font-size: 2rem;
   margin-bottom: 0.5rem;
 }
+
+@media (forced-colors: active) {
+  :is([class*="--selected"], [class*="--active"], .active, .toggle-btn.active) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

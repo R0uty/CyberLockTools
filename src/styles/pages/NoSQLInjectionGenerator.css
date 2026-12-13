@@ -13,8 +13,8 @@
   width: fit-content;
   padding: 0.35rem 0.75rem;
   border-radius: 2px;
-  background: color-mix(in srgb, var(--ink) 5%, transparent);
-  border: 1px solid var(--rule-control);
+  background: var(--leaf);
+  border: 1px solid var(--rule);
   color: var(--ink-soft);
   font-size: var(--text-small);
   font-weight: 600;
@@ -31,8 +31,8 @@
 .nosql-disclaimer,
 .nosql-explanation-box,
 .nosql-empty-state {
-  background: color-mix(in srgb, var(--ink) 5%, transparent);
-  border: 1px solid var(--rule-control);
+  background: var(--leaf);
+  border: 1px solid var(--rule);
   border-radius: 2px;
 }
 
@@ -43,13 +43,13 @@
 .nosql-disclaimer {
   padding: 1.1rem 1.2rem;
   margin-bottom: 1rem;
-  border-color: color-mix(in srgb, var(--lapis) 40%, transparent);
-  background: color-mix(in srgb, var(--lapis) 10%, transparent);
+  border: 2px solid var(--error);
+  background: var(--page);
 }
 
 .nosql-disclaimer h3 {
   margin: 0 0 0.45rem;
-  color: var(--ink);
+  color: var(--rubric);
 }
 
 .nosql-disclaimer p {
@@ -143,7 +143,7 @@
   display: block;
   width: 100%;
   padding: 0.85rem 1rem;
-  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  background: var(--field);
   color: var(--ink-soft);
   border: 1px solid var(--rule-control);
   border-radius: 2px;
@@ -177,7 +177,7 @@
   width: 100%;
   padding: 1rem;
   text-align: left;
-  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  background: var(--page);
   color: var(--ink);
   border: 1px solid var(--rule-control);
   border-radius: 2px;
@@ -207,8 +207,8 @@
   display: inline-flex;
   padding: 0.2rem 0.5rem;
   border-radius: 2px;
-  background: color-mix(in srgb, var(--ink) 5%, transparent);
-  border: 1px solid var(--rule-control);
+  background: var(--page);
+  border: 1px solid var(--rule);
   color: var(--ink-soft);
   font-size: var(--text-small);
   font-weight: 600;

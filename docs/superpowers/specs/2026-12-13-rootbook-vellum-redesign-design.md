@@ -7,7 +7,7 @@ Mockup: https://claude.ai/artifact/1P8X52BLMhdRhu1BP7PJ29 (artboard "A. Vellum")
 
 Every screen of Rootbook should look like one thing, and that thing should feel like a book or grimoire. Today it does not look like one thing at all:
 
-- **The shell** (file tree, tabs, note editor, side pane, palette) uses the graph-paper look: `src/styles/shell/tokens.css` (paper, ink, grid, rule, panel, red, blue) and IBM Plex Sans and Mono.
+- **The shell** (file tree, tabs, note editor, side pane, palette) used the graph-paper look (now removed): `src/styles/shell/tokens.css` (paper, ink, grid, rule, panel, red, blue) and IBM Plex Sans and Mono.
 - **The older pages and the 40 tools** (Tools, Flow Map, Pentesting tools / ToolGuides, Agent skills, Lab Notes classic, About, every `src/tools/*.jsx`) use the old dark-silver look. 42 stylesheets hard-code 360 distinct colour values, and most tool output is set in Courier New. `src/styles/app/App.css` defines `--color-*` variables, but only 2 stylesheets use them.
 
 The user picked the **Vellum** direction from three mockups: light aged pages inside an oxblood leather binding, old-print headings with red rubrication, framed "plates" for tools, margin notes for the side pane.
@@ -62,7 +62,7 @@ Colours (names are the proposed variable names):
 | `--field` | `#fffaf0` | input and select backgrounds |
 | `--ink` | `#2b2118` | body text |
 | `--ink-soft` | `#4a3b2b` | margin text |
-| `--ink-faint` | `#6b5a45` | secondary text, captions (check contrast on `--leaf`) |
+| `--ink-faint` | `#685742` | secondary text, captions (4.62:1 on `--selected`, 5.33:1 on `--leaf`) |
 | `--rule` | `#cdbf9f` | hairlines |
 | `--rule-strong` | `#b9a882` | stronger hairlines (1.95:1, not for control borders) |
 | `--rule-control` | `#857150` | borders of inputs, selects and buttons (3:1 or more on every surface) |
@@ -71,6 +71,8 @@ Colours (names are the proposed variable names):
 | `--selected` | `#dfd2b3` | the current note in the contents |
 | `--ochre` | `#7d5a10` | warning colour, Flow Map testing group |
 | `--tab` | `#c9b78f` | inactive ribbon tabs (ink on it is 7.99:1) |
+
+Ruling P2 (final review): `--ink-faint` is `#685742`, not `#6b5a45`, because the first value was 4.41:1 on `--selected` (the active palette option).
 
 Ruling P1 (made while planning): `--ochre` is `#7d5a10` everywhere in this document, because the first value `#8a6414` was 4.48:1 on `--page`. `--rule-control` and `--tab` are new: control borders must reach 3:1 and `--rule-strong` does not, and `--tab` is the inactive tab colour from the mockup.
 
@@ -116,7 +118,7 @@ Type:
     - a test that fails on any raw colour value (hex, `rgb()`, `rgba()`, named colours other than `transparent`/`currentColor`) in `src/styles/**` and in inline styles in `src/pages`/`src/tools`, outside the one tokens file, with a short written allowlist (QR code black and white, the Color Converter's user-chosen colours, the exported Markdown document);
     - a test that computes contrast for every text/background pair the design uses (the tokens table plus the Flow Map and status colours) and fails under 4.5:1, or 3:1 for large text and non-text marks;
     - a browser check of each page group after it is moved.
-11. **Old variable names** (`--paper`, `--color-*` and the rest) may live on as aliases while the move is in progress, and are deleted in the last step.
+11. (Done, now removed.) **Old variable names** (`--paper`, `--color-*` and the rest) may live on as aliases while the move is in progress, and are deleted in the last step.
 12. **Later ruling P2: the plate lives in the shared CSS.** The full-page plate is the shared `.tool-page` class in `App.css`, which 38 of the 40 tools already use, instead of the container the shell renders tool tabs into (call 2). The result is the same with no markup change, except adding the class to the two tools that lack it.
 13. **Later ruling P3: Flow Map groups are told apart by name.** Seven dark pigments that pass contrast cannot also differ clearly in lightness, so the group name is always shown as text and the colour is a second cue. This relaxes call 3's "told apart by lightness as well as hue".
 

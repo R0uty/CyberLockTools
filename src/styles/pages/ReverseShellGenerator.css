@@ -104,7 +104,7 @@
 .shell-variant-btn {
   padding: 0.75rem;
   background-color: var(--field);
-  border: 1px solid var(--rule);
+  border: 1px solid var(--rule-control);
   border-radius: 2px;
   color: var(--ink);
   cursor: pointer;

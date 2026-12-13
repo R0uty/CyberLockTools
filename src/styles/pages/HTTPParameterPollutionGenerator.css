@@ -11,8 +11,8 @@
   align-items: center;
   padding: 0.35rem 0.75rem;
   border-radius: 2px;
-  background: color-mix(in srgb, var(--ink) 5%, transparent);
-  border: 1px solid var(--rule-control);
+  background: var(--leaf);
+  border: 1px solid var(--rule);
   color: var(--ink-soft);
   font-size: var(--text-small);
   font-weight: 600;
@@ -56,8 +56,8 @@
 .hpp-empty-preview,
 .hpp-card,
 .hpp-info-section {
-  background: color-mix(in srgb, var(--ink) 5%, transparent);
-  border: 1px solid var(--rule-control);
+  background: var(--leaf);
+  border: 1px solid var(--rule);
   border-radius: 2px;
 }
 
@@ -148,7 +148,7 @@
   display: block;
   width: 100%;
   padding: 0.85rem 1rem;
-  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  background: var(--field);
   color: var(--ink-soft);
   border: 1px solid var(--rule-control);
   border-radius: 2px;

@@ -6,16 +6,16 @@
 .csp-tab {
   padding: 0.65rem 1.4rem;
   background: var(--field);
-  border: 1px solid var(--rule);
+  border: 1px solid var(--rule-control);
   border-radius: 2px;
-  color: var(--ink-faint);
+  color: var(--ink-soft);
   cursor: pointer;
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .csp-tab:not(.csp-tab--active):hover,
 .csp-preset-btn:not(.csp-preset-btn--active):hover {
-  border-color: var(--rule-control);
+  border-color: var(--ink);
   color: var(--ink);
 }
 
@@ -42,7 +42,7 @@
 .csp-preset-btn {
   padding: 0.8rem 1rem;
   background: var(--field);
-  border: 1px solid var(--rule);
+  border: 1px solid var(--rule-control);
   border-radius: 2px;
   color: var(--ink-soft);
   cursor: pointer;
