@@ -158,4 +158,15 @@ describe('NoteEditor', () => {
     expect(onOpenLink).toHaveBeenCalledWith('Recon')
     expect(getEditorView('Note text').state.selection.main.head).toBe(before)
   })
+
+  it('toggles a task checkbox on mousedown without moving the selection', () => {
+    const onChange = vi.fn()
+    render(<NoteEditor value={'- [ ] a\n\nend'} onChange={onChange} label="Note text" />)
+    const box = document.querySelector('input.rb-task')
+    expect(box).toBeTruthy()
+    const before = getEditorView('Note text').state.selection.main.head
+    fireEvent.mouseDown(box, { button: 0 })
+    expect(onChange).toHaveBeenLastCalledWith('- [x] a\n\nend')
+    expect(getEditorView('Note text').state.selection.main.head).toBe(before)
+  })
 })

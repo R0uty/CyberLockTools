@@ -5,6 +5,7 @@ import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
 import { markdownKeymap, markdownLanguage } from '@codemirror/lang-markdown'
 import { livePreview } from './livePreview'
 import { wikiLinks } from './wikiLinks'
+import { taskCheckboxes } from './taskCheckboxes'
 import { autocompletion } from '@codemirror/autocomplete'
 import { linkCompletionSource } from './linkCompletion'
 import { openToolHandler, toolBlocks } from './toolBlocks.jsx'
@@ -28,6 +29,7 @@ const theme = EditorView.theme({
   '.cm-scroller': { fontFamily: 'inherit', lineHeight: '1.6', overflow: 'auto' },
   '.cm-content': { caretColor: 'var(--blue)', padding: '16px 24px' },
   '.cm-line': { padding: '0' },
+  '.rb-task': { accentColor: 'var(--blue)', verticalAlign: 'middle', marginRight: '4px' },
   '.cm-cursor, .cm-dropCursor': { borderLeftColor: 'var(--blue)' },
   '.cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground': {
     backgroundColor: 'var(--grid)',
@@ -83,6 +85,7 @@ export default function NoteEditor({ value, onChange, apiRef, onOpenTool, onOpen
           codeFont,
           livePreview,
           wikiLinks((target) => onOpenLinkRef.current?.(target)),
+          taskCheckboxes(),
           toolBlocks(),
           canOpenTool ? openToolHandler.of((slug) => onOpenToolRef.current?.(slug)) : [],
           autocompletion({ override: [linkCompletionSource(() => linkNotesRef.current || [])] }),
