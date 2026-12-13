@@ -177,7 +177,8 @@ html {
   width: 100%;
 }
 
-section:not(.tool-map-section) {
+/* Zero specificity, so any class on a section (info-box, tool-context-*, page panels) wins. */
+:where(section:not(.tool-map-section)) {
   background: var(--plate);
   border-radius: 2px;
   padding: 2.5rem;
@@ -187,7 +188,7 @@ section:not(.tool-map-section) {
   color: var(--ink);
 }
 
-section:not(.tool-map-section):hover {
+:where(section:not(.tool-map-section):hover) {
   border-color: var(--rule-strong);
 }
 
@@ -249,28 +250,32 @@ section:not(.tool-map-section):hover {
 }
 
 h3 {
+  font-family: var(--font-display);
   color: var(--ink);
   margin-bottom: 1.5rem;
   font-size: 1.6rem;
-  font-weight: 600;
+  font-weight: 400;
   letter-spacing: 0.01em;
 }
 
 h1 {
+  font-family: var(--font-display);
   font-size: 2.8rem;
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 400;
   margin-bottom: 1rem;
 }
 
 h2 {
+  font-family: var(--font-display);
   font-size: 2.2rem;
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 400;
   margin-bottom: 1rem;
 }
 
-p {
+/* Paragraphs on the library and tool pages only; the shell's own paragraphs keep their rules. */
+:where(.rb-legacy) p {
   line-height: 1.8;
   color: var(--ink-soft);
   font-size: 1.05rem;
@@ -363,9 +368,10 @@ p {
 }
 
 .tool-card h4 {
-  font-size: 1.02rem;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
   margin-bottom: 0.6rem;
-  font-weight: 600;
+  font-weight: 400;
   letter-spacing: 0.01em;
 }
 
@@ -549,7 +555,7 @@ p {
     font-size: 1.2rem;
   }
 
-  p {
+  :where(.rb-legacy) p {
     font-size: 0.95rem;
   }
 
@@ -1641,6 +1647,16 @@ p {
 
 .btn-secondary:hover {
   background: var(--selected);
+}
+
+/* Disabled buttons: faint ink, a quiet rule, no fill, as in the shell's tool blocks. */
+:is(.action-btn, .copy-btn, .btn, .toggle-btn, .cta-button, .tool-context-chip, .site-footer-link):disabled,
+:is(.action-btn, .copy-btn, .btn, .toggle-btn, .cta-button, .tool-context-chip, .site-footer-link):disabled:hover {
+  background: transparent;
+  border-color: var(--rule);
+  color: var(--ink-faint);
+  text-decoration: none;
+  cursor: default;
 }
 
 /* Regex Tester Styles */

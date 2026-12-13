@@ -263,3 +263,53 @@ describe('shell', () => {
     expect(shell).toContain('.rb-note__preview > p:first-child::first-letter')
   })
 })
+
+// Garamond floor: a font size under 15px is only for mono text. A rule passes when every
+// selector in it also has `font-family: var(--font-mono)` (or a mono `font:`) somewhere in the
+// same file, so media-query overrides of mono rules pass. Sizes in em or % are not checked.
+const FLOOR_FILES = ['src/styles/app/App.css', 'src/styles/shell/shell.css']
+// { 'file | selector': 'reason' } for small sizes that are deliberately not mono.
+const FLOOR_ALLOW = {}
+const SIZE_TOKENS = { '--text-mono': 14, '--text-small': 15, '--text-base': 17 }
+
+function sizeInPx(value) {
+  const token = /^var\((--[\w-]+)\)$/.exec(value.trim())
+  if (token) return SIZE_TOKENS[token[1]] ?? null
+  const m = /(?:^|\s)(\d*\.?\d+)(px|rem)\b/.exec(` ${value}`)
+  if (!m) return null
+  return m[2] === 'rem' ? parseFloat(m[1]) * 16 : parseFloat(m[1])
+}
+
+function smallNonMonoSizes(css) {
+  const clean = css.replace(/\/\*[\s\S]*?\*\//g, '')
+  const rules = [...clean.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
+    selectors: m[1].replace(/^[\s\S]*@media[^{]*$/, '').split(',').map((s) => s.trim()).filter(Boolean),
+    body: m[2],
+  }))
+  const isMono = (body) => /(?:^|;)\s*font(?:-family)?\s*:[^;]*var\(--font-mono\)/.test(body)
+  const mono = new Set(rules.filter((r) => isMono(r.body)).flatMap((r) => r.selectors))
+  const out = []
+  for (const { selectors, body } of rules) {
+    if (isMono(body) || selectors.every((s) => mono.has(s))) continue
+    for (const d of body.matchAll(/(?:^|;)\s*(font-size|font)\s*:\s*([^;]+)/g)) {
+      const value = d[1] === 'font' ? d[2].split('/')[0].trim().split(/\s+/).pop() : d[2]
+      const size = sizeInPx(value)
+      if (size !== null && size < 15) out.push(`${selectors.join(', ')}: ${d[2].trim()}`)
+    }
+  }
+  return out
+}
+
+describe('type floor', () => {
+  it.each(FLOOR_FILES)('%s sets no non-mono font size under 15px', (file) => {
+    const offenders = smallNonMonoSizes(read(file)).filter((o) => !(`${file} | ${o.split(':')[0]}` in FLOOR_ALLOW))
+    expect(offenders).toEqual([])
+  })
+
+  it('catches a small Garamond size and passes a mono one', () => {
+    expect(smallNonMonoSizes('.a { font-size: 0.8rem; }')).toEqual(['.a: 0.8rem'])
+    expect(smallNonMonoSizes('.a { font: italic 400 13px/1.3 var(--font-body); }')).toHaveLength(1)
+    expect(smallNonMonoSizes('.a { font-family: var(--font-mono); font-size: var(--text-mono); }')).toEqual([])
+    expect(smallNonMonoSizes('.a { font-family: var(--font-mono); } @media (x) { .a { font-size: 13px; } }')).toEqual([])
+  })
+})
