@@ -226,3 +226,7 @@
 .xss-info-list {
   color: var(--ink-soft);
 }
+
+.xss-payload-item--selected .xss-payload-item__desc {
+  color: var(--ink-soft);
+}

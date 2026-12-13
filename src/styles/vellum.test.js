@@ -293,3 +293,35 @@ describe('type floor', () => {
     expect(smallNonMonoSizes('.a { font-family: var(--font-mono); } @media (x) { .a { font-size: 13px; } }')).toEqual([])
   })
 })
+
+// --ink-faint on --selected is 4.41:1, under the 4.5 floor and outside PAIRS.
+describe('selected surfaces', () => {
+  const files = cssFiles.filter((p) => !PENDING.has(p))
+  const rules = (css) => [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => [m[1].trim(), m[2]])
+
+  it('no rule sets --selected and --ink-faint together', () => {
+    const bad = files.flatMap((p) =>
+      rules(read(p))
+        .filter(([, b]) => /background(?:-color)?:\s*var\(--selected\)/.test(b) && /(?:^|;|\s)color:\s*var\(--ink-faint\)/.test(b))
+        .map(([s]) => `${p}: ${s}`),
+    )
+    expect(bad).toEqual([])
+  })
+
+  it('a --selected item re-colours its faint __desc', () => {
+    const bad = files.flatMap((p) => {
+      const rs = rules(read(p))
+      return rs
+        .filter(([s, b]) => /(--selected|--active)$/.test(s) && /background(?:-color)?:\s*var\(--selected\)/.test(b))
+        .map(([s]) => s.replace(/^\./, ''))
+        .filter((cls) => {
+          const base = cls.replace(/--(selected|active)$/, '')
+          const faintDesc = rs.some(([s, b]) => s === `.${base}__desc` && /color:\s*var\(--ink-faint\)/.test(b))
+          const fixed = rs.some(([s, b]) => s === `.${cls} .${base}__desc` && /color:\s*var\(--ink-soft\)/.test(b))
+          return faintDesc && !fixed
+        })
+        .map((c) => `${p}: ${c}`)
+    })
+    expect(bad).toEqual([])
+  })
+})

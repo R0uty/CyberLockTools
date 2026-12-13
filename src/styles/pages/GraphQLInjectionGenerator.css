@@ -301,3 +301,7 @@
 .graphql-section-title {
   color: var(--ink);
 }
+
+.graphql-payload-item--selected .graphql-payload-item__desc {
+  color: var(--ink-soft);
+}

@@ -276,3 +276,7 @@
     justify-content: center;
   }
 }
+
+.nosql-payload-item--selected .nosql-payload-item__desc {
+  color: var(--ink-soft);
+}

@@ -336,3 +336,7 @@
 .sqli-section-title {
   color: var(--ink);
 }
+
+.sqli-payload-item--selected .sqli-payload-item__desc {
+  color: var(--ink-soft);
+}

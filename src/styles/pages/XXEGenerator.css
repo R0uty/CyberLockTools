@@ -206,3 +206,7 @@
 .xxe-info-list {
   color: var(--ink-soft);
 }
+
+.xxe-payload-item--selected .xxe-payload-item__desc {
+  color: var(--ink-soft);
+}

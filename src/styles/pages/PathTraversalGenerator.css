@@ -197,3 +197,7 @@
 .pt-info-list {
   color: var(--ink-soft);
 }
+
+.pt-payload-item--selected .pt-payload-item__desc {
+  color: var(--ink-soft);
+}

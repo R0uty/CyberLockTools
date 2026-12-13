@@ -233,3 +233,7 @@
 .ldap-info-list {
   color: var(--ink-soft);
 }
+
+.ldap-payload-item--selected .ldap-payload-item__desc {
+  color: var(--ink-soft);
+}

@@ -238,3 +238,7 @@
 .shell-info-list-plain {
   color: var(--ink-soft);
 }
+
+.shell-payload-item--selected .shell-payload-item__desc {
+  color: var(--ink-soft);
+}

@@ -275,3 +275,7 @@
     width: 100%;
   }
 }
+
+.hpp-payload-item--selected .hpp-payload-item__desc {
+  color: var(--ink-soft);
+}

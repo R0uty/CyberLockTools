@@ -197,3 +197,7 @@
 .cmdi-info-list {
   color: var(--ink-soft);
 }
+
+.cmdi-payload-item--selected .cmdi-payload-item__desc {
+  color: var(--ink-soft);
+}
