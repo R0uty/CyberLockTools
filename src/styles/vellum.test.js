@@ -35,46 +35,75 @@ function isSource(p) {
 }
 
 const TOKENS = 'src/styles/shell/tokens.css'
-function parseTokens() {
-  const css = read(TOKENS).replace(/\/\*[\s\S]*?\*\//g, '')
-  const tokens = {}
-  for (const m of css.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) tokens[m[1]] = m[2].trim()
-  return tokens
+const tokensCss = read(TOKENS).replace(/\/\*[\s\S]*?\*\//g, '')
+// The body of the first top-level `{ ... }` block whose selector matches, braces balanced.
+function blockBody(css, selector) {
+  const start = css.indexOf(selector)
+  if (start === -1) return ''
+  const open = css.indexOf('{', start)
+  let depth = 0
+  for (let i = open; i < css.length; i++) {
+    if (css[i] === '{') depth++
+    else if (css[i] === '}' && --depth === 0) return css.slice(open + 1, i)
+  }
+  return ''
 }
-const tokens = parseTokens()
-function hex(name) {
+function parseDecls(body) {
+  const out = {}
+  for (const m of body.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) out[m[1]] = m[2].trim()
+  return out
+}
+// Values come from the main `:root` block only; the @supports fallback is read separately.
+const tokens = parseDecls(blockBody(tokensCss, ':root {'))
+const fallback = parseDecls(blockBody(blockBody(tokensCss, '@supports not'), ':root'))
+
+// Resolve a token to one hex for a mode, following var() aliases and light-dark(a, b).
+function hexIn(name, mode) {
   let v = tokens[name]
   const alias = /^var\((--[\w-]+)\)$/.exec(v ?? '')
   if (alias) v = tokens[alias[1]]
+  const ld = /^light-dark\(\s*([^,\s]+)\s*,\s*([^)\s]+)\s*\)$/.exec(v ?? '')
+  if (ld) return mode === 'light' ? ld[1] : ld[2]
   return v
 }
 
+// [light, dark]; equal halves are written as one plain value.
+const COLOURS = {
+  '--binding': ['#3b1d1a', '#1a0f0c'],
+  '--binding-deep': ['#24110f', '#0e0706'],
+  '--leaf': ['#ebe1ca', '#211a14'],
+  '--page': ['#f3ead6', '#1c1612'],
+  '--plate': ['#f8f1e1', '#262019'],
+  '--field': ['#fffaf0', '#14100c'],
+  '--ink': ['#2b2118', '#ecdcb8'],
+  '--ink-soft': ['#4a3b2b', '#cdb994'],
+  '--ink-faint': ['#685742', '#ad9874'],
+  '--rule': ['#cdbf9f', '#3e3226'],
+  '--rule-strong': ['#b9a882', '#56462f'],
+  // Spec says #8a7452, which is 2.91:1 on dark --selected (floor 3:1); nudged to #8d7755 (3.03:1).
+  '--rule-control': ['#857150', '#8d7755'],
+  '--rubric': ['#8e2219', '#e57a63'],
+  '--lapis': ['#2c4a8a', '#93b2ec'],
+  '--selected': ['#dfd2b3', '#3b2f22'],
+  '--ochre': ['#7d5a10', '#d9a845'],
+  '--verdigris': ['#2f6b5e', '#79c2a8'],
+  '--tab': ['#c9b78f', '#4b3c2a'],
+  '--flow-recon': ['#2c4a8a', '#93b2ec'],
+  '--flow-enumeration': ['#2f6b5e', '#79c2a8'],
+  '--flow-entry-point': ['#5a3d7a', '#bba0e2'],
+  '--flow-testing': ['#7d5a10', '#d9a845'],
+  '--flow-vulnerability': ['#a4481c', '#e9965f'],
+  '--flow-exploitation': ['#8e2219', '#e57a63'],
+  '--flow-analysis': ['#5c4a36', '#c6ad89'],
+  '--output': ['#2b2118', '#100c09'],
+  '--output-ink': ['#f3ead6', '#ecdcb8'],
+  '--ribbon': ['#8e2219', '#8e2219'],
+  '--ribbon-ink': ['#f3ead6', '#ecdcb8'],
+}
 const VALUES = {
-  '--binding': '#3b1d1a',
-  '--binding-deep': '#24110f',
-  '--leaf': '#ebe1ca',
-  '--page': '#f3ead6',
-  '--plate': '#f8f1e1',
-  '--field': '#fffaf0',
-  '--ink': '#2b2118',
-  '--ink-soft': '#4a3b2b',
-  '--ink-faint': '#685742',
-  '--rule': '#cdbf9f',
-  '--rule-strong': '#b9a882',
-  '--rule-control': '#857150',
-  '--rubric': '#8e2219',
-  '--lapis': '#2c4a8a',
-  '--selected': '#dfd2b3',
-  '--ochre': '#7d5a10',
-  '--verdigris': '#2f6b5e',
-  '--tab': '#c9b78f',
-  '--flow-recon': '#2c4a8a',
-  '--flow-enumeration': '#2f6b5e',
-  '--flow-entry-point': '#5a3d7a',
-  '--flow-testing': '#7d5a10',
-  '--flow-vulnerability': '#a4481c',
-  '--flow-exploitation': '#8e2219',
-  '--flow-analysis': '#5c4a36',
+  ...Object.fromEntries(
+    Object.entries(COLOURS).map(([k, [l, d]]) => [k, l === d ? l : `light-dark(${l}, ${d})`]),
+  ),
   '--error': 'var(--rubric)',
   '--warning': 'var(--ochre)',
   '--success': 'var(--verdigris)',
@@ -101,29 +130,47 @@ const PAIRS = [
   ['--ink', '--tab', 4.5],
   ['--page', '--ink', 4.5],
   ['--page', '--rubric', 4.5],
+  ['--output-ink', '--output', 4.5],
+  ['--ribbon-ink', '--ribbon', 4.5],
   ...STATUS.flatMap((fg) => ['--page', '--leaf', '--plate'].map((bg) => [fg, bg, 4.5])),
   ...FLOWS.flatMap((fg) => ['--plate', '--page'].map((bg) => [fg, bg, 3])),
   ...['--page', '--leaf', '--plate', '--field', '--selected'].map((bg) => ['--rule-control', bg, 3]),
 ]
 
 describe('Vellum design tokens', () => {
-  it('defines every Vellum value', () => {
+  it('defines every Vellum value in both palettes', () => {
     const actual = Object.fromEntries(Object.keys(VALUES).map((k) => [k, tokens[k]]))
     expect(actual).toEqual(VALUES)
   })
 
-  it('has no dark palette', () => {
+  it('keeps dark rules in tokens.css only', () => {
     const dark = cssFiles.filter((p) => {
-      if (PENDING.has(p)) return false
+      if (p === TOKENS || PENDING.has(p)) return false
       const css = read(p)
       return /prefers-color-scheme\s*:\s*dark/i.test(css) || /data-theme\s*=\s*["']?dark/i.test(css)
     })
     expect(dark).toEqual([])
   })
 
-  it.each(PAIRS)('%s on %s is at least %s:1', (fg, bg, floor) => {
-    expect(contrastRatio(hex(fg), hex(bg))).toBeGreaterThanOrEqual(floor)
+  it('sets color-scheme for system, light and dark', () => {
+    expect(tokens['color-scheme']).toBeUndefined()
+    expect(blockBody(tokensCss, ':root {')).toMatch(/color-scheme:\s*light dark;/)
+    expect(blockBody(tokensCss, ':root[data-theme="light"]')).toMatch(/color-scheme:\s*light;/)
+    expect(blockBody(tokensCss, ':root[data-theme="dark"]')).toMatch(/color-scheme:\s*dark;/)
   })
+
+  it('falls back to light Vellum without light-dark()', () => {
+    expect(tokensCss).toMatch(/@supports not \(color: light-dark\(#000, #fff\)\)/)
+    expect(Object.keys(fallback).sort()).toEqual(Object.keys(COLOURS).sort())
+    for (const [name, [light]] of Object.entries(COLOURS)) expect(fallback[name]).toBe(light)
+  })
+
+  it.each(PAIRS.flatMap((p) => ['light', 'dark'].map((mode) => [...p.slice(0, 2), mode, p[2]])))(
+    '%s on %s in %s is at least %s:1',
+    (fg, bg, mode, floor) => {
+      expect(contrastRatio(hexIn(fg, mode), hexIn(bg, mode))).toBeGreaterThanOrEqual(floor)
+    },
+  )
 })
 
 describe('raw colours', () => {
@@ -278,7 +325,8 @@ describe('type floor', () => {
   })
 })
 
-// --ink-faint on --selected is 4.41:1, under the 4.5 floor and outside PAIRS.
+// --ink-faint on --selected is 4.62:1 in light (since the final review); the rules below keep it
+// out of selected rows anyway, so the faint __desc is re-coloured to --ink-soft.
 describe('selected surfaces', () => {
   const files = cssFiles.filter((p) => !PENDING.has(p))
   const rules = (css) => [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => [m[1].trim(), m[2]])

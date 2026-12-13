@@ -1,39 +1,47 @@
-/* Rootbook Vellum design values. Light only; every colour in the app comes from here. */
+/* Rootbook Vellum design values. Light and lamplight; every colour in the app comes from here. */
 :root {
+  color-scheme: light dark;
+
   /* Surfaces */
-  --binding: #3b1d1a;
-  --binding-deep: #24110f;
-  --leaf: #ebe1ca;
-  --page: #f3ead6;
-  --plate: #f8f1e1;
-  --field: #fffaf0;
-  --selected: #dfd2b3;
-  --tab: #c9b78f;
+  --binding: light-dark(#3b1d1a, #1a0f0c);
+  --binding-deep: light-dark(#24110f, #0e0706);
+  --leaf: light-dark(#ebe1ca, #211a14);
+  --page: light-dark(#f3ead6, #1c1612);
+  --plate: light-dark(#f8f1e1, #262019);
+  --field: light-dark(#fffaf0, #14100c);
+  --selected: light-dark(#dfd2b3, #3b2f22);
+  --tab: light-dark(#c9b78f, #4b3c2a);
 
   /* Ink */
-  --ink: #2b2118;
-  --ink-soft: #4a3b2b;
-  --ink-faint: #685742;
+  --ink: light-dark(#2b2118, #ecdcb8);
+  --ink-soft: light-dark(#4a3b2b, #cdb994);
+  --ink-faint: light-dark(#685742, #ad9874);
 
   /* Rules */
-  --rule: #cdbf9f;
-  --rule-strong: #b9a882;
-  --rule-control: #857150;
+  --rule: light-dark(#cdbf9f, #3e3226);
+  --rule-strong: light-dark(#b9a882, #56462f);
+  --rule-control: light-dark(#857150, #8d7755);
 
   /* Accents */
-  --rubric: #8e2219;
-  --lapis: #2c4a8a;
-  --ochre: #7d5a10;
-  --verdigris: #2f6b5e;
+  --rubric: light-dark(#8e2219, #e57a63);
+  --lapis: light-dark(#2c4a8a, #93b2ec);
+  --ochre: light-dark(#7d5a10, #d9a845);
+  --verdigris: light-dark(#2f6b5e, #79c2a8);
 
   /* Flow Map groups */
-  --flow-recon: #2c4a8a;
-  --flow-enumeration: #2f6b5e;
-  --flow-entry-point: #5a3d7a;
-  --flow-testing: #7d5a10;
-  --flow-vulnerability: #a4481c;
-  --flow-exploitation: #8e2219;
-  --flow-analysis: #5c4a36;
+  --flow-recon: light-dark(#2c4a8a, #93b2ec);
+  --flow-enumeration: light-dark(#2f6b5e, #79c2a8);
+  --flow-entry-point: light-dark(#5a3d7a, #bba0e2);
+  --flow-testing: light-dark(#7d5a10, #d9a845);
+  --flow-vulnerability: light-dark(#a4481c, #e9965f);
+  --flow-exploitation: light-dark(#8e2219, #e57a63);
+  --flow-analysis: light-dark(#5c4a36, #c6ad89);
+
+  /* Roles: output strips and the active ribbon */
+  --output: light-dark(#2b2118, #100c09);
+  --output-ink: light-dark(#f3ead6, #ecdcb8);
+  --ribbon: #8e2219;
+  --ribbon-ink: light-dark(#f3ead6, #ecdcb8);
 
   /* Status */
   --error: var(--rubric);
@@ -48,4 +56,47 @@
   --text-base: 17px;
   --text-small: 15px;
   --text-mono: 14px;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* Browsers without light-dark() get the light Vellum values. */
+@supports not (color: light-dark(#000, #fff)) {
+  :root {
+    --binding: #3b1d1a;
+    --binding-deep: #24110f;
+    --leaf: #ebe1ca;
+    --page: #f3ead6;
+    --plate: #f8f1e1;
+    --field: #fffaf0;
+    --selected: #dfd2b3;
+    --tab: #c9b78f;
+    --ink: #2b2118;
+    --ink-soft: #4a3b2b;
+    --ink-faint: #685742;
+    --rule: #cdbf9f;
+    --rule-strong: #b9a882;
+    --rule-control: #857150;
+    --rubric: #8e2219;
+    --lapis: #2c4a8a;
+    --ochre: #7d5a10;
+    --verdigris: #2f6b5e;
+    --flow-recon: #2c4a8a;
+    --flow-enumeration: #2f6b5e;
+    --flow-entry-point: #5a3d7a;
+    --flow-testing: #7d5a10;
+    --flow-vulnerability: #a4481c;
+    --flow-exploitation: #8e2219;
+    --flow-analysis: #5c4a36;
+    --output: #2b2118;
+    --output-ink: #f3ead6;
+    --ribbon: #8e2219;
+    --ribbon-ink: #f3ead6;
+  }
 }
