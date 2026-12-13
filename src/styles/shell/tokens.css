@@ -1,32 +1,58 @@
-/* Rootbook colour tokens. Light by default, dark by system preference or data-theme. */
+/* Rootbook Vellum design values. Light only; every colour in the app comes from here. */
 :root {
-  --paper: #ffffff;
-  --ink: #0c1b24;
-  --grid: #dbe7f3;
-  --rule: #d3dde4;
-  --panel: #f5f8fb;
-  --red: #d62f26;
-  --blue: #2453d1;
-}
+  /* Surfaces */
+  --binding: #3b1d1a;
+  --binding-deep: #24110f;
+  --leaf: #ebe1ca;
+  --page: #f3ead6;
+  --plate: #f8f1e1;
+  --field: #fffaf0;
+  --selected: #dfd2b3;
+  --tab: #c9b78f;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #0e1519;
-    --ink: #e4ecef;
-    --grid: #18242b;
-    --rule: #24333b;
-    --panel: #131d22;
-    --red: #ff5f52;
-    --blue: #7ea2ff;
-  }
-}
+  /* Ink */
+  --ink: #2b2118;
+  --ink-soft: #4a3b2b;
+  --ink-faint: #6b5a45;
 
-:root[data-theme="dark"] {
-  --paper: #0e1519;
-  --ink: #e4ecef;
-  --grid: #18242b;
-  --rule: #24333b;
-  --panel: #131d22;
-  --red: #ff5f52;
-  --blue: #7ea2ff;
+  /* Rules */
+  --rule: #cdbf9f;
+  --rule-strong: #b9a882;
+  --rule-control: #857150;
+
+  /* Accents */
+  --rubric: #8e2219;
+  --lapis: #2c4a8a;
+  --ochre: #7d5a10;
+  --verdigris: #2f6b5e;
+
+  /* Flow Map groups */
+  --flow-recon: #2c4a8a;
+  --flow-enumeration: #2f6b5e;
+  --flow-entry-point: #5a3d7a;
+  --flow-testing: #7d5a10;
+  --flow-vulnerability: #a4481c;
+  --flow-exploitation: #8e2219;
+  --flow-analysis: #5c4a36;
+
+  /* Status */
+  --error: var(--rubric);
+  --warning: var(--ochre);
+  --success: var(--verdigris);
+  --info: var(--lapis);
+
+  /* Type */
+  --font-display: 'IM Fell English', 'EB Garamond', Georgia, serif;
+  --font-body: 'EB Garamond', Georgia, serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --text-base: 17px;
+  --text-small: 15px;
+  --text-mono: 14px;
+
+  /* Old names, kept as aliases until the move is finished */
+  --paper: var(--page);
+  --grid: var(--leaf);
+  --panel: var(--plate);
+  --red: var(--rubric);
+  --blue: var(--lapis);
 }

@@ -1,0 +1,211 @@
+import { describe, it, expect } from 'vitest'
+import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs'
+import { join } from 'node:path'
+import { contrastRatio } from './contrast.js'
+import { rawColoursIn, rawColoursInJs } from './rawColours.js'
+
+const ROOT = join(import.meta.dirname, '..', '..')
+const read = (p) => readFileSync(join(ROOT, p), 'utf8')
+
+// Files that still hold raw colours or dark rules. Each task removes the files it moves.
+export const PENDING = new Set([
+  'src/pages/FlowMap.jsx',
+  'src/pages/Tools.jsx',
+  'src/styles/app/App.css',
+  'src/styles/pages/About.css',
+  'src/styles/pages/CORSAnalyzer.css',
+  'src/styles/pages/CSPGenerator.css',
+  'src/styles/pages/CSSBeautifier.css',
+  'src/styles/pages/CSVFormatter.css',
+  'src/styles/pages/ColorConverter.css',
+  'src/styles/pages/CommandInjectionGenerator.css',
+  'src/styles/pages/CronParser.css',
+  'src/styles/pages/DiffViewer.css',
+  'src/styles/pages/FlowMap.css',
+  'src/styles/pages/GraphQLInjectionGenerator.css',
+  'src/styles/pages/HTMLEncoder.css',
+  'src/styles/pages/HTTPHeadersParser.css',
+  'src/styles/pages/HTTPParameterPollutionGenerator.css',
+  'src/styles/pages/JSONFormatter.css',
+  'src/styles/pages/JWTDebugger.css',
+  'src/styles/pages/JWTEncoder.css',
+  'src/styles/pages/LDAPInjectionGenerator.css',
+  'src/styles/pages/LabNotes.css',
+  'src/styles/pages/MarkdownPreview.css',
+  'src/styles/pages/NoSQLInjectionGenerator.css',
+  'src/styles/pages/NumberBaseConverter.css',
+  'src/styles/pages/PasswordGenerator.css',
+  'src/styles/pages/PathTraversalGenerator.css',
+  'src/styles/pages/QRCodeGenerator.css',
+  'src/styles/pages/RegexTester.css',
+  'src/styles/pages/ReverseShellGenerator.css',
+  'src/styles/pages/SQLFormatter.css',
+  'src/styles/pages/SQLInjectionGenerator.css',
+  'src/styles/pages/SSTIGenerator.css',
+  'src/styles/pages/Skills.css',
+  'src/styles/pages/SubnetCalculator.css',
+  'src/styles/pages/TimestampConverter.css',
+  'src/styles/pages/ToolGuides.css',
+  'src/styles/pages/Tools.css',
+  'src/styles/pages/UUIDGenerator.css',
+  'src/styles/pages/XMLFormatter.css',
+  'src/styles/pages/XSSGenerator.css',
+  'src/styles/pages/XXEGenerator.css',
+  'src/styles/pages/YAMLFormatter.css',
+  'src/tools/CSSBeautifier.jsx',
+  'src/tools/ColorConverter.jsx',
+  'src/tools/MarkdownPreview.jsx',
+  'src/tools/PasswordGenerator.jsx',
+  'src/tools/QRCodeGenerator.jsx',
+])
+
+// Files that may keep raw colours for good: { 'repo/relative/path.jsx': 'reason' }.
+export const ALLOW = {}
+
+function walk(dir, keep) {
+  const out = []
+  for (const name of readdirSync(join(ROOT, dir))) {
+    const rel = `${dir}/${name}`
+    if (statSync(join(ROOT, rel)).isDirectory()) out.push(...walk(rel, keep))
+    else if (keep(rel)) out.push(rel)
+  }
+  return out
+}
+
+const cssFiles = walk('src/styles', (p) => p.endsWith('.css'))
+const jsFiles = [...walk('src/pages', isSource), ...walk('src/tools', isSource)]
+function isSource(p) {
+  return /\.jsx?$/.test(p) && !/\.test\.jsx?$/.test(p)
+}
+
+const TOKENS = 'src/styles/shell/tokens.css'
+function parseTokens() {
+  const css = read(TOKENS).replace(/\/\*[\s\S]*?\*\//g, '')
+  const tokens = {}
+  for (const m of css.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) tokens[m[1]] = m[2].trim()
+  return tokens
+}
+const tokens = parseTokens()
+function hex(name) {
+  let v = tokens[name]
+  const alias = /^var\((--[\w-]+)\)$/.exec(v ?? '')
+  if (alias) v = tokens[alias[1]]
+  return v
+}
+
+const VALUES = {
+  '--binding': '#3b1d1a',
+  '--binding-deep': '#24110f',
+  '--leaf': '#ebe1ca',
+  '--page': '#f3ead6',
+  '--plate': '#f8f1e1',
+  '--field': '#fffaf0',
+  '--ink': '#2b2118',
+  '--ink-soft': '#4a3b2b',
+  '--ink-faint': '#6b5a45',
+  '--rule': '#cdbf9f',
+  '--rule-strong': '#b9a882',
+  '--rule-control': '#857150',
+  '--rubric': '#8e2219',
+  '--lapis': '#2c4a8a',
+  '--selected': '#dfd2b3',
+  '--ochre': '#7d5a10',
+  '--verdigris': '#2f6b5e',
+  '--tab': '#c9b78f',
+  '--flow-recon': '#2c4a8a',
+  '--flow-enumeration': '#2f6b5e',
+  '--flow-entry-point': '#5a3d7a',
+  '--flow-testing': '#7d5a10',
+  '--flow-vulnerability': '#a4481c',
+  '--flow-exploitation': '#8e2219',
+  '--flow-analysis': '#5c4a36',
+  '--error': 'var(--rubric)',
+  '--warning': 'var(--ochre)',
+  '--success': 'var(--verdigris)',
+  '--info': 'var(--lapis)',
+  '--font-display': "'IM Fell English', 'EB Garamond', Georgia, serif",
+  '--font-body': "'EB Garamond', Georgia, serif",
+  '--font-mono': "'IBM Plex Mono', ui-monospace, monospace",
+  '--text-base': '17px',
+  '--text-small': '15px',
+  '--text-mono': '14px',
+  '--paper': 'var(--page)',
+  '--grid': 'var(--leaf)',
+  '--panel': 'var(--plate)',
+  '--red': 'var(--rubric)',
+  '--blue': 'var(--lapis)',
+}
+
+const SURFACES = ['--page', '--leaf', '--plate', '--field']
+const FLOWS = Object.keys(VALUES).filter((n) => n.startsWith('--flow-'))
+const STATUS = ['--error', '--warning', '--success', '--info']
+const PAIRS = [
+  ...['--ink', '--ink-soft', '--ink-faint', '--rubric', '--lapis'].flatMap((fg) =>
+    SURFACES.map((bg) => [fg, bg, 4.5]),
+  ),
+  ['--ink', '--selected', 4.5],
+  ['--ink-soft', '--selected', 4.5],
+  ['--ink', '--tab', 4.5],
+  ['--page', '--ink', 4.5],
+  ['--page', '--rubric', 4.5],
+  ...STATUS.flatMap((fg) => ['--page', '--leaf', '--plate'].map((bg) => [fg, bg, 4.5])),
+  ...FLOWS.flatMap((fg) => ['--plate', '--page'].map((bg) => [fg, bg, 3])),
+  ...['--page', '--leaf', '--plate', '--field', '--selected'].map((bg) => ['--rule-control', bg, 3]),
+]
+
+describe('Vellum design tokens', () => {
+  it('defines every Vellum value', () => {
+    const actual = Object.fromEntries(Object.keys(VALUES).map((k) => [k, tokens[k]]))
+    expect(actual).toEqual(VALUES)
+  })
+
+  it('has no dark palette', () => {
+    const dark = cssFiles.filter((p) => {
+      if (PENDING.has(p)) return false
+      const css = read(p)
+      return /prefers-color-scheme:\s*dark/.test(css) || /data-theme=["']?dark/.test(css)
+    })
+    expect(dark).toEqual([])
+  })
+
+  it.each(PAIRS)('%s on %s is at least %s:1', (fg, bg, floor) => {
+    expect(contrastRatio(hex(fg), hex(bg))).toBeGreaterThanOrEqual(floor)
+  })
+})
+
+describe('raw colours', () => {
+  const scan = () => {
+    const found = {}
+    for (const p of cssFiles) {
+      if (p === TOKENS) continue
+      const hits = rawColoursIn(read(p))
+      if (hits.length) found[p] = hits
+    }
+    for (const p of jsFiles) {
+      const hits = rawColoursInJs(read(p))
+      if (hits.length) found[p] = hits
+    }
+    return found
+  }
+
+  it('has no raw colours outside tokens.css', () => {
+    const offenders = Object.entries(scan())
+      .filter(([p]) => !PENDING.has(p) && !(p in ALLOW))
+      .map(([p, hits]) => `${p}: ${[...new Set(hits)].join(' ')}`)
+    expect(offenders).toEqual([])
+  })
+
+  it('PENDING holds only files that still need moving', () => {
+    const found = scan()
+    const stale = [...PENDING].filter((p) => !existsSync(join(ROOT, p)) || !found[p])
+    expect(stale).toEqual([])
+  })
+})
+
+describe('fonts', () => {
+  it('loads the Vellum fonts', () => {
+    const main = read('src/main.jsx')
+    expect(main).toMatch(/@fontsource\/eb-garamond/)
+    expect(main).toMatch(/@fontsource\/im-fell-english/)
+  })
+})
