@@ -130,6 +130,8 @@ The final phase 1 review rated all of these "can wait".
 - In the editor, a plain click on a link opens it, so the mouse cannot place the caret inside link text.
 - Accepting a completion mid-word (`[[Re|con]]`) leaves the rest of the word after the inserted `]]`.
 - Renaming does not rewrite the renamed note's own links to itself, or notes with an unsaved draft.
+- When a rename makes the renamed note shadow another note, the renamed note's own link to that other note becomes a link to itself, with no alert.
+- If one link in a note cannot be rewritten safely on rename, none of that note's links are rewritten; the note is counted once in the alert.
 - A rename can overwrite a closed note whose save is still in flight, losing that newer text (narrow race; fix by re-reading each note just before writing or awaiting hand-off saves).
 - Escaped `\[\[x]]` and entity-encoded brackets still render as links in the preview.
-- Creating a note whose shorter path takes over an existing bare `[[Name]]` retargets it silently.
+- Creating or renaming a note so that its shorter path takes over an existing bare `[[Name]]` (including a link that was missing before) retargets it silently.
