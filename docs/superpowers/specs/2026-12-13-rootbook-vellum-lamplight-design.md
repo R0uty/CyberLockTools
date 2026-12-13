@@ -1,6 +1,6 @@
 # Rootbook Vellum by lamplight (dark variant)
 
-Status: draft for approval, 2026-12-13.
+Status: approved by the user, 2026-12-13.
 Mockup: https://claude.ai/artifact/1P8X52BLMhdRhu1BP7PJ29, board "A2. Vellum by lamplight". The mockup is the reference for the look; this document is the reference for scope and rules.
 Builds on: `docs/superpowers/specs/2026-12-13-rootbook-vellum-redesign-design.md` (the light Vellum spec, now on main).
 
@@ -100,6 +100,13 @@ Active fills (pressed toggles, active filter pills, primary buttons) keep using 
 - **Contents column:** a small "Reading light" three-way control at the foot of the column, above "Notes are stored in this browser", as in the mockup. It is a real radio group (or pressed buttons with `aria-pressed`), reachable by keyboard, with visible focus.
 - **Palette:** three commands, "Theme: Light", "Theme: System", "Theme: Lamplight", in a "Settings" group.
 - **Small screens:** at the 699px breakpoint the control stays in the contents drawer.
+
+## Decided by the user
+
+- The lamplight look as in the mockup board "A2. Vellum by lamplight".
+- Follow the system setting, with an in-app switch to force Light or Lamplight.
+- Approach 1 (`light-dark()` tokens).
+- Approved this document, 2026-12-13.
 
 ## Calls made while writing this up (the user can overturn any)
 
