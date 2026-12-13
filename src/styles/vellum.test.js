@@ -209,3 +209,40 @@ describe('fonts', () => {
     expect(main).toMatch(/@fontsource\/im-fell-english/)
   })
 })
+
+// The body of the first `@media <query>` block, braces balanced so nested rules are kept.
+function mediaBlock(css, query) {
+  const start = css.search(new RegExp(`@media\\s*\\(${query}\\)\\s*\\{`))
+  if (start === -1) return ''
+  const open = css.indexOf('{', start)
+  let depth = 0
+  for (let i = open; i < css.length; i++) {
+    if (css[i] === '{') depth++
+    else if (css[i] === '}' && --depth === 0) return css.slice(open + 1, i)
+  }
+  return ''
+}
+
+describe('shell', () => {
+  const shell = read('src/styles/shell/shell.css').replace(/\/\*[\s\S]*?\*\//g, '')
+
+  it('shell drops the binding on phones', () => {
+    const phone = mediaBlock(shell, 'max-width:\\s*699px')
+    expect(phone).toMatch(/\.rb-shell\s*(,[^{]*)?\{[^}]*padding:\s*0\s*;/)
+  })
+
+  it('shell keeps tabs and plates visible in forced colours', () => {
+    const forced = mediaBlock(shell, 'forced-colors:\\s*active')
+    expect(forced).toMatch(/\.rb-tabs__tab/)
+    expect(forced).toMatch(/\.rb-block/)
+    expect(forced).toMatch(/border:\s*1px solid CanvasText/)
+  })
+
+  it('shell has a lapis focus ring', () => {
+    expect(shell).toMatch(/:focus-visible\s*\{[^}]*var\(--lapis\)/)
+  })
+
+  it('preview drop cap only on a leading paragraph', () => {
+    expect(shell).toContain('.rb-note__preview > p:first-child::first-letter')
+  })
+})
