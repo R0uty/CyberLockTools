@@ -134,4 +134,29 @@ describe('renderPreview', () => {
     expect(doc.querySelector('a.x').textContent).toBe('t')
     expect(doc.querySelector('[class*="rb-wikilink--"]')).toBeNull()
   })
+
+  describe('task checkboxes', () => {
+    const boxes = (html) => [...new DOMParser().parseFromString(html, 'text/html').querySelectorAll('input')]
+
+    it('shows task state as disabled checkboxes', () => {
+      const found = boxes(renderPreview('- [ ] a\n- [x] b'))
+      expect(found).toHaveLength(2)
+      for (const box of found) {
+        expect(box.getAttribute('type')).toBe('checkbox')
+        expect(box.hasAttribute('disabled')).toBe(true)
+      }
+      expect(found.map((b) => b.hasAttribute('checked'))).toEqual([false, true])
+    })
+
+    it('keeps no on* attribute from a pasted checkbox', () => {
+      const html = renderPreview('x\n\n<input type="checkbox" onclick="alert(1)">')
+      expect(html).not.toMatch(/onclick/i)
+      for (const box of boxes(html)) expect(box.hasAttribute('disabled')).toBe(true)
+    })
+
+    it('never leaves a pasted input enabled', () => {
+      const html = renderPreview('x\n\n<input type="checkbox" checked>\n\n<input type="text" value="a">\n\n<input type="checkbox" disabled checked>')
+      expect(boxes(html)).toHaveLength(0)
+    })
+  })
 })

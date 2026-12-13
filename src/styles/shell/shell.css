@@ -562,6 +562,15 @@
   margin: 0;
 }
 
+.rb-shell .rb-note__preview li:has(> input[type=checkbox]) {
+  list-style: none;
+}
+
+.rb-shell .rb-note__preview input[type=checkbox] {
+  accent-color: var(--blue);
+  margin: 0 6px 0 0;
+}
+
 .rb-shell .rb-error {
   margin: 8px;
   color: var(--red);

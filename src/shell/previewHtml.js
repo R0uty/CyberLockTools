@@ -65,8 +65,23 @@ function lockDown(html, resolve) {
     a.setAttribute('rel', 'noopener noreferrer')
   }
   unforgeLinks(doc)
+  restoreTaskBoxes(doc)
   linkify(doc, resolve)
   return doc.body.innerHTML
+}
+
+// Task state is shown with read-only boxes. Every <input> from the note is removed;
+// the boxes are rebuilt from the marker spans that wikiMarked emits for task items.
+// A forged marker can only produce a disabled checkbox.
+function restoreTaskBoxes(doc) {
+  for (const el of doc.body.querySelectorAll('input')) el.remove()
+  for (const marker of doc.body.querySelectorAll('span[data-rb-task]')) {
+    const box = doc.createElement('input')
+    box.setAttribute('type', 'checkbox')
+    box.setAttribute('disabled', '')
+    if (marker.getAttribute('data-rb-task') === 'done') box.setAttribute('checked', '')
+    marker.replaceWith(box)
+  }
 }
 
 // Only linkify may make wiki links: strip their marks from HTML that came from the note.
@@ -123,6 +138,9 @@ const escapeHtml = (text) => text
 // is code. The extension keeps [[link]] text as one plain-text token (no HTML,
 // no emphasis); linkify then turns it into an anchor.
 const wikiMarked = new Marked({
+  renderer: {
+    checkbox: ({ checked }) => `<span data-rb-task="${checked ? 'done' : 'open'}"></span> `,
+  },
   extensions: [{
     name: 'wikilink',
     level: 'inline',

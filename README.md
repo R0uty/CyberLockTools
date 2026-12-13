@@ -15,6 +15,7 @@ Status (phase 1): the shell has vaults, notes (autosave, preview, rename, delete
 - Every tool block saves its input and output in the block as YAML, so the result stays in the note. Secret fields, such as the JWT Encoder secret, are not saved in the note: you type them again each time the block is shown.
 - **Open in tab** on a card opens the full tool in its own tab.
 - Notes link to each other with `[[Note name]]`, `[[Note name|alias]]` or `[[Note name#heading]]`. Click a link to open its note; a link to a note that does not exist yet creates it. Typing `[[` offers note names. The side pane lists the notes that link to the open note under **Backlinks**, and renaming a note rewrites links to it in your other notes. Links inside code blocks, tool blocks and frontmatter are not links.
+- A new note can start from any Flow Map flow, from the command palette (**New note from flow: ...**): it has a checklist of the flow's stages and a block for each tool it uses. In the editor, `- [ ]` task markers show as checkboxes you can click (or toggle with `Mod-Enter`); the preview shows their state but is read-only.
 
 ### Command palette
 

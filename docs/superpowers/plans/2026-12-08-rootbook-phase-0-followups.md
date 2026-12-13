@@ -135,3 +135,8 @@ The final phase 1 review rated all of these "can wait".
 - A rename can overwrite a closed note whose save is still in flight, losing that newer text (narrow race; fix by re-reading each note just before writing or awaiting hand-off saves).
 - Escaped `\[\[x]]` and entity-encoded brackets still render as links in the preview.
 - Creating or renaming a note so that its shorter path takes over an existing bare `[[Name]]` (including a link that was missing before) retargets it silently.
+
+## Phase 2b review follow-ups
+
+- Preview checkboxes are read-only.
+- Templates hold no stage advice or follow-up flow suggestions.
