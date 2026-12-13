@@ -657,7 +657,7 @@ p {
 }
 
 .tool-header {
-  text-align: center;
+  text-align: left;
   margin-bottom: 2rem;
   border-bottom: 1px solid var(--rule);
   padding-bottom: 1.5rem;
@@ -684,7 +684,7 @@ p {
   font-size: 1.05rem;
   line-height: 1.7;
   max-width: 720px;
-  margin: 0 auto;
+  margin: 0;
 }
 
 /* ─── Shared PageHeader ──────────────────────────────────────────────── */
@@ -1058,6 +1058,11 @@ p {
   color: var(--page);
   cursor: not-allowed;
   border-color: var(--ink);
+}
+
+.textarea.output::placeholder {
+  color: var(--page);
+  font-style: italic;
 }
 
 .textarea-group input {
