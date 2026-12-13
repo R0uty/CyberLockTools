@@ -140,3 +140,8 @@ The final phase 1 review rated all of these "can wait".
 
 - Preview checkboxes are read-only.
 - Templates hold no stage advice or follow-up flow suggestions.
+- Switching vaults while a flow note is being created still creates it in the old vault and can briefly show a stale tab in the new one (same gap as creating a note or clicking a missing link).
+- A forged task marker span pasted as HTML loses its inner text in the preview.
+- Ctrl/Cmd+Enter toggles only the main cursor's line.
+- The editor checkboxes cannot be reached with Tab (Tab indents); Ctrl/Cmd+Enter is the keyboard path.
+- Tool blocks show as plain code in the preview, and pasted textarea, select and button elements still render enabled.

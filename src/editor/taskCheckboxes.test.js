@@ -87,4 +87,32 @@ describe('widget', () => {
     view.dispatch({ selection: { anchor: 6 } })
     expect(view.dom.querySelector('input.rb-task')).not.toBeNull()
   })
+
+  it('toggles once per click, both ways, without a mousedown (keyboard or assistive activation)', () => {
+    const view = makeView('- [ ] a\n\nend', 11)
+    view.dom.querySelector('input.rb-task').click()
+    expect(view.state.doc.toString()).toBe('- [x] a\n\nend')
+    view.dom.querySelector('input.rb-task').click()
+    expect(view.state.doc.toString()).toBe('- [ ] a\n\nend')
+  })
+
+  it('toggles exactly once for a mousedown+click pair and keeps the selection', () => {
+    const view = makeView('- [ ] a\n\nend', 11)
+    const box = view.dom.querySelector('input.rb-task')
+    const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 })
+    box.dispatchEvent(down)
+    expect(down.defaultPrevented).toBe(true)
+    box.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }))
+    expect(view.state.doc.toString()).toBe('- [x] a\n\nend')
+    expect(view.state.selection.main.head).toBe(11)
+  })
+
+  it('does not toggle on a modified click', () => {
+    const view = makeView('- [ ] a\n\nend', 11)
+    const box = view.dom.querySelector('input.rb-task')
+    for (const mod of ['ctrlKey', 'metaKey', 'altKey', 'shiftKey']) {
+      box.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, [mod]: true }))
+    }
+    expect(view.state.doc.toString()).toBe('- [ ] a\n\nend')
+  })
 })

@@ -56,9 +56,10 @@ class CheckboxWidget extends WidgetType {
     return box
   }
 
-  // The plugin's mousedown handler owns the click; keep the native toggle from racing the text change.
+  // Let the editor see mousedown (kept from moving the selection) and click (the one toggle, so keyboard and
+  // assistive activation work too); everything else is the widget's own.
   ignoreEvent(event) {
-    return event.type !== 'mousedown'
+    return event.type !== 'mousedown' && event.type !== 'click'
   }
 }
 
@@ -93,13 +94,16 @@ export function taskCheckboxes() {
       { decorations: (plugin) => plugin.decorations },
     ),
     EditorView.domEventHandlers({
-      mousedown(event, view) {
-        if (event.button !== 0 || !event.target.closest?.('.rb-task')) return false
-        const from = view.posAtDOM(event.target)
-        const marker = taskMarkers(view.state).find((m) => m.from === from)
-        if (!marker) return false
-        toggleTask(view, from)
+      mousedown(event) {
+        if (!event.target.closest?.('.rb-task')) return false
         event.preventDefault()
+        return true
+      },
+      click(event, view) {
+        if (!event.target.closest?.('.rb-task')) return false
+        event.preventDefault() // cancel the native flip; the text is the source of truth
+        if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return true
+        toggleTask(view, view.posAtDOM(event.target))
         return true
       },
     }),

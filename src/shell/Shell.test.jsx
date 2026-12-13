@@ -293,7 +293,6 @@ describe('Shell', () => {
     })
 
     it('keeps an empty fence for a slug whose block text fails', async () => {
-      setAdapters({ base64: stub(), url: stub() })
       const { store, v } = await setup()
       // A getter that throws makes blockTextFor itself reject.
       setAdapters({ base64: { get fields() { throw new Error('boom') } }, url: stub() })

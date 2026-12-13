@@ -562,7 +562,8 @@
   margin: 0;
 }
 
-.rb-shell .rb-note__preview li:has(> input[type=checkbox]) {
+.rb-shell .rb-note__preview li:has(> input[type=checkbox]),
+.rb-shell .rb-note__preview li:has(> p:first-child > input[type=checkbox]) {
   list-style: none;
 }
 

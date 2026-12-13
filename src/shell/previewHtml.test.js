@@ -151,7 +151,18 @@ describe('renderPreview', () => {
     it('keeps no on* attribute from a pasted checkbox', () => {
       const html = renderPreview('x\n\n<input type="checkbox" onclick="alert(1)">')
       expect(html).not.toMatch(/onclick/i)
-      for (const box of boxes(html)) expect(box.hasAttribute('disabled')).toBe(true)
+      expect(boxes(html)).toHaveLength(0)
+    })
+
+    it('rebuilds a pasted task marker span as one bare checkbox', () => {
+      const found = boxes(renderPreview('x\n\n<span data-rb-task="done" onclick="x" class="q" data-x="1"></span>'))
+      expect(found).toHaveLength(1)
+      expect(found[0].matches('input[type=checkbox][disabled][checked]')).toBe(true)
+      expect([...found[0].attributes].map((a) => a.name).sort()).toEqual(['checked', 'disabled', 'type'])
+    })
+
+    it('renders no checkbox for a task inside a fenced block', () => {
+      expect(boxes(renderPreview('```\n- [ ] a\n```'))).toHaveLength(0)
     })
 
     it('never leaves a pasted input enabled', () => {
