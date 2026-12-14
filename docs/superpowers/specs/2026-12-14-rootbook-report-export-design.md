@@ -1,6 +1,6 @@
 # Rootbook report export
 
-Status: draft for the user's review, 2026-12-14.
+Status: approved by the user, 2026-12-14.
 Builds on: ADR-0001 (`docs/adr/0001-workbook-redesign.md`, phase 2 "report export (Markdown, PDF)"), phase 2a links, phase 2b flow templates, the Vellum specs.
 
 ## Intent
