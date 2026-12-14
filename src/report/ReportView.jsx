@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useMemo, useRef } from 'react'
 import { findEngagements } from '../vault/engagement.js'
 import { renderPreview } from '../shell/previewHtml.js'
-import { buildReport, slugger } from './buildReport.js'
+import { FINDING_TITLE, REPORT_HEADINGS, buildReport, slugger } from './buildReport.js'
 import '../styles/pages/Report.css'
 
 // The brief asks for this helper to live (and be exported) here.
@@ -39,6 +39,19 @@ export default function ReportView({ engagementNote, notes, today }) {
     if (!root) return
     const slug = slugger()
     for (const heading of root.querySelectorAll(HEADINGS)) heading.id = slug(heading.textContent)
+    // Print page breaks: the builder's own top-level headings only, found by what
+    // the builder writes (never by slug, which a summary heading can take first).
+    let inFindings = false
+    for (const heading of root.children) {
+      heading.classList.remove('rb-report__break', 'rb-report__finding')
+      const text = heading.textContent.trim()
+      if (heading.tagName === 'H2') {
+        inFindings = text === REPORT_HEADINGS.findings
+        if (inFindings || text === REPORT_HEADINGS.summary) heading.classList.add('rb-report__break')
+      } else if (inFindings && heading.tagName === 'H3' && FINDING_TITLE.test(text)) {
+        heading.classList.add('rb-report__finding')
+      }
+    }
   }, [html])
 
   if (!engagement || !report) {

@@ -625,9 +625,13 @@ export default function Shell({ store, storageKind }) {
                 <p className="rb-main__placeholder">{vaults === null || notesLoading ? 'Loading note…' : 'This note is not in the open vault'}</p>
               ) : null}
               {activeTab.kind === 'report' ? (
-                <Suspense fallback={<p className="rb-main__placeholder" role="status">Loading report…</p>}>
-                  <ReportView engagementNote={notesById.get(activeTab.engagementId) ?? null} notes={notes} />
-                </Suspense>
+                vaults === null || notesLoading ? (
+                  <p className="rb-main__placeholder" role="status">Loading report…</p>
+                ) : (
+                  <Suspense fallback={<p className="rb-main__placeholder" role="status">Loading report…</p>}>
+                    <ReportView engagementNote={notesById.get(activeTab.engagementId) ?? null} notes={notes} />
+                  </Suspense>
+                )
               ) : null}
               {activeTab.kind !== 'note' && activeTab.kind !== 'report' ? (
                 <LegacyView tab={activeTab} onOpenTab={openTab} />

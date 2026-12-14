@@ -15,7 +15,6 @@ export const ALLOW = {
   'src/tools/ColorConverter.jsx': 'user-chosen and sample colours, and label text picked per user swatch, are data',
   'src/tools/CSSBeautifier.jsx': 'the example CSS it loads is sample input, not styling',
   'src/tools/QRCodeGenerator.jsx': 'QR codes must be true black on white to scan',
-  'src/styles/pages/Report.css': 'the printed report is plain #000 on #fff whatever the theme, inside @media print only',
   'src/tools/MarkdownPreview.jsx': 'exported document stays neutral and works outside the app',
 }
 
@@ -27,6 +26,22 @@ function walk(dir, keep) {
     else if (keep(rel)) out.push(rel)
   }
   return out
+}
+
+// Files whose raw colours are allowed only inside their `@media print` block.
+const PRINT_ONLY = {
+  'src/styles/pages/Report.css': 'the printed report is plain #000 on #fff whatever the theme',
+}
+function withoutPrintBlock(css) {
+  const start = css.search(/@media\s+print\s*\{/)
+  if (start === -1) return css
+  const open = css.indexOf('{', start)
+  let depth = 0
+  for (let i = open; i < css.length; i++) {
+    if (css[i] === '{') depth++
+    else if (css[i] === '}' && --depth === 0) return css.slice(0, start) + css.slice(i + 1)
+  }
+  return css
 }
 
 const cssFiles = walk('src/styles', (p) => p.endsWith('.css'))
@@ -198,7 +213,8 @@ describe('raw colours', () => {
     const found = {}
     for (const p of cssFiles) {
       if (p === TOKENS) continue
-      const hits = rawColoursIn(read(p))
+      const text = p in PRINT_ONLY ? withoutPrintBlock(read(p)) : read(p)
+      const hits = rawColoursIn(text)
       if (hits.length) found[p] = hits
     }
     for (const p of jsFiles) {
@@ -620,6 +636,21 @@ describe('report print stylesheet', () => {
     const colourDecls = [...print.matchAll(/(?:^|;|\{)\s*((?:[\w-]*color[\w-]*)|background|border[\w-]*)\s*:\s*([^;}]+)/g)]
     expect(colourDecls.length).toBeGreaterThan(0)
     expect(colourDecls.filter((d) => /var\(--/.test(d[2])).map((d) => d[0])).toEqual([])
+  })
+
+  it('the guard sees a raw colour outside the print block of a print-only file', () => {
+    const css = '.a { color: #fff; }\n@media print {\n  .b { color: #000; }\n}\n.c { color: red; }'
+    expect(rawColoursIn(withoutPrintBlock(css))).toEqual(['#fff', 'red'])
+  })
+
+  it('the print rules target the report classes, not h3 or ids', () => {
+    const sels = printRules.flatMap((r) => r.selectors)
+    expect(sels).toContain('.rb-report .rb-report__break')
+    expect(sels).toContain('.rb-report .rb-report__finding')
+    const breaking = printRules.filter((r) => r.decls.some((d) => d.prop === 'break-before'))
+    for (const sel of breaking.flatMap((r) => r.selectors)) {
+      expect(sel).not.toMatch(/(^|[\s>+~])h[1-6]\b|#/)
+    }
   })
 
   it('keeps raw colours inside the print block', () => {

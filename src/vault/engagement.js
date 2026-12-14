@@ -188,8 +188,6 @@ export function engagementTemplate({ client, title = 'Penetration test', tester 
     '',
     '## Notes',
     '',
-    '_Notes stay in the vault and never go into the report._',
-    '',
   ].join('\n')
   return serializeFrontmatter(data, `\n${body}`)
 }

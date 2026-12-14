@@ -142,13 +142,14 @@
     break-after: avoid;
   }
 
-  .rb-report h3,
-  .rb-report h2#executive-summary,
-  .rb-report h2#findings {
+  /* The executive summary, the findings, and each finding start a page; ReportView
+     adds the classes to the builder's own headings only. */
+  .rb-report .rb-report__break,
+  .rb-report .rb-report__finding {
     break-before: page;
   }
 
-  .rb-report h2#findings + h3 {
+  .rb-report .rb-report__break + .rb-report__finding {
     break-before: auto;
   }
 }

@@ -23,7 +23,7 @@ Status (phase 1): the shell has vaults, notes (autosave, preview, rename, delete
 
 ### Engagements, findings and reports
 
-**New engagement** (left column or palette) asks for a client name and creates `<Client> <YYYY-MM>/Engagement.md` with the report fields (client, title, tester, dates, scope) in its frontmatter. **New finding** adds a `New finding.md` note to the engagement of the open note, with severity, status, affected and CVSS fields and the standard sections. **Open report** (palette or the button on an engagement note) opens a Report tab that assembles the engagement and its findings, sorted by severity, into one document: **Print / Save as PDF** uses the browser's print dialog, and **Download Markdown** saves a `.md` file. Everything is built in the browser from your notes, and nothing is uploaded.
+**New engagement** (left column or palette) asks for a client name and creates `<Client> <YYYY-MM>/Engagement.md` with the report fields (client, title, tester, dates, scope) in its frontmatter. **New finding** adds a `New finding.md` note to the engagement of the open note, with severity, status, affected and CVSS fields and the standard sections. **Open report** (palette or the button on an engagement note) opens a Report tab that assembles the engagement and its findings, sorted by severity, into one document: **Print / Save as PDF** uses the browser's print dialog, and **Download Markdown** saves a `.md` file. Sections other than the report's own — like Notes — stay in the vault and never go into the report. Everything is built in the browser from your notes, and nothing is uploaded.
 
 ### Command palette
 

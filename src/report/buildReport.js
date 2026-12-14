@@ -31,6 +31,10 @@ const FINDING_SECTIONS = [
 ]
 const ENGAGEMENT_SECTIONS = [['Executive summary', 'Summary'], ['Scope and approach'], ['Out of scope']]
 
+// Headings the builder writes itself; the report view marks them for print page breaks.
+export const REPORT_HEADINGS = { summary: 'Executive summary', findings: 'Findings' }
+export const FINDING_TITLE = /^(?:F-\d+) /
+
 const DEFAULT_TITLE = 'Penetration test'
 const UNRATED = 'Unrated'
 const LOCAL_URL = /^\s*(data|blob):/i
@@ -84,14 +88,15 @@ const fenced = (text, info = '') => {
 
 // ---------- sections ----------
 
-// Splits note content on its top-level level-2 headings, ATX (`## `) or setext
-// (`---` underline), exactly as marked reads them.
+// Splits note content on its top-level headings of level 1 or 2, ATX or setext,
+// exactly as marked reads them. A level-1 heading is a boundary too: a `# Notes`
+// must not ride along inside the section above it.
 function splitSections(content) {
   const lead = []
   const sections = []
   let current = lead
   for (const token of lexer.lexer(content)) {
-    if (token.type === 'heading' && token.depth === 2) {
+    if (token.type === 'heading' && token.depth <= 2) {
       current = []
       sections.push({ name: token.text.replace(/\s+/g, ' ').trim(), raws: current })
     } else {
@@ -562,7 +567,7 @@ export function buildReport({ engagement, notes, today = new Date() }) {
     top.push([label, line])
     body.push(`${line}\n\n${text}`)
   }
-  if (summaryText) section('Executive summary', summaryText)
+  if (summaryText) section(REPORT_HEADINGS.summary, summaryText)
 
   const scope = listOf(data.scope).map((item) => `- ${fieldText(item)}`)
   const approach = [
@@ -620,7 +625,7 @@ export function buildReport({ engagement, notes, today = new Date() }) {
       const sections = f.sections.map(([name, text]) => `#### ${name}\n\n${text}`)
       return [heading, table, ...sections].join('\n\n')
     })
-    section('Findings', blocks.join('\n\n'))
+    section(REPORT_HEADINGS.findings, blocks.join('\n\n'))
   }
 
   // A link definition in one note could turn text in another into a remote image

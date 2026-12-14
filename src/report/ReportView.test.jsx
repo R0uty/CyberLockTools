@@ -35,7 +35,7 @@ const notes = [
 ]
 const built = () => buildReport({ engagement: findEngagements(notes)[0], notes, today: TODAY })
 const view = (props = {}) => render(<ReportView engagementNote={engagementNote} notes={notes} today={TODAY} {...props} />)
-const withoutIds = (html) => html.replace(/ id="[^"]*"/g, '')
+const withoutIds = (html) => html.replace(/ (?:id|class)="[^"]*"/g, '')
 
 describe('ReportView', () => {
   it('renders the same Markdown the download carries', () => {
@@ -99,5 +99,32 @@ describe('ReportView', () => {
     expect(scrolled).toHaveLength(1)
     expect(scrolled[0].tagName).toBe('H3')
     expect(scrolled[0].textContent).toContain('F-01')
+  })
+
+  it('marks only the builder\'s own headings for print page breaks', () => {
+    const eng = note('eng', `${DIR}/Engagement.md`, `---
+type: engagement
+client: Acme
+---
+## Executive summary
+### Findings
+Mine.
+### Key points
+> ## Findings
+> quoted
+### F-99 Not a finding
+`)
+    const all = [eng, ...notes.slice(1)]
+    const { container } = view({ engagementNote: eng, notes: all })
+    const marked = (cls) => [...container.querySelectorAll(`.${cls}`)].map((el) => `${el.tagName} ${el.textContent}`)
+    expect(marked('rb-report__break')).toEqual(['H2 Executive summary', 'H2 Findings'])
+    expect(marked('rb-report__finding')).toEqual(['H3 F-01 SQL injection', 'H3 F-02 Odd'])
+  })
+
+  it('does not mark a report with no findings or summary', () => {
+    const eng = note('eng', `${DIR}/Engagement.md`, '---\ntype: engagement\nclient: Acme\n---\n## Scope and approach\nX\n')
+    const { container } = view({ engagementNote: eng, notes: [eng] })
+    expect(container.querySelector('.rb-report__break')).toBeNull()
+    expect(container.querySelector('.rb-report__finding')).toBeNull()
   })
 })

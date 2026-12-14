@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Marked } from 'marked'
 import { serializeBlock } from '../blocks/blockFormat.js'
-import { findEngagements } from '../vault/engagement.js'
+import { engagementTemplate, findEngagements, findingTemplate } from '../vault/engagement.js'
 import { WIKILINK } from '../vault/links.js'
 import { buildReport } from './buildReport.js'
 
@@ -346,12 +346,6 @@ describe('buildReport edge cases', () => {
     expect(texts(r.warnings)).not.toContain('"Thing": text before the first section is not included in the report')
   })
 
-  it('places a setext level-1 heading under the finding', () => {
-    const r = one('severity: low\n', '## Description\n\nBig title\n===\n\nText.\n')
-    expect(r.markdown).toContain('\n##### Big title\n')
-    expect(r.markdown).not.toMatch(/^===$/m)
-  })
-
   it('treats a setext level-2 heading as a section boundary', () => {
     const r = one('severity: low\n', '## Description\n\nok\n\nNotes\n-----\nSETEXT-SECRET\n\n## Recommendation\n\nFix.\n')
     expect(r.markdown).not.toContain('SETEXT-SECRET')
@@ -365,9 +359,10 @@ describe('buildReport edge cases', () => {
     expect(texts(r.warnings).some((w) => w.includes('section'))).toBe(false)
   })
 
-  it('keeps a stray level-1 heading below the finding title', () => {
-    const r = one('severity: low\n', '## Description\n\n# Big\n\n## Recommendation\n\nFix.\n')
-    expect(r.markdown).toContain('\n##### Big\n')
+  it('treats a stray level-1 heading as a section boundary, named in a warning', () => {
+    const r = one('severity: low\n', '## Description\n\n# Big\nBIG-TEXT\n\n## Recommendation\n\nFix.\n')
+    expect(r.markdown).not.toContain('BIG-TEXT')
+    expect(texts(r.warnings)).toContain('"Thing": section "Big" is not included in the report')
   })
 
   it('closes a fence left open at the end of a section', () => {
@@ -600,5 +595,62 @@ Autolink <http://kept.example> stays.
   it('warns when a code block is not closed', () => {
     const r = one('severity: low\n', '## Description\n\n~~~~ sh\ncode\n## Notes\nIN-CODE\n')
     expect(texts(r.warnings)).toContain('"Thing": a code block is not closed')
+  })
+})
+
+describe('level-1 headings are section boundaries', () => {
+  const eng = (content) =>
+    note('eng', `${DIR}/Engagement.md`, `---\ntype: engagement\nclient: Acme\n---\n${content}`)
+  const run = (notes) => buildReport({ engagement: findEngagements(notes)[0], notes, today: TODAY })
+  const one = (content) => run([eng('## Executive summary\n\nS.\n'), finding('f', 'Thing', 'severity: low\n', content)])
+  const engOnly = (content) => run([eng(content)])
+
+  it.each([
+    ['ATX', '# Notes\nSECRET-ATX\n'],
+    ['setext', 'Notes\n=====\nSECRET-ATX\n'],
+  ])('drops a %s H1 section inside a finding Description', (_, block) => {
+    const r = one(`## Description\n\nok\n\n${block}\n## Recommendation\n\nFix.\n`)
+    expect(r.markdown).not.toContain('SECRET-ATX')
+    expect(r.markdown).toContain('#### Recommendation\n\nFix.')
+    expect(texts(r.warnings)).toContain('"Thing": section "Notes" is not included in the report')
+  })
+
+  it.each([
+    ['ATX', '# Notes\nSECRET-ATX\n'],
+    ['setext', 'Notes\n=====\nSECRET-ATX\n'],
+  ])('drops a %s H1 section inside the Executive summary', (_, block) => {
+    const r = engOnly(`## Executive summary\n\nShown.\n\n${block}`)
+    expect(r.markdown).toContain('Shown.')
+    expect(r.markdown).not.toContain('SECRET-ATX')
+    expect(texts(r.warnings)).toContain('"Engagement": section "Notes" is not included in the report')
+  })
+
+  it('drops an H1 section that follows finding lead text', () => {
+    const r = one('LEAD\n\n# Notes\nSECRET-ATX\n\n## Description\n\n')
+    expect(r.markdown).toContain('#### Description\n\nLEAD')
+    expect(r.markdown).not.toContain('SECRET-ATX')
+  })
+
+  it('reads an H1 `# Description` as the Description section', () => {
+    const r = one('# Description\n\nH1-DESC\n\n# Recommendation\n\nFix.\n')
+    expect(r.markdown).toContain('#### Description\n\nH1-DESC')
+    expect(r.markdown).toContain('#### Recommendation\n\nFix.')
+    expect(texts(r.warnings)).not.toContain('"Thing": no Description')
+  })
+
+  it('does not split on an H1 inside a fence or a quote', () => {
+    const r = one('## Description\n\n```\n# comment\n```\n\n> # quoted\n')
+    expect(r.markdown).toContain('# comment')
+    expect(texts(r.warnings).some((t) => t.includes('is not included'))).toBe(false)
+  })
+})
+
+describe('fresh templates', () => {
+  it('build a report with no section-not-included warning', () => {
+    const engNote = note('eng', `${DIR}/Engagement.md`, engagementTemplate({ client: 'Acme', date: TODAY }))
+    const fNote = note('f', `${DIR}/Findings/New finding.md`, findingTemplate())
+    const notes = [engNote, fNote]
+    const r = buildReport({ engagement: findEngagements(notes)[0], notes, today: TODAY })
+    expect(texts(r.warnings).filter((t) => /not included/.test(t))).toEqual([])
   })
 })

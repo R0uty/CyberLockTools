@@ -126,7 +126,7 @@ describe('Shell', () => {
     })
 
     it('opens the chosen engagement report', async () => {
-      const { button } = await setupTwo()
+      await setupTwo()
       fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
       const box = await screen.findByRole('combobox', { name: 'Search commands' })
       fireEvent.change(box, { target: { value: 'Open report' } })
@@ -135,7 +135,7 @@ describe('Shell', () => {
       fireEvent.change(select, { target: { value: select.options[1].value } })
       fireEvent.submit(select.closest('form'))
       expect(await screen.findByRole('tab', { name: 'Report: Beta', selected: true })).toBeTruthy()
-      expect(button).toBeTruthy()
+      expect(screen.queryByLabelText('Engagement')).toBeNull()
     })
 
     it('closes on Escape from the select and on Cancel, creating nothing and restoring focus', async () => {
@@ -154,7 +154,7 @@ describe('Shell', () => {
     })
 
     it('sends New finding from a Report tab to that engagement', async () => {
-      const { store, v, button } = await setupTwo()
+      const { store, v } = await setupTwo()
       fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
       const box = await screen.findByRole('combobox', { name: 'Search commands' })
       fireEvent.change(box, { target: { value: 'Open report' } })
@@ -165,7 +165,7 @@ describe('Shell', () => {
       await screen.findByRole('tab', { name: 'Report: Beta', selected: true })
       fireEvent.click(await screen.findByRole('button', { name: 'New finding' }))
       await waitFor(async () => expect((await store.listNotes(v.id)).map(n => n.path)).toContain('Beta 2026-12/New finding.md'))
-      expect(button).toBeTruthy()
+      expect(screen.queryByLabelText('Engagement')).toBeNull()
     })
 
     it('closes the inline form when the vault switches', async () => {
@@ -199,6 +199,20 @@ describe('Shell', () => {
     const store = { ...createMemoryStore(), listVaults: () => new Promise(() => {}) }
     render(<Shell store={store} storageKind="indexeddb" />)
     expect(screen.getByText('Loading note…')).toBeTruthy()
+  })
+
+  it('shows the loading text for a persisted report tab while vaults load', async () => {
+    window.localStorage.setItem('rootbook-workspace-v1', JSON.stringify({
+      vaultId: 'v1',
+      tabs: [{ kind: 'report', engagementId: 'e1' }],
+      activeKey: 'report:e1',
+    }))
+    const store = { ...createMemoryStore(), listVaults: () => new Promise(() => {}) }
+    render(<Shell store={store} storageKind="indexeddb" />)
+    // Long enough for the lazy report view to have loaded.
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    expect(screen.getByText('Loading report…')).toBeTruthy()
+    expect(screen.queryByText('This engagement no longer exists')).toBeNull()
   })
 
   it('restores text whose save failed on close, and forgets it once saved', async () => {
