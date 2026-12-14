@@ -15,6 +15,7 @@ export const ALLOW = {
   'src/tools/ColorConverter.jsx': 'user-chosen and sample colours, and label text picked per user swatch, are data',
   'src/tools/CSSBeautifier.jsx': 'the example CSS it loads is sample input, not styling',
   'src/tools/QRCodeGenerator.jsx': 'QR codes must be true black on white to scan',
+  'src/styles/pages/Report.css': 'the printed report is plain #000 on #fff whatever the theme, inside @media print only',
   'src/tools/MarkdownPreview.jsx': 'exported document stays neutral and works outside the app',
 }
 
@@ -550,5 +551,31 @@ describe('markdown preview code blocks', () => {
     expect(['inherit', 'var(--output-ink)']).toContain(code.color)
     expect(['none', 'transparent']).toContain(code.background)
     expect(code.border ?? '0').toMatch(/^(0|none)/)
+  })
+})
+
+describe('report print stylesheet', () => {
+  const css = read('src/styles/pages/Report.css').replace(/\/\*[\s\S]*?\*\//g, '')
+  const start = css.search(/@media\s+print\s*\{/)
+  const print = start === -1 ? '' : blockBody(css.slice(start), '@media')
+  const rule = (selector) => {
+    const m = [...print.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find((r) => r[1].split(',').map((x) => x.trim()).includes(selector))
+    return m ? m[2] : ''
+  }
+
+  it('prints the report black on white in the light scheme', () => {
+    const body = rule('.rb-report')
+    expect(body).toMatch(/color-scheme:\s*light/)
+    expect(body).toMatch(/(?:^|;|\s)color:\s*#000/)
+    expect(body).toMatch(/background:\s*#fff/)
+  })
+
+  it.each(['.rb-left', '.rb-tabs', '.rb-side', '.rb-report__toolbar', '.rb-report__warnings'])('hides %s when printing', (selector) => {
+    expect(rule(selector)).toMatch(/display:\s*none/)
+  })
+
+  it('keeps raw colours inside the print block', () => {
+    expect(rawColoursIn(css.replace(print, ''))).toEqual([])
+    expect(new Set(rawColoursIn(print))).toEqual(new Set(['#000', '#fff']))
   })
 })

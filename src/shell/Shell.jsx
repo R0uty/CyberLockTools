@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 // Legacy styles and tokens first: the components below pull in shell.css, which must come after App.css.
 import '../styles/app/App.css'
 import '../styles/shell/tokens.css'
@@ -15,10 +15,12 @@ import { flowTemplate, flowToolSlugs } from '../vault/flowTemplates.js'
 import { blockTextFor, buildCommands, LIBRARY, VIEW_LABELS } from './palette.js'
 import { useVault } from './useVault.js'
 import { loadWorkspace, saveWorkspace, tabKey, workspaceReducer } from './workspace.js'
-import { sanitizeFileName, titleFromPath } from '../vault/note.js'
+import { parseFrontmatter, sanitizeFileName, titleFromPath } from '../vault/note.js'
 import { resolveLink } from '../vault/links.js'
 import { titleForSlug } from '../blocks/toolSlugs.js'
 import '../styles/shell/shell.css'
+
+const ReportView = lazy(() => import('../report/ReportView.jsx'))
 
 const NEW_VAULT = '__new_vault__'
 
@@ -96,6 +98,11 @@ export default function Shell({ store, storageKind }) {
       if (tab.kind === 'note') {
         const note = notesById.get(tab.noteId)
         result[key] = note ? titleFromPath(note.path) : 'Note'
+      } else if (tab.kind === 'report') {
+        const note = notesById.get(tab.engagementId)
+        const client = note ? String(parseFrontmatter(note.body).data.client ?? '').trim() : ''
+        const folder = note?.path.includes('/') ? note.path.slice(0, note.path.lastIndexOf('/')).split('/').pop() : ''
+        result[key] = `Report: ${client || folder || 'Engagement'}`
       } else if (tab.kind === 'tool') {
         result[key] = tab.title
       } else {
@@ -461,7 +468,12 @@ export default function Shell({ store, storageKind }) {
               {activeTab.kind === 'note' && !activeNote ? (
                 <p className="rb-main__placeholder">{vaults === null || notesLoading ? 'Loading note…' : 'This note is not in the open vault'}</p>
               ) : null}
-              {activeTab.kind !== 'note' ? (
+              {activeTab.kind === 'report' ? (
+                <Suspense fallback={<p className="rb-main__placeholder" role="status">Loading report…</p>}>
+                  <ReportView engagementNote={notesById.get(activeTab.engagementId) ?? null} notes={notes} />
+                </Suspense>
+              ) : null}
+              {activeTab.kind !== 'note' && activeTab.kind !== 'report' ? (
                 <LegacyView tab={activeTab} onOpenTab={openTab} />
               ) : null}
             </TabErrorBoundary>

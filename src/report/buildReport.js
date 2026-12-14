@@ -382,7 +382,7 @@ function plainText(tokens = []) {
 }
 
 // github-slugger: lowercase, drop punctuation, spaces to hyphens, number repeats.
-function slugger() {
+export function slugger() {
   const occurrences = new Map()
   return (text) => {
     const base = text

@@ -9,6 +9,7 @@ export const initialWorkspace = { vaultId: null, tabs: [], activeKey: null }
 export function tabKey(tab) {
   if (tab.kind === 'note') return `note:${tab.noteId}`
   if (tab.kind === 'view') return `view:${tab.view}`
+  if (tab.kind === 'report') return `report:${tab.engagementId}`
   return `tool:${tab.title}`
 }
 
@@ -16,6 +17,7 @@ function isValidTab(tab) {
   if (!tab || typeof tab !== 'object') return false
   if (tab.kind === 'note') return typeof tab.noteId === 'string'
   if (tab.kind === 'view') return VIEWS.includes(tab.view)
+  if (tab.kind === 'report') return typeof tab.engagementId === 'string'
   if (tab.kind === 'tool') return typeof tab.title === 'string'
   return false
 }
@@ -55,12 +57,16 @@ export function workspaceReducer(state, action) {
         ? { ...state, activeKey: action.key }
         : state
     case 'setVault': {
-      const tabs = state.tabs.filter(tab => tab.kind !== 'note')
+      const tabs = state.tabs.filter(tab => tab.kind !== 'note' && tab.kind !== 'report')
       return { ...state, vaultId: action.vaultId, tabs, activeKey: settleActive(tabs, state.activeKey) }
     }
     case 'pruneNotes': {
       const existing = new Set(action.existingIds)
-      const tabs = state.tabs.filter(tab => tab.kind !== 'note' || existing.has(tab.noteId))
+      const tabs = state.tabs.filter(tab => {
+        if (tab.kind === 'note') return existing.has(tab.noteId)
+        if (tab.kind === 'report') return existing.has(tab.engagementId)
+        return true
+      })
       return { ...state, tabs, activeKey: settleActive(tabs, state.activeKey) }
     }
     default:

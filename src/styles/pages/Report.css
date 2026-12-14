@@ -1,0 +1,137 @@
+/* Report tab: a page on screen, plain black on white when printed. */
+
+.rb-report-page {
+  min-height: 0;
+  height: 100%;
+  overflow: auto;
+  background: var(--page);
+}
+
+.rb-report__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 24px 0 56px;
+}
+
+.rb-report__warnings {
+  margin: 12px 24px 0 56px;
+  padding: 8px 12px 8px 28px;
+  border: 1px solid var(--warning);
+  border-radius: 2px;
+  background: var(--plate);
+  color: var(--ink);
+  font-size: var(--text-small);
+}
+
+.rb-report.rb-note__preview {
+  flex: none;
+  max-width: 52rem;
+  overflow: visible;
+}
+
+.rb-report table {
+  border-collapse: collapse;
+  margin: 0 0 1em;
+}
+
+.rb-report :is(th, td) {
+  padding: 4px 10px;
+  border: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: top;
+}
+
+@media print {
+  @page {
+    margin: 18mm;
+  }
+
+  :root,
+  :root[data-theme] {
+    color-scheme: light;
+  }
+
+  .rb-left,
+  .rb-tabs,
+  .rb-side,
+  .rb-right,
+  .rb-main__bar,
+  .rb-report__toolbar,
+  .rb-report__warnings {
+    display: none;
+  }
+
+  html,
+  body,
+  #root,
+  .rb-shell,
+  .rb-main,
+  .rb-main__content,
+  .rb-report-page {
+    display: block;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+    padding: 0;
+    border: 0;
+    background: #fff;
+    background-image: none;
+    box-shadow: none;
+  }
+
+  .rb-shell::after {
+    display: none;
+  }
+
+  .rb-report,
+  .rb-shell .rb-report.rb-note__preview {
+    max-width: none;
+    padding: 0;
+    color-scheme: light;
+    color: #000;
+    background: #fff;
+    font-family: var(--font-body);
+    font-size: 12pt;
+    line-height: 1.5;
+  }
+
+  .rb-shell .rb-report.rb-note__preview :is(h1, h2, h3, h4, h5, h6, p, li, blockquote, td, th, a, em, strong) {
+    color: inherit;
+    font-family: var(--font-body);
+    text-decoration: none;
+  }
+
+  .rb-shell .rb-report.rb-note__preview :is(pre, code) {
+    color: inherit;
+    background: transparent;
+    font-family: var(--font-mono);
+    font-size: 10pt;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .rb-shell .rb-report.rb-note__preview :is(pre, table, blockquote) {
+    border-color: #000;
+    break-inside: avoid;
+  }
+
+  .rb-report :is(th, td) {
+    border-color: #000;
+  }
+
+  .rb-report h2,
+  .rb-report h3 {
+    break-after: avoid;
+  }
+
+  .rb-report h3,
+  .rb-report h2#executive-summary,
+  .rb-report h2#findings {
+    break-before: page;
+  }
+
+  .rb-report h2#findings + h3 {
+    break-before: auto;
+  }
+}

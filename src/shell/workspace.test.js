@@ -96,4 +96,23 @@ describe('workspace edge cases', () => {
     const s = open(initialWorkspace, n('a'))
     expect(workspaceReducer(s, { type: 'bogus' })).toBe(s)
   })
+  it('report tabs open, dedupe, and drop with the vault', () => {
+    const r = { kind: 'report', engagementId: 'e1' }
+    let s = open(open(initialWorkspace, r), n('a'))
+    expect(s.tabs.map(tabKey)).toEqual(['report:e1', 'note:a'])
+    expect(open(s, { ...r }).tabs).toHaveLength(2)
+    expect(open(s, r).activeKey).toBe('report:e1')
+    s = workspaceReducer(s, { type: 'setVault', vaultId: 'v2' })
+    expect(s.tabs).toEqual([])
+  })
+  it('pruneNotes drops report tabs whose engagement is gone', () => {
+    const s = [{ kind: 'report', engagementId: 'e1' }, { kind: 'report', engagementId: 'e2' }].reduce(open, initialWorkspace)
+    const next = workspaceReducer(s, { type: 'pruneNotes', existingIds: ['e2'] })
+    expect(next.tabs.map(tabKey)).toEqual(['report:e2'])
+    expect(next.activeKey).toBe('report:e2')
+  })
+  it('loadWorkspace keeps report tabs with a string engagementId only', () => {
+    const tabs = [{ kind: 'report' }, { kind: 'report', engagementId: 4 }, { kind: 'report', engagementId: 'e1' }]
+    expect(load({ vaultId: null, tabs, activeKey: null }).tabs.map(tabKey)).toEqual(['report:e1'])
+  })
 })
