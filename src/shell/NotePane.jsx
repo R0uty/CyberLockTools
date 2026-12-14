@@ -1,6 +1,6 @@
 import React, { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { sanitizeFileName, titleFromPath } from '../vault/note.js'
-import { noteType } from '../vault/engagement.js'
+import { findEngagements, noteType } from '../vault/engagement.js'
 import '../styles/shell/shell.css'
 
 const NoteEditor = React.lazy(() => import('../editor/NoteEditor.jsx'))
@@ -40,6 +40,11 @@ export default function NotePane({
   const [body, setBody] = useState(opened.body)
   const [name, setName] = useState(title)
   const [mode, setMode] = useState('edit')
+  // Only the note a report would be built from: not a root-level one, nor a second in its folder.
+  const isEngagementNote = useMemo(
+    () => noteType(note) === 'engagement' && findEngagements(linkNotes ?? [note]).some((item) => item.note.id === note.id),
+    [note, linkNotes],
+  )
   const [status, setStatus] = useState(opened.restored ? RESTORED : SAVED)
   const [renameError, setRenameError] = useState('')
   const [confirming, setConfirming] = useState(false)
@@ -314,7 +319,7 @@ export default function NotePane({
               Preview
             </button>
           </div>
-          {noteType(note) === 'engagement' && (
+          {isEngagementNote && (
             <button type="button" onClick={() => onOpenReport?.(note.id)}>Open report</button>
           )}
           <span className="rb-note__status" aria-live="polite">{status}</span>

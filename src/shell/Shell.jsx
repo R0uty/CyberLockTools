@@ -40,7 +40,7 @@ export default function Shell({ store, storageKind }) {
   const [shellError, setShellError] = useState(null)
   // Inline form under the vault picker: `{ kind: 'engagement' }` asks for a client name,
   // `{ kind: 'finding' | 'report' }` asks which engagement. Null when closed.
-  const [engagementForm, setEngagementForm] = useState(null)
+  const [formState, setEngagementForm] = useState(null)
   const [clientName, setClientName] = useState('')
   const [chosenEngagement, setChosenEngagement] = useState('')
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -160,11 +160,27 @@ export default function Shell({ store, storageKind }) {
     return () => window.removeEventListener('keydown', onKeyDown, { capture: true })
   }, [closePalette])
 
+  // A form opened in another vault is not shown.
+  const engagementForm = formState?.vaultId === vaultId ? formState : null
   const engagements = useMemo(() => findEngagements(notes), [notes])
-  const activeEngagement = useMemo(
-    () => (activeNote ? engagementFor(activeNote.id, notes) : null),
-    [activeNote, notes],
-  )
+  const activeEngagement = useMemo(() => {
+    if (activeTab?.kind === 'report') return engagements.find((item) => item.note.id === activeTab.engagementId) ?? null
+    return activeNote ? engagementFor(activeNote.id, notes) : null
+  }, [activeNote, activeTab, engagements, notes])
+
+  // The inline form closes on its own; focus goes back to whatever opened it.
+  const formOpenerRef = useRef(null)
+  const showForm = (form) => {
+    if (!formOpenerRef.current) formOpenerRef.current = document.activeElement
+    setEngagementForm({ ...form, vaultId })
+  }
+  const closeForm = () => {
+    const opener = formOpenerRef.current
+    formOpenerRef.current = null
+    setEngagementForm(null)
+    if (opener?.isConnected) opener.focus()
+  }
+
 
   // The first free `<folder>/<name>.md`, then `<name> 2.md`, and so on; creates and opens it.
   const createFree = async (folderFor, name, body) => {
@@ -214,14 +230,14 @@ export default function Shell({ store, storageKind }) {
     setShellError(null)
     const target = activeEngagement ?? (engagements.length === 1 ? engagements[0] : null)
     if (target) {
-      setEngagementForm(null)
+      closeForm()
       openEngagementTarget(kind, target)
     } else if (engagements.length === 0) {
-      setEngagementForm(null)
+      closeForm()
       setShellError('Create an engagement first: New engagement')
     } else {
       setChosenEngagement(engagements[0].note.id)
-      setEngagementForm({ kind })
+      showForm({ kind })
     }
   }
 
@@ -229,7 +245,7 @@ export default function Shell({ store, storageKind }) {
     if (!vaultId) return
     setShellError(null)
     setClientName('')
-    setEngagementForm({ kind: 'engagement' })
+    showForm({ kind: 'engagement' })
   }
 
   const submitEngagementForm = (event) => {
@@ -237,12 +253,12 @@ export default function Shell({ store, storageKind }) {
     if (engagementForm?.kind === 'engagement') {
       const client = clientName.trim()
       if (!client) return
-      setEngagementForm(null)
+      closeForm()
       createEngagement(client)
     } else if (engagementForm) {
       const engagement = engagements.find((item) => item.note.id === chosenEngagement)
       const kind = engagementForm.kind
-      setEngagementForm(null)
+      closeForm()
       if (engagement) openEngagementTarget(kind, engagement)
     }
   }
@@ -490,7 +506,7 @@ export default function Shell({ store, storageKind }) {
                 value={clientName}
                 onChange={(event) => setClientName(event.target.value)}
                 onKeyDown={(event) => {
-                  if (event.key === 'Escape') setEngagementForm(null)
+                  if (event.key === 'Escape') closeForm()
                 }}
                 autoFocus
               />
@@ -501,7 +517,7 @@ export default function Shell({ store, storageKind }) {
                 value={chosenEngagement}
                 onChange={(event) => setChosenEngagement(event.target.value)}
                 onKeyDown={(event) => {
-                  if (event.key === 'Escape') setEngagementForm(null)
+                  if (event.key === 'Escape') closeForm()
                 }}
                 autoFocus
               >
@@ -513,7 +529,7 @@ export default function Shell({ store, storageKind }) {
             <button type="submit" className="rb-button">
               {engagementForm.kind === 'report' ? 'Open report' : engagementForm.kind === 'finding' ? 'New finding' : 'Create'}
             </button>
-            <button type="button" className="rb-button" onClick={() => setEngagementForm(null)}>Cancel</button>
+            <button type="button" className="rb-button" onClick={closeForm}>Cancel</button>
           </form>
         )}
 

@@ -333,10 +333,23 @@ describe('SidePane', () => {
   it('shows Open report only on an engagement note', async () => {
     const onOpenReport = vi.fn()
     const engagement = { ...base, id: 'e1', path: 'Acme 2026-12/Engagement.md', body: '---\ntype: engagement\nclient: Acme\n---\n' }
-    const { rerender } = render(<NotePane note={engagement} onSave={vi.fn()} onRename={vi.fn()} onDelete={vi.fn()} onOpenReport={onOpenReport} />)
+    const { rerender } = render(<NotePane note={engagement} onSave={vi.fn()} onRename={vi.fn()} onDelete={vi.fn()} onOpenReport={onOpenReport} linkNotes={[engagement]} />)
     fireEvent.click(await screen.findByRole('button', { name: 'Open report' }))
     expect(onOpenReport).toHaveBeenCalledWith('e1')
     rerender(<NotePane note={base} onSave={vi.fn()} onRename={vi.fn()} onDelete={vi.fn()} onOpenReport={onOpenReport} />)
+    expect(screen.queryByRole('button', { name: 'Open report' })).toBeNull()
+  })
+
+  it('shows no Open report button on a root-level or second engagement note', async () => {
+    const mk = (id, path) => ({ ...base, id, path, body: '---\ntype: engagement\nclient: Acme\n---\n' })
+    const root = mk('r1', 'Engagement.md')
+    const first = mk('a1', 'Acme/Engagement.md')
+    const second = mk('a2', 'Acme/Notes.md')
+    const { rerender } = render(<NotePane note={root} linkNotes={[root]} onSave={vi.fn()} onRename={vi.fn()} onDelete={vi.fn()} />)
+    await screen.findByLabelText('Note text')
+    expect(screen.queryByRole('button', { name: 'Open report' })).toBeNull()
+    rerender(<NotePane note={second} linkNotes={[first, second]} onSave={vi.fn()} onRename={vi.fn()} onDelete={vi.fn()} />)
+    await screen.findByLabelText('Note text')
     expect(screen.queryByRole('button', { name: 'Open report' })).toBeNull()
   })
 })

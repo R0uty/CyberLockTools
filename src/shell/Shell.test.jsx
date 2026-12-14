@@ -94,6 +94,90 @@ describe('Shell', () => {
     expect(await screen.findByRole('tab', { name: 'Report: Acme', selected: true })).toBeTruthy()
   })
 
+  describe('engagement chooser', () => {
+    const eng = (client, folder) => createNote({ vaultId: 'x', path: `${folder}/Engagement.md`, body: `---\ntype: engagement\nclient: ${client}\n---\n` })
+    async function setupTwo() {
+      const store = createMemoryStore()
+      const v = await store.createVault({ name: 'acme', kind: 'engagement' })
+      await store.putNote({ ...eng('Acme', 'Acme 2026-12'), vaultId: v.id })
+      await store.putNote({ ...eng('Beta', 'Beta 2026-12'), vaultId: v.id })
+      await store.createVault({ name: 'other', kind: 'personal' })
+      render(<Shell store={store} storageKind="indexeddb" />)
+      const button = async (name) => {
+        const el = await screen.findByRole('button', { name })
+        el.focus()
+        return el
+      }
+      await screen.findByRole('button', { name: 'New finding' })
+      await waitFor(async () => expect((await store.listNotes(v.id)).length).toBe(2))
+      return { store, v, button }
+    }
+
+    it('creates a finding in the chosen engagement and opens it', async () => {
+      const { store, v, button } = await setupTwo()
+      const opener = await button('New finding')
+      fireEvent.click(opener)
+      const select = await screen.findByLabelText('Engagement')
+      fireEvent.change(select, { target: { value: select.options[1].value } })
+      fireEvent.submit(select.closest('form'))
+      await waitFor(async () => expect((await store.listNotes(v.id)).map(n => n.path)).toContain('Beta 2026-12/New finding.md'))
+      expect(screen.queryByLabelText('Engagement')).toBeNull()
+      expect(document.activeElement).toBe(opener)
+    })
+
+    it('opens the chosen engagement report', async () => {
+      const { button } = await setupTwo()
+      fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+      const box = await screen.findByRole('combobox', { name: 'Search commands' })
+      fireEvent.change(box, { target: { value: 'Open report' } })
+      fireEvent.keyDown(box, { key: 'Enter' })
+      const select = await screen.findByLabelText('Engagement')
+      fireEvent.change(select, { target: { value: select.options[1].value } })
+      fireEvent.submit(select.closest('form'))
+      expect(await screen.findByRole('tab', { name: 'Report: Beta', selected: true })).toBeTruthy()
+      expect(button).toBeTruthy()
+    })
+
+    it('closes on Escape from the select and on Cancel, creating nothing and restoring focus', async () => {
+      const { store, v, button } = await setupTwo()
+      const opener = await button('New finding')
+      fireEvent.click(opener)
+      const select = await screen.findByLabelText('Engagement')
+      fireEvent.keyDown(select, { key: 'Escape' })
+      expect(screen.queryByLabelText('Engagement')).toBeNull()
+      expect(document.activeElement).toBe(opener)
+      fireEvent.click(opener)
+      fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }))
+      expect(screen.queryByLabelText('Engagement')).toBeNull()
+      expect(document.activeElement).toBe(opener)
+      expect((await store.listNotes(v.id)).length).toBe(2)
+    })
+
+    it('sends New finding from a Report tab to that engagement', async () => {
+      const { store, v, button } = await setupTwo()
+      fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+      const box = await screen.findByRole('combobox', { name: 'Search commands' })
+      fireEvent.change(box, { target: { value: 'Open report' } })
+      fireEvent.keyDown(box, { key: 'Enter' })
+      const select = await screen.findByLabelText('Engagement')
+      fireEvent.change(select, { target: { value: select.options[1].value } })
+      fireEvent.submit(select.closest('form'))
+      await screen.findByRole('tab', { name: 'Report: Beta', selected: true })
+      fireEvent.click(await screen.findByRole('button', { name: 'New finding' }))
+      await waitFor(async () => expect((await store.listNotes(v.id)).map(n => n.path)).toContain('Beta 2026-12/New finding.md'))
+      expect(button).toBeTruthy()
+    })
+
+    it('closes the inline form when the vault switches', async () => {
+      await setupTwo()
+      fireEvent.click(await screen.findByRole('button', { name: 'New engagement' }))
+      await screen.findByLabelText('Client name')
+      const picker = screen.getByLabelText('Vault')
+      fireEvent.change(picker, { target: { value: picker.options[1].value } })
+      await waitFor(() => expect(screen.queryByLabelText('Client name')).toBeNull())
+    })
+  })
+
   it('opens a legacy tool as a tab from the library', async () => {
     await setup()
     fireEvent.click(await screen.findByRole('button', { name: 'Tools' }))
