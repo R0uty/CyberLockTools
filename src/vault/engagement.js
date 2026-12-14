@@ -1,0 +1,193 @@
+import { parseFrontmatter, sanitizeFileName, serializeFrontmatter } from './note.js'
+
+export const SEVERITIES = ['critical', 'high', 'medium', 'low', 'info']
+export const SEVERITY_LABELS = {
+  critical: 'Critical',
+  high: 'High',
+  medium: 'Medium',
+  low: 'Low',
+  info: 'Info',
+}
+export const STATUS_LABELS = {
+  open: 'Open',
+  fixed: 'Fixed',
+  accepted: 'Accepted',
+  'false-positive': 'False positive',
+}
+
+const SEVERITY_ALIASES = { informational: 'info' }
+const STATUS_ALIASES = {
+  'false positive': 'false-positive',
+  'accepted risk': 'accepted',
+}
+
+const clean = (value) => (typeof value === 'string' ? value.trim().toLowerCase() : '')
+
+export function normalizeSeverity(value) {
+  const key = clean(value)
+  const mapped = SEVERITY_ALIASES[key] ?? key
+  return SEVERITIES.includes(mapped) ? mapped : null
+}
+
+export function normalizeStatus(value) {
+  const key = clean(value)
+  const mapped = STATUS_ALIASES[key] ?? key
+  return Object.hasOwn(STATUS_LABELS, mapped) ? mapped : 'open'
+}
+
+export function parseCvss(value) {
+  if (value === undefined || value === null || value === '') {
+    return { score: null, text: null, valid: true }
+  }
+  const text = String(value).trim()
+  if (text === '') return { score: null, text: null, valid: true }
+  if (/^CVSS:3\.[01]\//.test(text) || /^AV:/.test(text)) {
+    return { score: null, text, valid: true }
+  }
+  if (/^\d+(\.\d+)?$/.test(text)) {
+    const score = Number(text)
+    if (score >= 0 && score <= 10) return { score, text, valid: true }
+  }
+  return { score: null, text, valid: false }
+}
+
+const DATE_FORMAT = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+})
+
+export function formatDate(value) {
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? String(value) : DATE_FORMAT.format(value)
+  }
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value.trim())) {
+    const date = new Date(`${value.trim()}T00:00:00Z`)
+    if (!Number.isNaN(date.getTime())) return DATE_FORMAT.format(date)
+  }
+  return String(value)
+}
+
+const folderOf = (path) => {
+  const index = path.lastIndexOf('/')
+  return index === -1 ? '' : path.slice(0, index)
+}
+
+// Frontmatter that fails to parse still counts as a finding or engagement when
+// its raw `type:` line says so, so the problem can be reported instead of hidden.
+function rawType(body) {
+  const match = /^---\r?\n([\s\S]*?)\r?\n---/.exec(String(body ?? ''))
+  const line = match && /^type:\s*(.+?)\s*$/im.exec(match[1])
+  return line ? line[1].replace(/^['"]|['"]$/g, '') : null
+}
+
+function typeOf(note, parsed) {
+  const type = parsed.error ? rawType(note.body) : parsed.data.type
+  const value = clean(type)
+  return value === 'engagement' || value === 'finding' ? value : null
+}
+
+export function noteType(note) {
+  return typeOf(note, parseFrontmatter(note.body))
+}
+
+function engagementNotes(notes) {
+  return notes
+    .map((note) => ({ note, parsed: parseFrontmatter(note.body) }))
+    .filter(({ note, parsed }) => typeOf(note, parsed) === 'engagement' && folderOf(note.path) !== '')
+    .sort((a, b) => (a.note.path < b.note.path ? -1 : a.note.path > b.note.path ? 1 : 0))
+}
+
+export function findEngagements(notes) {
+  const seen = new Map()
+  for (const { note, parsed } of engagementNotes(notes)) {
+    const folder = folderOf(note.path)
+    if (!seen.has(folder)) seen.set(folder, { note, folder, data: parsed.data })
+  }
+  return [...seen.values()]
+}
+
+export function engagementProblems(notes) {
+  const byFolder = new Map()
+  for (const { note } of engagementNotes(notes)) {
+    const folder = folderOf(note.path)
+    byFolder.set(folder, [...(byFolder.get(folder) ?? []), note.id])
+  }
+  return [...byFolder].filter(([, ids]) => ids.length > 1).map(([folder, noteIds]) => ({ folder, noteIds }))
+}
+
+function nearest(folder, engagements) {
+  let best = null
+  for (const engagement of engagements) {
+    const f = engagement.folder
+    if ((folder === f || folder.startsWith(`${f}/`)) && (!best || f.length > best.folder.length)) {
+      best = engagement
+    }
+  }
+  return best
+}
+
+export function engagementFor(noteId, notes) {
+  const target = notes.find((n) => n.id === noteId)
+  if (!target) return null
+  return nearest(folderOf(target.path), findEngagements(notes))
+}
+
+export function findingsFor(engagement, notes) {
+  const engagements = findEngagements(notes)
+  const out = []
+  for (const note of notes) {
+    const parsed = parseFrontmatter(note.body)
+    if (typeOf(note, parsed) !== 'finding') continue
+    if (nearest(folderOf(note.path), engagements)?.folder !== engagement.folder) continue
+    out.push({ note, data: parsed.data, error: parsed.error })
+  }
+  return out
+}
+
+function isoDate(date) {
+  const d = date instanceof Date ? date : new Date(date)
+  return Number.isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 10)
+}
+
+export function engagementFolderName(client, date) {
+  const name = sanitizeFileName(client)
+  // Punctuation-only names ("???" becomes "-") carry no client, so fall back too.
+  const usable = name !== 'Untitled' && /[\p{L}\p{N}]/u.test(name)
+  return `${usable ? name : 'Engagement'} ${isoDate(date).slice(0, 7)}`
+}
+
+export function engagementTemplate({ client, title = 'Penetration test', tester = '', date }) {
+  const data = {
+    type: 'engagement',
+    client,
+    title,
+    tester,
+    start: isoDate(date),
+    end: '',
+    version: '1.0',
+    scope: [],
+  }
+  const body = [
+    '## Executive summary',
+    '',
+    '## Scope and approach',
+    '',
+    '## Out of scope',
+    '',
+    '## Notes',
+    '',
+    '_Notes stay in the vault and never go into the report._',
+    '',
+  ].join('\n')
+  return serializeFrontmatter(data, `\n${body}`)
+}
+
+export function findingTemplate() {
+  const data = { type: 'finding', severity: 'medium', status: 'open', affected: '', cvss: '' }
+  const body = ['Description', 'Impact', 'Steps to reproduce', 'Evidence', 'Recommendation', 'References']
+    .map((h) => `## ${h}\n`)
+    .join('\n')
+  return serializeFrontmatter(data, `\n${body}`)
+}
