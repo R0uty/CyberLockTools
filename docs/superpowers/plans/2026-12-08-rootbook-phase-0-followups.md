@@ -149,3 +149,7 @@ The final phase 1 review rated all of these "can wait".
 ## Vellum redesign follow-ups
 
 - Dark Vellum ("by lamplight") shipped: it follows the system, and the Reading light switch (Light, System, Lamplight) overrides it. Browsers without `light-dark()` get light Vellum.
+
+## Report export follow-ups
+
+- Screenshot attachments in notes: next step after report export.

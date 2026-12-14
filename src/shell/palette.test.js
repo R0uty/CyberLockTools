@@ -25,6 +25,13 @@ describe('buildCommands', () => {
     expect(buildCommands({ notes, canInsert: false }).filter((c) => c.group === 'Flows')).toHaveLength(0)
   })
 
+  it('lists the Engagement group in order only when a vault is open', () => {
+    const labels = (opts) => buildCommands({ notes, canInsert: false, ...opts }).filter((c) => c.group === 'Engagement').map((c) => c.label)
+    expect(labels({ hasVault: true })).toEqual(['New engagement', 'New finding', 'Open report'])
+    expect(labels({ hasVault: false })).toEqual([])
+    expect(labels({})).toEqual([])
+  })
+
   it('builds one entry per note, tool and view', () => {
     const commands = buildCommands({ notes, canInsert: false })
     const inGroup = (group) => commands.filter((c) => c.group === group)

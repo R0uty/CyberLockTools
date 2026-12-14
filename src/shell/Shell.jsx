@@ -17,6 +17,7 @@ import { useVault } from './useVault.js'
 import { loadWorkspace, saveWorkspace, tabKey, workspaceReducer } from './workspace.js'
 import { parseFrontmatter, sanitizeFileName, titleFromPath } from '../vault/note.js'
 import { resolveLink } from '../vault/links.js'
+import { engagementFolderName, engagementFor, engagementTemplate, findEngagements, findingTemplate } from '../vault/engagement.js'
 import { titleForSlug } from '../blocks/toolSlugs.js'
 import '../styles/shell/shell.css'
 
@@ -37,6 +38,11 @@ export default function Shell({ store, storageKind }) {
   const [newVaultOpen, setNewVaultOpen] = useState(false)
   const [newVaultName, setNewVaultName] = useState('')
   const [shellError, setShellError] = useState(null)
+  // Inline form under the vault picker: `{ kind: 'engagement' }` asks for a client name,
+  // `{ kind: 'finding' | 'report' }` asks which engagement. Null when closed.
+  const [engagementForm, setEngagementForm] = useState(null)
+  const [clientName, setClientName] = useState('')
+  const [chosenEngagement, setChosenEngagement] = useState('')
   const [drawerOpen, setDrawerOpen] = useState(false)
   // Text of notes whose save failed after they were closed, by note id. Restored when the note opens again.
   const [drafts, setDrafts] = useState({})
@@ -154,6 +160,93 @@ export default function Shell({ store, storageKind }) {
     return () => window.removeEventListener('keydown', onKeyDown, { capture: true })
   }, [closePalette])
 
+  const engagements = useMemo(() => findEngagements(notes), [notes])
+  const activeEngagement = useMemo(
+    () => (activeNote ? engagementFor(activeNote.id, notes) : null),
+    [activeNote, notes],
+  )
+
+  // The first free `<folder>/<name>.md`, then `<name> 2.md`, and so on; creates and opens it.
+  const createFree = async (folderFor, name, body) => {
+    const taken = new Set((await vault.refresh()).map((n) => n.path.toLowerCase()))
+    for (let n = 1; ; n += 1) {
+      const path = folderFor(n) + `${name}.md`
+      if (taken.has(path.toLowerCase())) continue
+      try {
+        const note = await vault.createNoteAt(path, body)
+        openNote(note.id)
+        return
+      } catch (err) {
+        if (err?.code !== 'PATH_TAKEN') throw err
+        taken.add(path.toLowerCase())
+      }
+    }
+  }
+
+  const createEngagement = async (client) => {
+    setShellError(null)
+    try {
+      const date = new Date()
+      const folder = engagementFolderName(client, date)
+      await createFree((n) => `${n === 1 ? folder : `${folder} ${n}`}/`, 'Engagement', engagementTemplate({ client, date }))
+    } catch (err) {
+      setShellError(`Could not create engagement: ${errorText(err, 'unknown error')}`)
+    }
+  }
+
+  const createFinding = async (engagement) => {
+    setShellError(null)
+    try {
+      await createFree(() => `${engagement.folder}/`, 'New finding', findingTemplate())
+    } catch (err) {
+      setShellError(`Could not create finding: ${errorText(err, 'unknown error')}`)
+    }
+  }
+
+  const openEngagementTarget = (kind, engagement) => {
+    if (kind === 'finding') createFinding(engagement)
+    else openTab({ kind: 'report', engagementId: engagement.note.id })
+  }
+
+  // New finding and Open report share a target rule: the open note's engagement, the only one, or a pick.
+  const targetEngagement = (kind) => {
+    if (!vaultId) return
+    setShellError(null)
+    const target = activeEngagement ?? (engagements.length === 1 ? engagements[0] : null)
+    if (target) {
+      setEngagementForm(null)
+      openEngagementTarget(kind, target)
+    } else if (engagements.length === 0) {
+      setEngagementForm(null)
+      setShellError('Create an engagement first: New engagement')
+    } else {
+      setChosenEngagement(engagements[0].note.id)
+      setEngagementForm({ kind })
+    }
+  }
+
+  const startEngagement = () => {
+    if (!vaultId) return
+    setShellError(null)
+    setClientName('')
+    setEngagementForm({ kind: 'engagement' })
+  }
+
+  const submitEngagementForm = (event) => {
+    event.preventDefault()
+    if (engagementForm?.kind === 'engagement') {
+      const client = clientName.trim()
+      if (!client) return
+      setEngagementForm(null)
+      createEngagement(client)
+    } else if (engagementForm) {
+      const engagement = engagements.find((item) => item.note.id === chosenEngagement)
+      const kind = engagementForm.kind
+      setEngagementForm(null)
+      if (engagement) openEngagementTarget(kind, engagement)
+    }
+  }
+
   const createNoteIn = async (folderPath) => {
     if (!vaultId) return
     setShellError(null)
@@ -255,6 +348,9 @@ export default function Shell({ store, storageKind }) {
     else if (run.type === 'insert') insertBlock(run.slug)
     else if (run.type === 'newNote') createNoteIn('')
     else if (run.type === 'flowNote') createFlowNote(run.key)
+    else if (run.type === 'newEngagement') startEngagement()
+    else if (run.type === 'newFinding') targetEngagement('finding')
+    else if (run.type === 'openReport') targetEngagement('report')
     else if (run.type === 'theme') setTheme(run.theme)
   }
 
@@ -378,6 +474,49 @@ export default function Shell({ store, storageKind }) {
           {vaultsError && <p className="rb-error" role="alert">{vaultsError}</p>}
         </div>
 
+        {vaultId && (
+          <div className="rb-left__actions">
+            <button type="button" className="rb-button" onClick={startEngagement}>New engagement</button>
+            <button type="button" className="rb-button" onClick={() => targetEngagement('finding')}>New finding</button>
+          </div>
+        )}
+        {engagementForm && (
+          <form className="rb-vault__form rb-left__engagement" onSubmit={submitEngagementForm}>
+            {engagementForm.kind === 'engagement' ? (
+              <input
+                className="rb-vault__name"
+                aria-label="Client name"
+                placeholder="Client name"
+                value={clientName}
+                onChange={(event) => setClientName(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') setEngagementForm(null)
+                }}
+                autoFocus
+              />
+            ) : (
+              <select
+                className="rb-vault__select"
+                aria-label="Engagement"
+                value={chosenEngagement}
+                onChange={(event) => setChosenEngagement(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') setEngagementForm(null)
+                }}
+                autoFocus
+              >
+                {engagements.map((item) => (
+                  <option key={item.note.id} value={item.note.id}>{item.folder}</option>
+                ))}
+              </select>
+            )}
+            <button type="submit" className="rb-button">
+              {engagementForm.kind === 'report' ? 'Open report' : engagementForm.kind === 'finding' ? 'New finding' : 'Create'}
+            </button>
+            <button type="button" className="rb-button" onClick={() => setEngagementForm(null)}>Cancel</button>
+          </form>
+        )}
+
         <div className="rb-left__tree">
           <h2 className="rb-left__heading">Notes</h2>
           {notesError ? (
@@ -461,6 +600,7 @@ export default function Shell({ store, storageKind }) {
                   editorApiRef={editorApiRef}
                   onOpenTool={openToolBySlug}
                   onOpenLink={openLink}
+                  onOpenReport={(id) => openTab({ kind: 'report', engagementId: id })}
                   linkExists={linkExists}
                   linkNotes={notes}
                 />

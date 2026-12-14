@@ -40,6 +40,11 @@ export function buildCommands({ notes, canInsert, hasVault = false }) {
       commands.push({ id: `flow:${flow.key}`, label: `New note from flow: ${flow.label}`, group: 'Flows', run: { type: 'flowNote', key: flow.key } })
     }
   }
+  if (hasVault) {
+    commands.push({ id: 'engagement:new', label: 'New engagement', group: 'Engagement', run: { type: 'newEngagement' } })
+    commands.push({ id: 'engagement:finding', label: 'New finding', group: 'Engagement', run: { type: 'newFinding' } })
+    commands.push({ id: 'engagement:report', label: 'Open report', group: 'Engagement', run: { type: 'openReport' } })
+  }
   commands.push({ id: 'action:new-note', label: 'New note', group: 'Actions', run: { type: 'newNote' } })
   for (const theme of THEMES) {
     commands.push({ id: `theme:${theme}`, label: `Theme: ${THEME_LABELS[theme]}`, group: 'Settings', run: { type: 'theme', theme } })

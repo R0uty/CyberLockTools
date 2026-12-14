@@ -1,6 +1,6 @@
 /* @vitest-environment jsdom */
 import React from 'react'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, configure, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import Shell from './Shell.jsx'
 import { createMemoryStore } from '../vault/store.js'
@@ -55,6 +55,43 @@ describe('Shell', () => {
     expect(screen.getByRole('tab', { name: /F-03/, selected: true })).toBeTruthy()
     await screen.findByLabelText('Note text')
     expect(getEditorText('Note text')).toBe('# F-03')
+  })
+
+  it('creates engagements and findings, and opens the report', async () => {
+    const store = createMemoryStore()
+    const v = await store.createVault({ name: 'acme', kind: 'engagement' })
+    render(<Shell store={store} storageKind="indexeddb" />)
+    const paths = async () => (await store.listNotes(v.id)).map(n => n.path)
+    const newFinding = async () => fireEvent.click(await screen.findByRole('button', { name: 'New finding' }))
+    const newEngagement = async () => {
+      fireEvent.click(await screen.findByRole('button', { name: 'New engagement' }))
+      const field = await screen.findByLabelText('Client name')
+      fireEvent.change(field, { target: { value: 'Acme' } })
+      fireEvent.submit(field.closest('form'))
+    }
+
+    await newFinding()
+    expect((await screen.findByRole('alert')).textContent).toContain('Create an engagement first: New engagement')
+
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 14, 12))
+    await newEngagement()
+    await waitFor(async () => expect(await paths()).toContain('Acme 2026-12/Engagement.md'))
+    expect(await screen.findByRole('tab', { name: /Engagement/, selected: true })).toBeTruthy()
+    await newEngagement()
+    await waitFor(async () => expect(await paths()).toContain('Acme 2026-12 2/Engagement.md'))
+
+    // The open note is in the second engagement, so the finding goes there.
+    await screen.findByRole('button', { name: 'Open report' })
+    await newFinding()
+    await waitFor(async () => expect(await paths()).toContain('Acme 2026-12 2/New finding.md'))
+    const finding = (await store.listNotes(v.id)).find(n => n.path === 'Acme 2026-12 2/New finding.md')
+    expect(finding.body).toContain('type: finding')
+    vi.useRealTimers()
+
+    fireEvent.click((await screen.findAllByRole('tab', { name: /Engagement/ }))[0])
+    fireEvent.click(await screen.findByRole('button', { name: 'Open report' }))
+    expect(await screen.findByRole('tab', { name: 'Report: Acme', selected: true })).toBeTruthy()
   })
 
   it('opens a legacy tool as a tab from the library', async () => {

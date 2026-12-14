@@ -1,5 +1,6 @@
 import React, { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { sanitizeFileName, titleFromPath } from '../vault/note.js'
+import { noteType } from '../vault/engagement.js'
 import '../styles/shell/shell.css'
 
 const NoteEditor = React.lazy(() => import('../editor/NoteEditor.jsx'))
@@ -31,7 +32,7 @@ function notSaved(err) {
 }
 
 export default function NotePane({
-  note, draft, onSave, onRename, onDelete, onUnsaved, editorApiRef, onOpenTool, onOpenLink, linkExists, linkNotes, autosaveMs = 400,
+  note, draft, onSave, onRename, onDelete, onUnsaved, editorApiRef, onOpenTool, onOpenLink, onOpenReport, linkExists, linkNotes, autosaveMs = 400,
 }) {
   const title = titleFromPath(note.path)
   const [opened, setOpened] = useState(() => openNote(note, draft))
@@ -313,6 +314,9 @@ export default function NotePane({
               Preview
             </button>
           </div>
+          {noteType(note) === 'engagement' && (
+            <button type="button" onClick={() => onOpenReport?.(note.id)}>Open report</button>
+          )}
           <span className="rb-note__status" aria-live="polite">{status}</span>
           {confirming ? (
             <span className="rb-note__confirm" role="group" aria-label="Confirm delete">

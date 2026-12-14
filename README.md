@@ -21,13 +21,17 @@ Status (phase 1): the shell has vaults, notes (autosave, preview, rename, delete
 - Notes link to each other with `[[Note name]]`, `[[Note name|alias]]` or `[[Note name#heading]]`. Click a link to open its note; a link to a note that does not exist yet creates it. Typing `[[` offers note names. The side pane lists the notes that link to the open note under **Backlinks**, and renaming a note rewrites links to it in your other notes. Links inside code blocks, tool blocks and frontmatter are not links.
 - A new note can start from any Flow Map flow, from the command palette (**New note from flow: ...**): it has a checklist of the flow's stages and a block for each tool it uses. In the editor, `- [ ]` task markers show as checkboxes you can click (or toggle with `Mod-Enter`); the preview shows their state but is read-only.
 
+### Engagements, findings and reports
+
+**New engagement** (left column or palette) asks for a client name and creates `<Client> <YYYY-MM>/Engagement.md` with the report fields (client, title, tester, dates, scope) in its frontmatter. **New finding** adds a `New finding.md` note to the engagement of the open note, with severity, status, affected and CVSS fields and the standard sections. **Open report** (palette, left column or the button on an engagement note) opens a Report tab that assembles the engagement and its findings, sorted by severity, into one document: **Print / Save as PDF** uses the browser's print dialog, and **Download Markdown** saves a `.md` file. Everything is built in the browser from your notes, and nothing is uploaded.
+
 ### Command palette
 
 Press **Ctrl K** (**⌘ K** on macOS) anywhere, including inside the editor, to open the command palette. Type to filter, use the arrow keys to move, Enter to run, and Escape or Ctrl/⌘ K again to close it. From the palette you can:
 
 - open a note, a tool or a Library view
 - insert a tool block at the cursor in the open note (`Insert <tool> block`)
-- create a new note
+- create a new note, an engagement or a finding, or open an engagement's report
 
 ## What's inside
 

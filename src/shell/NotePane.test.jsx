@@ -329,4 +329,14 @@ describe('SidePane', () => {
     rerender(<SidePane note={{ ...base, body: '---\na: [\n---\nx' }} />)
     expect(screen.getByText('Properties could not be read: the YAML is invalid')).toBeTruthy()
   })
+
+  it('shows Open report only on an engagement note', async () => {
+    const onOpenReport = vi.fn()
+    const engagement = { ...base, id: 'e1', path: 'Acme 2026-12/Engagement.md', body: '---\ntype: engagement\nclient: Acme\n---\n' }
+    const { rerender } = render(<NotePane note={engagement} onSave={vi.fn()} onRename={vi.fn()} onDelete={vi.fn()} onOpenReport={onOpenReport} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Open report' }))
+    expect(onOpenReport).toHaveBeenCalledWith('e1')
+    rerender(<NotePane note={base} onSave={vi.fn()} onRename={vi.fn()} onDelete={vi.fn()} onOpenReport={onOpenReport} />)
+    expect(screen.queryByRole('button', { name: 'Open report' })).toBeNull()
+  })
 })
