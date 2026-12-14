@@ -503,6 +503,11 @@ Autolink <http://kept.example> stays.
       tabNotes: '## Description\n\nok\n##\tNotes\nSECRET-6\n',
       htmlBlock: '## Description\n\n<div>\n\n## Notes\nSECRET-7\n</div>\n',
       nested: '## Description\n\n> # Quoted\n> ## Quoted two\n\n- ## Listed\n- item\n\n> Quoted setext\n> ===\n',
+      listCode: '## Steps to reproduce\n\n1. #### Request\n   ```sh\n   # send it\n   curl x\n   ----\n   ```\n',
+      nestedListFence: '## Description\n- a\n  - b\n    ```\n    code\n## Notes\nSECRET-8\n',
+      contHeading: '## Description\n- a\n  - b\n\n    # Deep\n    more text\n',
+      listTool: '## Description\n- step\n\n  ```tool:base64\n  input: {}\n  output: "LISTTOOLOUT"\n  ```\n',
+      bqTool: '## Description\n> ```tool:base64\n> input: {}\n> output: "BQTOOLOUT"\n> ```\n',
       links:
         '## Description\n\npara\n\n        ```\n\nsee [[Crit]] here, `[[incode]]`, ![[Emb]], [[#onlyhead]], [[ ]]\n\n```\n[[infence]]\n```\n',
     }
@@ -516,13 +521,19 @@ Autolink <http://kept.example> stays.
     const r = build(vault)
     const md = r.markdown
 
-    for (let i = 1; i <= 7; i++) expect(md).not.toContain(`SECRET-${i}`)
+    for (let i = 1; i <= 8; i++) expect(md).not.toContain(`SECRET-${i}`)
+    expect(md).not.toContain('tool:')
+    expect(md).toContain('LISTTOOLOUT')
+    expect(md).toContain('BQTOOLOUT')
     expect(md).toContain('LAST-TEXT')
     expect(md).not.toContain('](#)')
-    expect(md).toContain('[F-11 Zz last](#f-11-zz-last)')
+    const lastId = r.findings.at(-1).id
+    expect(r.findings.at(-1).title).toBe('Zz last')
+    expect(md).toContain(`[${lastId} Zz last](#${lastId.toLowerCase()}-zz-last)`)
     expect(md).toContain('see F-01 Crit here')
 
-    // Every heading at level 4 or above is one the builder generated.
+    // Every heading at level 4 or above is one the builder generated, or sits in a
+    // list or quote whose note carries the "keeps its level" warning.
     const generated = new Set([
       'Penetration test — Acme',
       'Contents',
@@ -530,12 +541,17 @@ Autolink <http://kept.example> stays.
       'Findings',
       ...r.findings.map((f) => `${f.id} ${f.title}`),
       'Description',
+      'Steps to reproduce',
     ])
     const high = []
     lexer.walkTokens(lexer.lexer(md), (t) => {
       if (t.type === 'heading' && t.depth <= 4) high.push(t.text)
     })
-    expect(high.filter((text) => !generated.has(text))).toEqual([])
+    const kept = ['Quoted', 'Quoted two', 'Listed', 'Quoted setext', 'Request', 'Deep']
+    expect(high.filter((text) => !generated.has(text) && !kept.includes(text))).toEqual([])
+    for (const name of ['nested', 'listCode', 'contHeading']) {
+      expect(r.warnings).toContainEqual({ noteId: name, text: `"${name}": a heading inside a list or quote keeps its level` })
+    }
     expect(high.filter((text) => /^F-\d\d /.test(text))).toHaveLength(r.findings.length)
 
     // No [[link]] is left where marked reads text; code keeps its text.
@@ -551,5 +567,38 @@ Autolink <http://kept.example> stays.
     expect(md).toContain('![[Emb]]')
     expect(md).toContain('[[infence]]')
     expect(offending(md)).toEqual([])
+  })
+
+  it('keeps code in a list intact and later findings as headings', () => {
+    const a = finding(
+      'a',
+      'Alpha',
+      'severity: critical\n',
+      '## Steps to reproduce\n1. #### Request\n   ```sh\n   # send it\n   curl x\n   ----\n   ```\n## Recommendation\nfix A',
+    )
+    const b = finding('b', 'Beta', 'severity: high\n', '## Description\nB-TEXT\n## Recommendation\nfix B')
+    const r = build([engagementOnly, a, b])
+    expect(r.markdown).toContain('1. #### Request\n   ```sh\n   # send it\n   curl x\n   ----\n   ```')
+    const headings = []
+    lexer.walkTokens(lexer.lexer(r.markdown), (t) => t.type === 'heading' && headings.push(t.text))
+    expect(headings).toContain('F-02 Beta')
+    expect(r.markdown).toContain('[F-02 Beta](#f-02-beta)')
+    expect(r.markdown).toContain('B-TEXT')
+    expect(r.warnings).toContainEqual({ noteId: 'a', text: '"Alpha": a heading inside a list or quote keeps its level' })
+  })
+
+  it('renders tool blocks inside list items and quotes', () => {
+    const r = one(
+      'severity: low\n',
+      '## Evidence\n- step\n\n  ```tool:base64\n  input:\n    text: hi\n  output: "LISTTOOLOUT"\n  ```\n\n> ```tool:base64\n> input: {}\n> output: "BQTOOLOUT"\n> ```\n',
+    )
+    expect(r.markdown).not.toContain('tool:')
+    expect(r.markdown).toContain('- step\n\n  **Tool: Base64**\n\n  ```yaml\n  text: hi\n  ```\n\n  ```\n  LISTTOOLOUT\n  ```')
+    expect(r.markdown).toContain('> **Tool: Base64**\n>\n> ```\n> BQTOOLOUT\n> ```')
+  })
+
+  it('warns when a code block is not closed', () => {
+    const r = one('severity: low\n', '## Description\n\n~~~~ sh\ncode\n## Notes\nIN-CODE\n')
+    expect(texts(r.warnings)).toContain('"Thing": a code block is not closed')
   })
 })

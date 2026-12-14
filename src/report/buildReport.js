@@ -118,7 +118,7 @@ function pickSections(sections, names) {
 
 // ---------- tool blocks ----------
 
-function toolBlock(slug, body, onUnreadable) {
+function toolMarkdown(slug, body, onUnreadable) {
   const parts = [`**Tool: ${escapeText(titleForSlug(slug) ?? slug)}**`]
   const parsed = parseBlockBody(body)
   if (!parsed.ok) {
@@ -131,7 +131,7 @@ function toolBlock(slug, body, onUnreadable) {
     }
     if (parsed.output !== '') parts.push(fenced(parsed.output.replace(/\n$/, '')))
   }
-  return `\n${parts.join('\n\n')}\n`
+  return parts.join('\n\n')
 }
 
 // ---------- HTML and images ----------
@@ -267,28 +267,60 @@ function headingsIn(tokens) {
   return found
 }
 
-// Line prefix of blockquote markers, list markers and indentation.
-const CONTAINER_PREFIX = /^(?:[ \t]*>[ \t]?|[ \t]*(?:[-*+]|\d{1,9}[.)])(?=[ \t]|$)[ \t]*)*/
+// Where marked sees a tool fence inside a list or blockquote, its lines carry the
+// container's prefix (indent, `> `, list marker). The nested raw has the prefix
+// removed, so the fence is found line by line and replaced by the rendered tool
+// block with the same prefix. A fence that cannot be placed loses its `tool:` info
+// string instead, so its YAML shows as plain code.
+const LINE_PREFIX = /^(?:[ \t]*>[ \t]?|[ \t]*(?:[-*+]|\d{1,9}[.)])(?=[ \t]|$)|[ \t]+)*/
+const TOOL_FENCE_LINE = /^([ \t>*+\d.)-]*?)(`{3,}|~{3,})[ \t]*tool:[a-z0-9][a-z0-9-]*[ \t]*$/gm
 
-// A heading inside a list or blockquote must not climb to the level of the report's
-// own headings: ATX hashes are shifted and setext underlines become text. If marked
-// still sees a heading too high, the whole block is shown as code.
-function lowerNestedHeadings(raw, level) {
-  const tooHigh = (text) => headingsIn(lexer.lexer(text)).some((h) => h.depth <= level)
-  if (!tooHigh(raw)) return raw
-  const rewritten = raw
-    .split('\n')
-    .map((line) => {
-      const prefix = CONTAINER_PREFIX.exec(line)[0]
-      const rest = line.slice(prefix.length)
-      const atx = /^[ \t]{0,3}(#{1,6})(?=[ \t]|$)/.exec(rest)
-      if (atx) return `${prefix}${'#'.repeat(shiftDepth(atx[1].length, level))}${rest.slice(atx[0].length)}`
-      if (/^[ \t]{0,3}(?:=+|-+)[ \t]*$/.test(rest)) return `${prefix}${rest.replace(/^([ \t]*)/, '$1\\')}`
-      return line
+function codeTokensIn(token) {
+  const found = []
+  const visit = (t) => {
+    if (t.type === 'code') found.push(t)
+    else for (const child of childrenOf(t)) visit(child)
+  }
+  for (const child of childrenOf(token)) visit(child)
+  return found
+}
+
+function findLines(lines, wanted, from) {
+  for (let start = from; start + wanted.length <= lines.length; start++) {
+    const prefixes = []
+    const fits = wanted.every((text, k) => {
+      const line = lines[start + k]
+      if (!line.endsWith(text)) return false
+      const prefix = line.slice(0, line.length - text.length)
+      if (LINE_PREFIX.exec(prefix)[0] !== prefix) return false
+      prefixes.push(prefix)
+      return true
     })
-    .join('\n')
-  if (!tooHigh(rewritten)) return rewritten
-  return `${fenced(raw.replace(/\n+$/, ''))}${trailingNewlines(raw) || '\n'}`
+    if (fits) return { start, prefix: prefixes[0] }
+  }
+  return null
+}
+
+function renderNestedTools(raw, token, onUnreadable) {
+  const tools = codeTokensIn(token).filter((t) => parseInfo(t.lang ?? ''))
+  if (tools.length === 0) return raw
+  const lines = raw.split('\n')
+  let from = 0
+  for (const code of tools) {
+    const wanted = code.raw.replace(/\n+$/, '').split('\n')
+    const at = findLines(lines, wanted, from)
+    if (!at) continue
+    const rest = at.prefix.replace(/[-*+]|\d{1,9}[.)]/g, (m) => ' '.repeat(m.length))
+    const rendered = toolMarkdown(parseInfo(code.lang), code.text, onUnreadable)
+      .split('\n')
+      .map((line, k) => (k === 0 ? at.prefix : line === '' ? rest.trimEnd() : rest) + line)
+    lines.splice(at.start, wanted.length, ...rendered)
+    from = at.start + rendered.length
+  }
+  return lines.join('\n').replace(TOOL_FENCE_LINE, (m, prefix, fence) => {
+    onUnreadable()
+    return `${prefix}${fence}`
+  })
 }
 
 // A fenced code token whose raw does not end with a closing fence ran to the end of
@@ -302,12 +334,18 @@ function isUnclosedFence(token) {
   return lines.length < 2 || !close.test(lines.at(-1))
 }
 
-function renderToken(token, level, linkText, onUnreadable) {
+// `note` collects what the warnings need: unreadable tool blocks, unclosed fences
+// and headings left at their level inside lists and quotes.
+function renderToken(token, level, linkText, note) {
+  const onUnreadable = () => (note.unreadable = true)
   if (token.type === 'code') {
     if (token.codeBlockStyle === 'indented') return token.raw
     const slug = parseInfo(token.lang ?? '')
-    if (slug) return `${toolBlock(slug, token.text, onUnreadable)}\n`
-    if (isUnclosedFence(token)) return `${fenced(token.text, token.lang ?? '')}\n\n`
+    if (slug) return `\n${toolMarkdown(slug, token.text, onUnreadable)}\n\n`
+    if (isUnclosedFence(token)) {
+      note.unclosed = true
+      return `${fenced(token.text, token.lang ?? '')}\n\n`
+    }
     return token.raw
   }
   const raw = rewriteLinks(token, linkText)
@@ -316,15 +354,18 @@ function renderToken(token, level, linkText, onUnreadable) {
     const text = (relexed ?? token).text.replace(/\s*\n\s*/g, ' ')
     return `${'#'.repeat(shiftDepth(token.depth, level))} ${text}${trailingNewlines(raw) || '\n'}`
   }
-  if (headingsIn(token.tokens ?? token.items ?? []).length > 0) return lowerNestedHeadings(raw, level)
-  return raw
+  // Lists and quotes are kept as written: rewriting their lines can move code out of
+  // them. A heading inside one keeps its level, and the warnings say so.
+  // Level 3 is a finding title; in a finding, level 4 reads as one of its sections.
+  if (headingsIn(childrenOf(token)).some((h) => h.depth <= Math.max(3, level))) note.nestedHeading = true
+  return renderNestedTools(raw, token, onUnreadable)
 }
 
 // HTML and remote images go first, then every top-level token is rendered: links,
 // tool blocks, headings shifted so a note's `##` lands at `level`.
-function renderSection(text, level, linkText, onUnreadable) {
+function renderSection(text, level, linkText, note) {
   const stripped = stripUnsafe(text)
-  const out = lexer.lexer(stripped.text).map((token) => renderToken(token, level, linkText, onUnreadable))
+  const out = lexer.lexer(stripped.text).map((token) => renderToken(token, level, linkText, note))
   return { text: tidy(out.join('')), removed: stripped.removed }
 }
 
@@ -440,16 +481,17 @@ export function buildReport({ engagement, notes, today = new Date() }) {
   // Turns one note into its sections, with links, tool blocks and HTML handled.
   const readNote = (note, title) => {
     const body = String(note.body ?? '').replace(/\r\n?/g, '\n')
-    let unreadable = false
-    let removed = false
+    const seen = { unreadable: false, unclosed: false, nestedHeading: false, removed: false }
     const render = (text, level) => {
-      const out = renderSection(text, level, linkText, () => (unreadable = true))
-      removed ||= out.removed
+      const out = renderSection(text, level, linkText, seen)
+      seen.removed ||= out.removed
       return out.text
     }
     const done = () => {
-      if (unreadable) warn(note.id, `"${title}": a tool block could not be read`)
-      if (removed) warn(note.id, `"${title}": some HTML or images were removed`)
+      if (seen.unreadable) warn(note.id, `"${title}": a tool block could not be read`)
+      if (seen.removed) warn(note.id, `"${title}": some HTML or images were removed`)
+      if (seen.unclosed) warn(note.id, `"${title}": a code block is not closed`)
+      if (seen.nestedHeading) warn(note.id, `"${title}": a heading inside a list or quote keeps its level`)
     }
     return { ...splitSections(parseFrontmatter(body).content), render, done }
   }
