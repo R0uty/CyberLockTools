@@ -1,0 +1,465 @@
+import { describe, expect, it } from 'vitest'
+import { Marked } from 'marked'
+import { serializeBlock } from '../blocks/blockFormat.js'
+import { findEngagements } from '../vault/engagement.js'
+import { buildReport } from './buildReport.js'
+
+const TODAY = new Date(2026, 11, 14)
+const DIR = 'Acme 2026-12'
+
+const note = (id, path, body) => ({ id, path, body })
+const finding = (id, name, front, content) =>
+  note(id, `${DIR}/Findings/${name}.md`, `---\ntype: finding\n${front}---\n${content}`)
+
+const engagementNote = note(
+  'eng',
+  `${DIR}/Engagement.md`,
+  `---
+type: engagement
+client: Acme
+title: Web application penetration test
+tester: Jane Tester
+start: 2026-12-01
+end: 2026-12-12
+version: '1.0'
+scope:
+  - https://app.acme.test
+  - api.acme.test
+---
+## Executive summary
+
+We tested the application.
+
+### Key points
+
+The login form is weak.
+
+## Scope and approach
+
+Grey-box testing.
+
+## Out of scope
+
+The production database.
+
+## Notes
+
+ENGAGEMENT-PRIVATE-NOTE
+`,
+)
+
+const toolBlock = serializeBlock('base64', { input: { mode: 'encode', text: 'hello' }, output: 'aGVsbG8=' })
+
+const critical = finding(
+  'crit',
+  'SQL injection',
+  'severity: Critical\nstatus: open\ncvss: 9.8\naffected:\n  - /login\n  - /search\n',
+  `## Description
+
+The login form is injectable.
+
+### Sub
+
+Detail under a sub-heading.
+
+## Evidence
+
+${toolBlock}
+
+## Recommendation
+
+Use parameterised queries.
+`,
+)
+
+const highVector = finding(
+  'hvec',
+  'Missing HSTS',
+  'severity: high\nstatus: open\ncvss: CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:N/A:N\naffected: app.acme.test\n',
+  '## Description\n\nNo HSTS header.\n\n## Recommendation\n\nAdd HSTS.\n',
+)
+
+const high71 = finding(
+  'h71',
+  'Stored XSS',
+  'severity: HIGH\nstatus: fixed\ncvss: 7.1\naffected: /comments\n',
+  '## Description\n\nComments run scripts.\n\n## Remediation\n\nEncode output.\n',
+)
+
+const medium = finding(
+  'med',
+  'IDOR',
+  'severity: medium\nstatus: accepted risk\naffected: /api/orders\n',
+  `## Description
+
+Same root cause as [[SQL injection]] and [[SQL injection#Description|the injection]].
+Unlike [[Self signed cert]], this is real. See [[Outside note|our runbook]] and [[Outside note]].
+
+## Recommendation
+
+Check ownership.
+
+## Notes
+
+MEDIUM-PRIVATE-NOTE
+`,
+)
+
+const low = finding(
+  'low',
+  'Verbose errors',
+  'severity: low\nstatus: open\n',
+  `## Description
+
+Errors leak stack traces.
+
+<script>alert('LOW-SCRIPT')</script>
+
+![shot](https://evil.example/shot.png)
+
+## Recommendation
+
+Hide errors.
+`,
+)
+
+const falsePositive = finding(
+  'fp',
+  'Self signed cert',
+  'severity: info\nstatus: false positive\n',
+  '## Description\n\nFP-TEXT\n',
+)
+
+const urgent = finding('urg', 'Odd severity', 'severity: urgent\n', '## Description\n\nURGENT-TEXT\n\n## Recommendation\n\nFix.\n')
+
+const broken = note(
+  'brk',
+  `${DIR}/Findings/Broken yaml.md`,
+  '---\ntype: finding\nseverity: [oops\n---\n## Description\n\nBROKEN-TEXT\n\n## Recommendation\n\nFix.\n',
+)
+
+const outside = note('out', 'Other/Outside note.md', 'Runbook text\n')
+
+const notes = [
+  engagementNote,
+  critical,
+  highVector,
+  high71,
+  medium,
+  low,
+  falsePositive,
+  urgent,
+  broken,
+  outside,
+]
+
+const build = (vault = notes) => buildReport({ engagement: findEngagements(vault)[0], notes: vault, today: TODAY })
+
+const texts = (warnings) => warnings.map((w) => w.text)
+const lexer = new Marked()
+
+// Every html token and every image with a remote URL in `markdown`.
+function offending(markdown) {
+  const out = []
+  lexer.walkTokens(lexer.lexer(markdown), (token) => {
+    if (token.type === 'html') out.push(token.raw)
+    if (token.type === 'image' && !/^\s*(data|blob):/i.test(token.href)) out.push(token.raw)
+  })
+  return out
+}
+
+describe('buildReport', () => {
+  const report = build()
+
+  it('orders findings by severity, CVSS and title, and leaves out false positives', () => {
+    expect(report.findings.map((f) => [f.id, f.noteId])).toEqual([
+      ['F-01', 'crit'],
+      ['F-02', 'h71'],
+      ['F-03', 'hvec'],
+      ['F-04', 'med'],
+      ['F-05', 'low'],
+      ['F-06', 'brk'],
+      ['F-07', 'urg'],
+    ])
+    expect(report.findings[0]).toEqual({
+      id: 'F-01',
+      noteId: 'crit',
+      title: 'SQL injection',
+      severity: 'critical',
+      status: 'open',
+    })
+    expect(report.findings[3].status).toBe('accepted')
+    expect(report.findings[6].severity).toBeNull()
+    expect(report.markdown).not.toContain('FP-TEXT')
+    expect(report.markdown).not.toMatch(/\| Self signed cert \||F-\d\d Self signed cert/)
+  })
+
+  it('lays out the cover, contents and summary', () => {
+    const md = report.markdown
+    expect(md.startsWith('# Web application penetration test — Acme\n')).toBe(true)
+    expect(md).toContain('**Confidential**')
+    expect(md).toContain('14 December 2026')
+    expect(md).toContain('1 December 2026 – 12 December 2026')
+    expect(md).toContain('Jane Tester')
+    expect(md).toContain('## Contents')
+    expect(md).toContain('- [Executive summary](#executive-summary)')
+    expect(md).toContain('[F-01 SQL injection](#f-01-sql-injection)')
+    expect(md).toContain('## Executive summary')
+    expect(md).toContain('## Scope and approach')
+    expect(md).toContain('- https://app.acme.test')
+    expect(md).toContain('The production database.')
+    expect(md).toContain('## Findings summary')
+    expect(md).toContain('### F-01 SQL injection')
+    expect(md).toContain('1 finding marked false positive is not included')
+    for (const row of ['| Critical | 1 |', '| High | 2 |', '| Medium | 1 |', '| Low | 1 |', '| Info | 0 |', '| Unrated | 2 |']) {
+      expect(md).toContain(row)
+    }
+    expect(md).toContain('| F-01 | SQL injection | Critical | Open | /login, /search |')
+    expect(md).toContain('| F-04 | IDOR | Medium | Accepted | /api/orders |')
+    expect(md).toContain('| CVSS | 9.8 |')
+    expect(md).toContain('| CVSS | CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:N/A:N |')
+    // Section order inside a finding follows the spec, not the note.
+    const f1 = md.slice(md.indexOf('### F-01'), md.indexOf('### F-02'))
+    expect(f1.indexOf('#### Description')).toBeLessThan(f1.indexOf('#### Evidence'))
+    expect(f1.indexOf('#### Evidence')).toBeLessThan(f1.indexOf('#### Recommendation'))
+    expect(md).toContain('#### Recommendation\n\nEncode output.')
+  })
+
+  it('keeps unrated findings and warns about them (Review Focus 1)', () => {
+    expect(report.markdown).toContain('### F-06 Broken yaml')
+    expect(report.markdown).toContain('### F-07 Odd severity')
+    expect(report.markdown).toContain('BROKEN-TEXT')
+    expect(report.markdown).toContain('URGENT-TEXT')
+    expect(report.markdown).toContain('| F-07 | Odd severity | Unrated | Open |')
+    expect(report.warnings).toContainEqual({ noteId: 'urg', text: '"Odd severity": no valid severity' })
+    expect(report.warnings).toContainEqual({ noteId: 'brk', text: '"Broken yaml": frontmatter could not be read' })
+  })
+
+  it('leaves out unknown sections and names them (Review Focus 2)', () => {
+    expect(report.markdown).not.toContain('PRIVATE-NOTE')
+    expect(report.warnings).toContainEqual({
+      noteId: 'eng',
+      text: '"Engagement": section "Notes" is not included in the report',
+    })
+    expect(report.warnings).toContainEqual({
+      noteId: 'med',
+      text: '"IDOR": section "Notes" is not included in the report',
+    })
+  })
+
+  it('rewrites links (Review Focus 3)', () => {
+    const md = report.markdown
+    expect(md).toContain('Same root cause as F-01 SQL injection and F-01 SQL injection.')
+    expect(md).toContain('Unlike Self signed cert, this is real. See our runbook and Outside note.')
+    expect(md).not.toMatch(/F-\?/)
+    expect(md).not.toContain('[[')
+  })
+
+  it('renders tool blocks as labelled code (Review Focus 4)', () => {
+    const md = report.markdown
+    expect(md).not.toContain('tool:')
+    expect(md).toContain('**Tool: Base64**')
+    expect(md).toContain('```yaml\nmode: encode\ntext: hello\n```')
+    expect(md).toContain('```\naGVsbG8=\n```')
+  })
+
+  it('removes raw HTML and remote images and says so', () => {
+    expect(report.markdown).not.toContain('<script')
+    expect(report.markdown).not.toContain('LOW-SCRIPT')
+    expect(report.markdown).not.toContain('evil.example')
+    expect(report.markdown).toContain('Errors leak stack traces.')
+    expect(report.warnings).toContainEqual({ noteId: 'low', text: '"Verbose errors": some HTML or images were removed' })
+  })
+
+  it('shifts headings under the finding', () => {
+    expect(report.markdown).toContain('##### Sub')
+    expect(report.markdown).toContain('### Key points')
+    expect(report.markdown).not.toMatch(/^### Sub/m)
+  })
+
+  it('names the Markdown file', () => {
+    expect(report.fileName).toBe('Acme - Web application penetration test - 2026-12-14.md')
+  })
+
+  it('does not warn about a complete engagement', () => {
+    const t = texts(report.warnings)
+    expect(t).not.toContain('Engagement: client is missing')
+    expect(t).not.toContain('Engagement: dates are missing')
+    expect(t.some((w) => w.startsWith('"SQL injection"'))).toBe(false)
+  })
+
+  it('handles an empty engagement without throwing', () => {
+    const vault = [note('e', 'Empty/Engagement.md', '---\ntype: engagement\n---\n')]
+    const empty = build(vault)
+    expect(texts(empty.warnings)).toEqual(
+      expect.arrayContaining(['No findings in this engagement', 'Engagement: client is missing', 'Engagement: dates are missing']),
+    )
+    expect(empty.findings).toEqual([])
+    expect(empty.markdown).toContain('**Confidential**')
+    expect(empty.markdown).not.toContain('undefined')
+    expect(empty.fileName).not.toContain('undefined')
+    expect(empty.fileName.endsWith(' - 2026-12-14.md')).toBe(true)
+  })
+})
+
+describe('buildReport edge cases', () => {
+  const engagementOnly = note('e', `${DIR}/Engagement.md`, '---\ntype: engagement\nclient: Acme\nstart: 2026-12-01\n---\n')
+  const one = (front, content, extra = []) => {
+    const f = finding('f', 'Thing', front, content)
+    return build([engagementOnly, f, ...extra])
+  }
+
+  it('warns about missing Description and Recommendation, counting blank sections as missing', () => {
+    const r = one('severity: low\n', '## Description\n\n## Recommendation\n   \n')
+    expect(texts(r.warnings)).toEqual(expect.arrayContaining(['"Thing": no Description', '"Thing": no Recommendation']))
+    expect(r.markdown).not.toContain('#### Description')
+  })
+
+  it('uses text before the first section as the Description only when there is none', () => {
+    const lead = one('severity: low\n', 'Lead text.\n\n## Recommendation\n\nFix.\n')
+    expect(lead.markdown).toContain('#### Description\n\nLead text.')
+    const both = one('severity: low\n', 'LEAD-TEXT\n\n## Description\n\nReal.\n\n## Recommendation\n\nFix.\n')
+    expect(both.markdown).not.toContain('LEAD-TEXT')
+    expect(texts(both.warnings)).toContain('"Thing": text before the first section is not included in the report')
+  })
+
+  it('matches section aliases and closing hashes', () => {
+    const r = one('severity: low\n', '## summary ##\n\n## Steps\n\nStep one.\n\n## Reference\n\nOWASP.\n')
+    expect(r.markdown).toContain('#### Steps to reproduce\n\nStep one.')
+    expect(r.markdown).toContain('#### References\n\nOWASP.')
+    expect(texts(r.warnings)).not.toContain('"Thing": section "summary" is not included in the report')
+  })
+
+  it('does not split on headings inside fenced code', () => {
+    const r = one('severity: low\n', '## Description\n\n~~~\n## Notes\n# shell comment\n~~~\n\n## Recommendation\n\nFix.\n')
+    expect(r.markdown).toContain('~~~\n## Notes\n# shell comment\n~~~')
+    expect(texts(r.warnings).some((w) => w.includes('section'))).toBe(false)
+  })
+
+  it('keeps a stray level-1 heading below the finding title', () => {
+    const r = one('severity: low\n', '## Description\n\n# Big\n\n## Recommendation\n\nFix.\n')
+    expect(r.markdown).toContain('\n##### Big\n')
+  })
+
+  it('closes a fence left open at the end of a section', () => {
+    // In the note the open fence swallows the Recommendation heading; in the report
+    // it must not swallow the findings after it.
+    const open = finding('a', 'Alpha', 'severity: high\n', '## Description\n\n```\nunclosed\n\n## Recommendation\n\nFix.\n')
+    const next = finding('b', 'Beta', 'severity: low\n', '## Description\n\nBETA-TEXT\n')
+    const r = build([engagementOnly, open, next])
+    const headings = []
+    lexer.walkTokens(lexer.lexer(r.markdown), (t) => t.type === 'heading' && headings.push(t.text))
+    expect(headings).toContain('F-02 Beta')
+    expect(r.markdown).toMatch(/unclosed\n\n## Recommendation\n\nFix.\n```\n/)
+  })
+
+  it('labels unknown tools by slug and keeps unreadable blocks as plain code', () => {
+    const r = one(
+      'severity: low\n',
+      '## Evidence\n\n```tool:mystery\ninput: {}\noutput: ok\n```\n\n````tool:jwt\ninput: [unclosed\n````\n',
+    )
+    expect(r.markdown).toContain('**Tool: mystery**')
+    expect(r.markdown).toContain('**Tool: JWT Debugger**')
+    expect(r.markdown).toContain('input: [unclosed')
+    expect(r.markdown).not.toContain('tool:')
+    expect(texts(r.warnings)).toContain('"Thing": a tool block could not be read')
+  })
+
+  it('uses a fence longer than backticks in the tool output', () => {
+    const block = serializeBlock('base64', { input: {}, output: 'a ``` b' })
+    const r = one('severity: low\n', `## Evidence\n\n${block}\n`)
+    expect(r.markdown).toContain('````\na ``` b\n````')
+  })
+
+  it('warns about invalid CVSS and shows it as written', () => {
+    const r = one('severity: low\ncvss: lots\n', '## Description\n\nx\n')
+    expect(r.markdown).toContain('| CVSS | lots |')
+    expect(texts(r.warnings)).toContain('"Thing": CVSS "lots" is not a score or a vector')
+  })
+
+  it('escapes field values so they stay text', () => {
+    const r = one('severity: low\naffected: "a | b <img src=x>"\n', '## Description\n\nx\n')
+    expect(r.markdown).toContain('a \\| b \\<img src=x\\>')
+    expect(offending(r.markdown)).toEqual([])
+  })
+
+  it('reports duplicate engagement notes in this folder', () => {
+    const second = note('e2', `${DIR}/Zz.md`, '---\ntype: engagement\n---\n')
+    const r = one('severity: low\n', '## Description\n\nx\n', [second])
+    expect(r.warnings.some((w) => w.text.includes('more than one engagement note'))).toBe(true)
+  })
+
+  it('shows the start date alone when there is no end date', () => {
+    const r = one('severity: low\n', 'x\n')
+    expect(r.markdown).toContain('1 December 2026\\')
+    expect(r.markdown).not.toContain('–')
+  })
+
+  it('takes the report date from local date parts', () => {
+    const late = buildReport({
+      engagement: findEngagements([engagementOnly])[0],
+      notes: [engagementOnly],
+      today: new Date(2027, 0, 1, 0, 30),
+    })
+    expect(late.markdown).toContain('1 January 2027')
+    expect(late.fileName.endsWith('2027-01-01.md')).toBe(true)
+  })
+
+  it('never leaves HTML or remote images in the Markdown', () => {
+    const nasty = `## Description
+
+Inline <b>bold</b> and <span onclick="x()">span</span> and <script>INLINE-SCRIPT</script> text.
+
+<div>
+BLOCK-DIV
+</div>
+
+<!-- internal note:
+  SECRET-COMMENT
+-->
+
+| a | <i>b</i> |
+|---|---|
+| ![z](http://remote/table.png) | c |
+
+- item <u>u</u>
+- ![li](https://remote/list.png)
+
+> quote <em>q</em>
+> ![bq](http://remote/quote.png)
+> > nested <kbd>k</kbd> and <!-- NESTED-COMMENT -->
+
+[![x](http://remote/linked.png)](http://y.example)
+
+![ref][r]
+
+[r]: http://remote/ref.png
+
+<<b>script>alert(1)<</b>/script>
+
+Local ![ok](data:image/png;base64,AAAA) stays.
+
+Autolink <http://kept.example> stays.
+
+\`<code>\` stays in code.
+`
+    const r = one('severity: low\n', nasty)
+    expect(offending(r.markdown)).toEqual([])
+    // A reference definition is not rendered, so its line may stay.
+    const remote = ['remote/table', 'remote/list', 'remote/quote', 'remote/linked']
+    for (const secret of ['SECRET-COMMENT', 'NESTED-COMMENT', 'INLINE-SCRIPT', 'BLOCK-DIV', ...remote]) {
+      expect(r.markdown).not.toContain(secret)
+    }
+    expect(r.markdown).toContain('data:image/png;base64,AAAA')
+    expect(r.markdown).toContain('<http://kept.example>')
+    expect(r.markdown).toContain('`<code>`')
+    expect(texts(r.warnings)).toContain('"Thing": some HTML or images were removed')
+  })
+
+  it('does not let a definition in one note turn text in another into a remote image', () => {
+    const a = finding('a', 'Alpha', 'severity: high\n', '## Description\n\n![pic][r]\n')
+    const b = finding('b', 'Beta', 'severity: low\n', '## Description\n\nx\n\n[r]: http://remote/def.png\n')
+    const r = build([engagementOnly, a, b])
+    expect(offending(r.markdown)).toEqual([])
+  })
+})
