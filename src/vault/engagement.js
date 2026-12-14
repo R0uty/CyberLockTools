@@ -41,7 +41,7 @@ export function parseCvss(value) {
   }
   const text = String(value).trim()
   if (text === '') return { score: null, text: null, valid: true }
-  if (/^CVSS:3\.[01]\//.test(text) || /^AV:/.test(text)) {
+  if (/^CVSS:(?:3\.[01]|4\.0)\//.test(text) || /^AV:/.test(text)) {
     return { score: null, text, valid: true }
   }
   if (/^\d+(\.\d+)?$/.test(text)) {
@@ -58,15 +58,28 @@ const DATE_FORMAT = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'UTC',
 })
 
+// YAML dates are UTC midnights, so they are shown in UTC. A `YYYY-MM-DD` string must
+// name a real day: `2026-02-31` would roll over to March, so it is shown as written.
 export function formatDate(value) {
   if (value instanceof Date) {
     return Number.isNaN(value.getTime()) ? String(value) : DATE_FORMAT.format(value)
   }
-  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value.trim())) {
-    const date = new Date(`${value.trim()}T00:00:00Z`)
-    if (!Number.isNaN(date.getTime())) return DATE_FORMAT.format(date)
+  const text = typeof value === 'string' ? value.trim() : ''
+  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) {
+    const date = new Date(`${text}T00:00:00Z`)
+    if (!Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === text) {
+      return DATE_FORMAT.format(date)
+    }
   }
   return String(value)
+}
+
+// `YYYY-MM-DD` from a Date's local parts: the app passes `new Date()`, and the user's
+// day is the local one. Empty for a missing or invalid date.
+export function localIsoDate(date) {
+  if (!(date instanceof Date) || Number.isNaN(date.getTime())) return ''
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
 const folderOf = (path) => {
@@ -146,16 +159,13 @@ export function findingsFor(engagement, notes) {
   return out
 }
 
-function isoDate(date) {
-  const d = date instanceof Date ? date : new Date(date)
-  return Number.isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 10)
-}
-
 export function engagementFolderName(client, date) {
   const name = sanitizeFileName(client)
   // Punctuation-only names ("???" becomes "-") carry no client, so fall back too.
   const usable = name !== 'Untitled' && /[\p{L}\p{N}]/u.test(name)
-  return `${usable ? name : 'Engagement'} ${isoDate(date).slice(0, 7)}`
+  const base = usable ? name : 'Engagement'
+  const month = localIsoDate(date).slice(0, 7)
+  return month ? `${base} ${month}` : base
 }
 
 export function engagementTemplate({ client, title = 'Penetration test', tester = '', date }) {
@@ -164,7 +174,7 @@ export function engagementTemplate({ client, title = 'Penetration test', tester 
     client,
     title,
     tester,
-    start: isoDate(date),
+    start: localIsoDate(date),
     end: '',
     version: '1.0',
     scope: [],

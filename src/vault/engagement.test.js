@@ -60,6 +60,9 @@ describe('parseCvss', () => {
     expect(v.valid).toBe(true)
     expect(v.text).toMatch(/^CVSS:3\.1/)
     expect(parseCvss('bogus').valid).toBe(false)
+    const v4 = parseCvss('CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N')
+    expect(v4).toMatchObject({ score: null, valid: true })
+    expect(v4.text).toMatch(/^CVSS:4\.0\//)
     expect(parseCvss('')).toEqual({ score: null, text: null, valid: true })
     expect(parseCvss(undefined)).toEqual({ score: null, text: null, valid: true })
   })
@@ -70,6 +73,12 @@ describe('formatDate', () => {
     expect(formatDate('2026-12-14')).toBe('14 December 2026')
     expect(formatDate(new Date('2026-12-14'))).toBe('14 December 2026')
     expect(formatDate('soon')).toBe('soon')
+  })
+
+  it('does not roll impossible dates over', () => {
+    expect(formatDate('2026-02-31')).toBe('2026-02-31')
+    expect(formatDate('2026-13-01')).toBe('2026-13-01')
+    expect(formatDate('2028-02-29')).toBe('29 February 2028')
   })
 })
 
@@ -127,15 +136,25 @@ describe('findings with invalid yaml', () => {
 
 describe('engagementFolderName', () => {
   it('sanitises the client and appends year-month', () => {
-    expect(engagementFolderName('Acme/Corp', new Date('2026-12-14'))).toBe('Acme-Corp 2026-12')
-    expect(engagementFolderName('???', new Date('2026-12-14'))).toBe('Engagement 2026-12')
-    expect(engagementFolderName('', new Date('2026-12-14'))).toBe('Engagement 2026-12')
+    expect(engagementFolderName('Acme/Corp', new Date(2026, 11, 14))).toBe('Acme-Corp 2026-12')
+    expect(engagementFolderName('???', new Date(2026, 11, 14))).toBe('Engagement 2026-12')
+    expect(engagementFolderName('', new Date(2026, 11, 14))).toBe('Engagement 2026-12')
+  })
+
+  it('uses the local date, not UTC', () => {
+    expect(engagementFolderName('Acme', new Date(2027, 0, 1, 0, 30))).toBe('Acme 2027-01')
+    expect(engagementFolderName('Acme', new Date(2026, 11, 31, 23, 30))).toBe('Acme 2026-12')
+  })
+
+  it('leaves the suffix off when the date is missing or invalid', () => {
+    expect(engagementFolderName('Acme')).toBe('Acme')
+    expect(engagementFolderName('Acme', new Date('nope'))).toBe('Acme')
   })
 })
 
 describe('templates', () => {
   it('engagement template round-trips', () => {
-    const text = engagementTemplate({ client: 'Acme', date: new Date('2026-12-14') })
+    const text = engagementTemplate({ client: 'Acme', date: new Date(2026, 11, 14) })
     const { data, content, error } = parseFrontmatter(text)
     expect(error).toBeNull()
     expect(data.type).toBe('engagement')
@@ -147,6 +166,13 @@ describe('templates', () => {
     for (const h of ['## Executive summary', '## Scope and approach', '## Out of scope', '## Notes']) {
       expect(content).toContain(h)
     }
+  })
+
+  it('engagement template starts on the local day', () => {
+    const text = engagementTemplate({ client: 'Acme', date: new Date(2027, 0, 1, 0, 30) })
+    expect(formatDate(parseFrontmatter(text).data.start)).toBe('1 January 2027')
+    const late = engagementTemplate({ client: 'Acme', date: new Date(2026, 11, 31, 23, 30) })
+    expect(formatDate(parseFrontmatter(late).data.start)).toBe('31 December 2026')
   })
 
   it('finding template parses', () => {
