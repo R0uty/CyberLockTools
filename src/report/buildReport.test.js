@@ -324,10 +324,32 @@ describe('buildReport edge cases', () => {
   })
 
   it('matches section aliases and closing hashes', () => {
-    const r = one('severity: low\n', '## summary ##\n\n## Steps\n\nStep one.\n\n## Reference\n\nOWASP.\n')
+    const r = one('severity: low\n', '## Remediation ##\n\nPatch it.\n\n## Steps\n\nStep one.\n\n## Reference\n\nOWASP.\n')
+    expect(r.markdown).toContain('#### Recommendation\n\nPatch it.')
     expect(r.markdown).toContain('#### Steps to reproduce\n\nStep one.')
     expect(r.markdown).toContain('#### References\n\nOWASP.')
-    expect(texts(r.warnings)).not.toContain('"Thing": section "summary" is not included in the report')
+    expect(texts(r.warnings).some((w) => w.includes('section'))).toBe(false)
+  })
+
+  it('reads the engagement Summary alias', () => {
+    const e = note('e', `${DIR}/Engagement.md`, '---\ntype: engagement\nclient: Acme\nstart: 2026-12-01\n---\n## Summary ##\n\nSUM-TEXT\n')
+    const r = build([e])
+    expect(r.markdown).toContain('## Executive summary\n\nSUM-TEXT')
+    expect(texts(r.warnings).some((w) => w.includes('section') || w.includes('executive summary'))).toBe(false)
+  })
+
+  it('uses text above an empty Description section as the Description', () => {
+    const r = one('severity: low\n', 'LEAD-TEXT\n\n## Description\n\n## Recommendation\n\nFix.\n')
+    expect(r.markdown).toContain('#### Description\n\nLEAD-TEXT')
+    expect(texts(r.warnings)).not.toContain('"Thing": no Description')
+    expect(texts(r.warnings)).not.toContain('"Thing": text before the first section is not included in the report')
+  })
+
+  it('places setext headings under the finding', () => {
+    const r = one('severity: low\n', '## Description\n\nBig title\n===\n\nA rule by accident\n---\n\nText.\n')
+    expect(r.markdown).toContain('\n##### Big title\n')
+    expect(r.markdown).toContain('\n##### A rule by accident\n')
+    expect(r.markdown).not.toMatch(/^(===|---)$/m)
   })
 
   it('does not split on headings inside fenced code', () => {

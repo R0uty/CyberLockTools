@@ -238,6 +238,20 @@ export function stripUnsafe(text) {
 
 // ---------- headings ----------
 
+// Rewrites setext headings (`Text` over `===` or `---`) as ATX headings of the same
+// depth, so shiftHeadings can place them under the section like any other heading.
+function setextToAtx(text) {
+  const tokens = lexer.lexer(text)
+  if (tokens.map((t) => t.raw).join('') !== text) return text
+  return tokens
+    .map((t) =>
+      t.type === 'heading' && !/^ {0,3}#/.test(t.raw)
+        ? `${'#'.repeat(t.depth)} ${t.text.replace(/\s*\n\s*/g, ' ')}${/\n*$/.exec(t.raw)[0]}`
+        : t.raw,
+    )
+    .join('')
+}
+
 // Shifts ATX headings so a note's `##` lands at `level`; deeper headings follow one
 // step per level, never above `level + 1` and never past 6. Closes a fence left
 // open, so it cannot swallow the rest of the report.
@@ -383,7 +397,7 @@ export function buildReport({ engagement, notes, today = new Date() }) {
     const render = (text, level) => {
       const stripped = stripUnsafe(renderToolBlocks(text, () => (unreadable = true)))
       removed ||= stripped.removed
-      return tidy(shiftHeadings(stripped.text, level))
+      return tidy(shiftHeadings(setextToAtx(stripped.text), level))
     }
     const done = () => {
       if (unreadable) warn(note.id, `"${title}": a tool block could not be read`)
@@ -412,7 +426,8 @@ export function buildReport({ engagement, notes, today = new Date() }) {
   for (const f of included) {
     const read = readNote(f.note, f.title)
     const { picked, dropped } = pickSections(read.sections, FINDING_NAMES)
-    const leadIsDescription = !picked.has('Description')
+    // The template leaves `## Description` empty, so text written above it still counts.
+    const leadIsDescription = isBlank(picked.get('Description') ?? '')
     if (leadIsDescription && !isBlank(read.lead)) picked.set('Description', read.lead)
     dropWarnings(f.note.id, f.title, !leadIsDescription && !isBlank(read.lead), dropped)
     f.sections = []
