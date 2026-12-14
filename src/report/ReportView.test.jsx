@@ -64,6 +64,7 @@ describe('ReportView', () => {
     expect(blob.type).toBe('text/markdown')
     expect(await blob.text()).toBe(built().markdown)
     expect(name).toBe(built().fileName)
+    await new Promise((resolve) => setTimeout(resolve, 5))
     expect(revoke).toHaveBeenCalledWith('blob:report')
   })
 

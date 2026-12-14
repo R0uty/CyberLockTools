@@ -555,9 +555,21 @@ describe('markdown preview code blocks', () => {
 })
 
 describe('report print stylesheet', () => {
-  const css = read('src/styles/pages/Report.css').replace(/\/\*[\s\S]*?\*\//g, '')
+  const strip = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '')
+  const css = strip(read('src/styles/pages/Report.css'))
   const start = css.search(/@media\s+print\s*\{/)
   const print = start === -1 ? '' : blockBody(css.slice(start), '@media')
+  const shellCss = strip(read('src/styles/shell/shell.css'))
+  const rulesOf = (text) =>
+    [...text.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
+      selectors: m[1].replace(/^[\s\S]*@media[^{]*$/, '').split(',').map((x) => x.trim()).filter(Boolean),
+      decls: [...m[2].matchAll(/(?:^|;)\s*([\w-]+)\s*:\s*([^;]+)/g)].map((d) => ({ prop: d[1], important: /!important/.test(d[2]) })),
+    }))
+  // Rules whose last compound selector is the element `cls` itself (not a child element or pseudo-element).
+  const targets = (rules, cls) =>
+    rules.filter((r) => r.selectors.some((sel) => new RegExp(`\\.${cls}(?![\\w-])(?!.*\\.)(?!::)[^\\s>+~]*$`).test(sel)))
+  const shellRules = rulesOf(shellCss)
+  const printRules = rulesOf(print)
   const rule = (selector) => {
     const m = [...print.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find((r) => r[1].split(',').map((x) => x.trim()).includes(selector))
     return m ? m[2] : ''
@@ -570,8 +582,44 @@ describe('report print stylesheet', () => {
     expect(body).toMatch(/background:\s*#fff/)
   })
 
-  it.each(['.rb-left', '.rb-tabs', '.rb-side', '.rb-report__toolbar', '.rb-report__warnings'])('hides %s when printing', (selector) => {
-    expect(rule(selector)).toMatch(/display:\s*none/)
+  // Print rules must win over shell.css whatever the load order: every one is !important,
+  // and shell.css sets none of these properties as !important.
+  it.each([
+    ['rb-left', ['display']],
+    ['rb-tabs', ['display']],
+    ['rb-main__bar', ['display']],
+    ['rb-right', ['display']],
+    ['rb-shell', ['display', 'height', 'overflow', 'padding', 'background-image']],
+    ['rb-main', ['display', 'overflow', 'background-image', 'height']],
+    ['rb-main__content', ['overflow', 'display', 'height']],
+    ['rb-app', ['display', 'height']],
+  ])('print beats shell.css on .%s %s', (cls, props) => {
+    for (const prop of props) {
+      const inShell = targets(shellRules, cls).flatMap((r) => r.decls).filter((d) => d.prop === prop)
+      expect(inShell.some((d) => d.important), `${cls} ${prop} is !important in shell.css`).toBe(false)
+      const inPrint = targets(printRules, cls).flatMap((r) => r.decls).filter((d) => d.prop === prop)
+      expect(inPrint.length, `${cls} ${prop} set in print`).toBeGreaterThan(0)
+      expect(inPrint.every((d) => d.important), `${cls} ${prop} print rule is !important`).toBe(true)
+    }
+  })
+
+  it.each(['.rb-left', '.rb-tabs', '.rb-side', '.rb-right', '.rb-main__bar', '.rb-report__toolbar', '.rb-report__warnings', '.rb-shell::after'])(
+    'hides %s when printing',
+    (selector) => {
+      expect(rule(selector)).toMatch(/display:\s*none\s*!important/)
+    },
+  )
+
+  it('every print declaration is !important', () => {
+    const plain = printRules.flatMap((r) => r.decls).filter((d) => !d.important).map((d) => d.prop)
+    // Page breaks and the @page margin are not fought over by shell.css.
+    expect(plain.filter((p) => !/^(break-|margin$)/.test(p))).toEqual([])
+  })
+
+  it('uses no tokens for colour in print', () => {
+    const colourDecls = [...print.matchAll(/(?:^|;|\{)\s*((?:[\w-]*color[\w-]*)|background|border[\w-]*)\s*:\s*([^;}]+)/g)]
+    expect(colourDecls.length).toBeGreaterThan(0)
+    expect(colourDecls.filter((d) => /var\(--/.test(d[2])).map((d) => d[0])).toEqual([])
   })
 
   it('keeps raw colours inside the print block', () => {

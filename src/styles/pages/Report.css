@@ -42,6 +42,8 @@
   vertical-align: top;
 }
 
+/* Print: every declaration is !important so it wins over shell.css whatever the load order or
+   specificity. Plain #000 on #fff, no tokens: the light-dark() polyfill may not follow color-scheme. */
 @media print {
   @page {
     margin: 18mm;
@@ -49,7 +51,7 @@
 
   :root,
   :root[data-theme] {
-    color-scheme: light;
+    color-scheme: light !important;
   }
 
   .rb-left,
@@ -57,67 +59,82 @@
   .rb-side,
   .rb-right,
   .rb-main__bar,
+  .rb-main__error,
   .rb-report__toolbar,
-  .rb-report__warnings {
-    display: none;
+  .rb-report__warnings,
+  .rb-shell::after {
+    display: none !important;
   }
 
   html,
   body,
   #root,
+  .rb-app,
   .rb-shell,
   .rb-main,
   .rb-main__content,
   .rb-report-page {
-    display: block;
-    height: auto;
-    min-height: 0;
-    overflow: visible;
-    padding: 0;
-    border: 0;
-    background: #fff;
-    background-image: none;
-    box-shadow: none;
-  }
-
-  .rb-shell::after {
-    display: none;
+    display: block !important;
+    position: static !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    border: 0 !important;
+    color: #000 !important;
+    background-color: #fff !important;
+    background-image: none !important;
+    box-shadow: none !important;
   }
 
   .rb-report,
-  .rb-shell .rb-report.rb-note__preview {
-    max-width: none;
-    padding: 0;
-    color-scheme: light;
-    color: #000;
-    background: #fff;
-    font-family: var(--font-body);
-    font-size: 12pt;
-    line-height: 1.5;
+  .rb-report.rb-note__preview {
+    max-width: none !important;
+    padding: 0 !important;
+    color-scheme: light !important;
+    color: #000 !important;
+    background: #fff !important;
+    font-family: var(--font-body) !important;
+    font-size: 12pt !important;
+    line-height: 1.5 !important;
   }
 
-  .rb-shell .rb-report.rb-note__preview :is(h1, h2, h3, h4, h5, h6, p, li, blockquote, td, th, a, em, strong) {
-    color: inherit;
-    font-family: var(--font-body);
-    text-decoration: none;
+  .rb-report :is(h1, h2, h3, h4, h5, h6, p, li, blockquote, td, th, a, em, strong, span, .rb-wikilink) {
+    color: #000 !important;
+    background: transparent !important;
+    font-family: var(--font-body) !important;
+    text-decoration: none !important;
   }
 
-  .rb-shell .rb-report.rb-note__preview :is(pre, code) {
-    color: inherit;
-    background: transparent;
-    font-family: var(--font-mono);
-    font-size: 10pt;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
+  .rb-report :is(pre, code) {
+    color: #000 !important;
+    background: #fff !important;
+    font-family: var(--font-mono) !important;
+    font-size: 10pt !important;
+    white-space: pre-wrap !important;
+    overflow-wrap: anywhere !important;
   }
 
-  .rb-shell .rb-report.rb-note__preview :is(pre, table, blockquote) {
-    border-color: #000;
+  .rb-report pre {
+    border: 1px solid #000 !important;
     break-inside: avoid;
   }
 
+  .rb-report :is(table, blockquote) {
+    break-inside: avoid;
+  }
+
+  .rb-report blockquote {
+    border-left: 2px solid #000 !important;
+  }
+
+  .rb-report hr {
+    border: 0 !important;
+    border-top: 1px solid #000 !important;
+  }
+
   .rb-report :is(th, td) {
-    border-color: #000;
+    border: 1px solid #000 !important;
   }
 
   .rb-report h2,

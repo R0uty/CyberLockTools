@@ -14,7 +14,7 @@ export function downloadMarkdown(markdown, fileName) {
   document.body.appendChild(link)
   link.click()
   link.remove()
-  URL.revokeObjectURL(url)
+  setTimeout(() => URL.revokeObjectURL(url), 0)
 }
 
 const HEADINGS = 'h1, h2, h3, h4, h5, h6'
