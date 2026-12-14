@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { Marked } from 'marked'
 import { serializeBlock } from '../blocks/blockFormat.js'
 import { findEngagements } from '../vault/engagement.js'
+import { WIKILINK } from '../vault/links.js'
 import { buildReport } from './buildReport.js'
 
 const TODAY = new Date(2026, 11, 14)
@@ -345,11 +346,17 @@ describe('buildReport edge cases', () => {
     expect(texts(r.warnings)).not.toContain('"Thing": text before the first section is not included in the report')
   })
 
-  it('places setext headings under the finding', () => {
-    const r = one('severity: low\n', '## Description\n\nBig title\n===\n\nA rule by accident\n---\n\nText.\n')
+  it('places a setext level-1 heading under the finding', () => {
+    const r = one('severity: low\n', '## Description\n\nBig title\n===\n\nText.\n')
     expect(r.markdown).toContain('\n##### Big title\n')
-    expect(r.markdown).toContain('\n##### A rule by accident\n')
-    expect(r.markdown).not.toMatch(/^(===|---)$/m)
+    expect(r.markdown).not.toMatch(/^===$/m)
+  })
+
+  it('treats a setext level-2 heading as a section boundary', () => {
+    const r = one('severity: low\n', '## Description\n\nok\n\nNotes\n-----\nSETEXT-SECRET\n\n## Recommendation\n\nFix.\n')
+    expect(r.markdown).not.toContain('SETEXT-SECRET')
+    expect(r.markdown).toContain('#### Recommendation\n\nFix.')
+    expect(texts(r.warnings)).toContain('"Thing": section "Notes" is not included in the report')
   })
 
   it('does not split on headings inside fenced code', () => {
@@ -483,5 +490,66 @@ Autolink <http://kept.example> stays.
     const b = finding('b', 'Beta', 'severity: low\n', '## Description\n\nx\n\n[r]: http://remote/def.png\n')
     const r = build([engagementOnly, a, b])
     expect(offending(r.markdown)).toEqual([])
+  })
+
+  it('keeps the report structure for hostile notes (re-lexed invariant)', () => {
+    const tool = serializeBlock('base64', { input: { text: '## Notes' }, output: '## Notes\n```` x ```' })
+    const hostile = {
+      listFence: '## Description\n\n- item\n    ```\n## Notes\nSECRET-1\n',
+      deepIndent: '## Description\n\npara\n\n        ```\n\n## Notes\nSECRET-2\n',
+      htmlFence: '## Description\n\n<div>\n```\n</div>\n\n## Notes\nSECRET-3\n',
+      setext: '## Description\n\nok\n\nNotes\n-----\nSECRET-4\n',
+      toolNotes: `## Description\n\n${tool}\n## Notes\nSECRET-5\n`,
+      tabNotes: '## Description\n\nok\n##\tNotes\nSECRET-6\n',
+      htmlBlock: '## Description\n\n<div>\n\n## Notes\nSECRET-7\n</div>\n',
+      nested: '## Description\n\n> # Quoted\n> ## Quoted two\n\n- ## Listed\n- item\n\n> Quoted setext\n> ===\n',
+      links:
+        '## Description\n\npara\n\n        ```\n\nsee [[Crit]] here, `[[incode]]`, ![[Emb]], [[#onlyhead]], [[ ]]\n\n```\n[[infence]]\n```\n',
+    }
+    const crit = finding('crit', 'Crit', 'severity: critical\n', '## Description\n\nCritical.\n')
+    const vault = [
+      engagementOnly,
+      crit,
+      ...Object.entries(hostile).map(([name, body]) => finding(name, name, 'severity: high\n', body)),
+      finding('last', 'Zz last', 'severity: low\n', '## Description\n\nLAST-TEXT\n'),
+    ]
+    const r = build(vault)
+    const md = r.markdown
+
+    for (let i = 1; i <= 7; i++) expect(md).not.toContain(`SECRET-${i}`)
+    expect(md).toContain('LAST-TEXT')
+    expect(md).not.toContain('](#)')
+    expect(md).toContain('[F-11 Zz last](#f-11-zz-last)')
+    expect(md).toContain('see F-01 Crit here')
+
+    // Every heading at level 4 or above is one the builder generated.
+    const generated = new Set([
+      'Penetration test — Acme',
+      'Contents',
+      'Findings summary',
+      'Findings',
+      ...r.findings.map((f) => `${f.id} ${f.title}`),
+      'Description',
+    ])
+    const high = []
+    lexer.walkTokens(lexer.lexer(md), (t) => {
+      if (t.type === 'heading' && t.depth <= 4) high.push(t.text)
+    })
+    expect(high.filter((text) => !generated.has(text))).toEqual([])
+    expect(high.filter((text) => /^F-\d\d /.test(text))).toHaveLength(r.findings.length)
+
+    // No [[link]] is left where marked reads text; code keeps its text.
+    const prose = []
+    lexer.walkTokens(lexer.lexer(md), (t) => {
+      if (t.tokens && t.type !== 'link' && t.type !== 'image') {
+        prose.push(t.tokens.map((c) => (c.type === 'codespan' ? ' ' : c.tokens ? ' ' : (c.raw ?? ''))).join(''))
+      }
+    })
+    const left = prose.flatMap((text) => [...text.matchAll(new RegExp(WIKILINK.source, 'g'))].filter((m) => m[1].trim()))
+    expect(left.map((m) => m[0])).toEqual([])
+    expect(md).toContain('`[[incode]]`')
+    expect(md).toContain('![[Emb]]')
+    expect(md).toContain('[[infence]]')
+    expect(offending(md)).toEqual([])
   })
 })

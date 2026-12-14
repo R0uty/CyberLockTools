@@ -14,7 +14,7 @@ import {
   normalizeStatus,
   parseCvss,
 } from '../vault/engagement.js'
-import { WIKILINK, closesFence, openFence, parseLinks, resolveLink } from '../vault/links.js'
+import { WIKILINK, resolveLink } from '../vault/links.js'
 import { parseFrontmatter, sanitizeFileName, titleFromPath } from '../vault/note.js'
 
 // Builds the client report for one engagement as one Markdown string. Only named
@@ -36,10 +36,29 @@ const UNRATED = 'Unrated'
 const LOCAL_URL = /^\s*(data|blob):/i
 // Elements whose content the preview sanitiser drops along with the tag.
 const RAW_TEXT_OPEN = /^<(script|style|textarea|title|xmp|iframe|noembed|noframes|noscript|plaintext)\b/i
-const SECTION_HEADING = /^ {0,3}##(?=[ \t]|$)(.*)$/
-const ATX_HEADING = /^ {0,3}(#{1,6})(?=[ \t]|$)(.*)$/
+const WIKILINK_AT_START = new RegExp(`^(?:${WIKILINK.source})`)
 
-const lexer = new Marked()
+// One lexer decides everything: sections, headings, code, links and HTML. Line
+// regexes disagree with marked about fences in lists, HTML blocks and indented
+// code, and every disagreement could leak a private section into the report.
+// The extension makes `[[link]]` one token, as the preview does, so links are only
+// found where marked reads text.
+const lexer = new Marked({
+  extensions: [
+    {
+      name: 'wikilink',
+      level: 'inline',
+      start: (src) => src.indexOf('[['),
+      tokenizer(src) {
+        const match = WIKILINK_AT_START.exec(src)
+        // A backtick may open a code span that marked would pair with a later one.
+        if (!match || match[0].includes('`') || !match[1].trim()) return undefined
+        return { type: 'wikilink', raw: match[0], target: match[1], alias: match[3] ?? null }
+      },
+      renderer: () => '',
+    },
+  ],
+})
 
 const sectionNames = (defs) =>
   new Map(defs.flatMap((names) => names.map((name) => [name.toLowerCase(), names[0]])))
@@ -65,30 +84,21 @@ const fenced = (text, info = '') => {
 
 // ---------- sections ----------
 
-// Splits note content on `## ` lines outside fenced code. Same-named sections are
-// joined in order.
+// Splits note content on its top-level level-2 headings, ATX (`## `) or setext
+// (`---` underline), exactly as marked reads them.
 function splitSections(content) {
   const lead = []
   const sections = []
   let current = lead
-  let fence = null
-  for (const line of content.split('\n')) {
-    if (fence) {
-      if (closesFence(line, fence)) fence = null
-    } else if ((fence = openFence(line))) {
-      // inside code from here
+  for (const token of lexer.lexer(content)) {
+    if (token.type === 'heading' && token.depth === 2) {
+      current = []
+      sections.push({ name: token.text.replace(/\s+/g, ' ').trim(), raws: current })
     } else {
-      const m = SECTION_HEADING.exec(line)
-      if (m) {
-        const name = m[1].replace(/(?:^|[ \t]+)#+[ \t]*$/, '').trim()
-        current = []
-        sections.push({ name, lines: current })
-        continue
-      }
+      current.push(token.raw)
     }
-    current.push(line)
   }
-  return { lead: lead.join('\n'), sections: sections.map((s) => ({ name: s.name, text: s.lines.join('\n') })) }
+  return { lead: lead.join(''), sections: sections.map((s) => ({ name: s.name, text: s.raws.join('') })) }
 }
 
 // Picks the named sections; returns them by canonical name plus the names left out.
@@ -122,27 +132,6 @@ function toolBlock(slug, body, onUnreadable) {
     if (parsed.output !== '') parts.push(fenced(parsed.output.replace(/\n$/, '')))
   }
   return `\n${parts.join('\n\n')}\n`
-}
-
-// Replaces `tool:<slug>` fences with a label and plain code blocks.
-function renderToolBlocks(text, onUnreadable) {
-  const lines = text.split('\n')
-  const out = []
-  let i = 0
-  while (i < lines.length) {
-    const fence = openFence(lines[i])
-    if (!fence) {
-      out.push(lines[i++])
-      continue
-    }
-    let end = i + 1
-    while (end < lines.length && !closesFence(lines[end], fence)) end++
-    const slug = parseInfo(lines[i].trim().slice(fence.length))
-    if (slug) out.push(toolBlock(slug, lines.slice(i + 1, end).join('\n'), onUnreadable))
-    else out.push(...lines.slice(i, end + 1))
-    i = end + 1
-  }
-  return out.join('\n')
 }
 
 // ---------- HTML and images ----------
@@ -236,46 +225,107 @@ export function stripUnsafe(text) {
   }
 }
 
-// ---------- headings ----------
+// ---------- rendering a section ----------
 
-// Rewrites setext headings (`Text` over `===` or `---`) as ATX headings of the same
-// depth, so shiftHeadings can place them under the section like any other heading.
-function setextToAtx(text) {
-  const tokens = lexer.lexer(text)
-  if (tokens.map((t) => t.raw).join('') !== text) return text
-  return tokens
-    .map((t) =>
-      t.type === 'heading' && !/^ {0,3}#/.test(t.raw)
-        ? `${'#'.repeat(t.depth)} ${t.text.replace(/\s*\n\s*/g, ' ')}${/\n*$/.exec(t.raw)[0]}`
-        : t.raw,
-    )
-    .join('')
+const shiftDepth = (depth, level) => Math.min(6, Math.max(level + 1, depth + level - 2))
+
+// Replaces `[[links]]` that marked reads as links inside one top-level token. Each
+// link token is placed in the raw by searching forward from the last token placed,
+// so link text in code spans or code blocks is never touched.
+function rewriteLinks(token, linkText) {
+  const raw = token.raw
+  const edits = []
+  let cursor = 0
+  const visit = (t) => {
+    const at = t.raw ? raw.indexOf(t.raw, cursor) : -1
+    if (t.type === 'wikilink') {
+      if (at === -1) return
+      // `![[embed]]` is not a link in the vault; it stays as written.
+      if (raw[at - 1] !== '!') edits.push([at, t.raw.length, escapeText(linkText(t.target, t.alias))])
+      cursor = at + t.raw.length
+      return
+    }
+    if (isLeaf(t)) {
+      if (at !== -1) cursor = at + t.raw.length
+      return
+    }
+    for (const child of childrenOf(t)) visit(child)
+  }
+  if (token.type !== 'code') visit(token)
+  let out = raw
+  for (const [at, length, text] of edits.reverse()) out = out.slice(0, at) + text + out.slice(at + length)
+  return out
 }
 
-// Shifts ATX headings so a note's `##` lands at `level`; deeper headings follow one
-// step per level, never above `level + 1` and never past 6. Closes a fence left
-// open, so it cannot swallow the rest of the report.
-function shiftHeadings(text, level) {
-  const out = []
-  let fence = null
-  for (const line of text.split('\n')) {
-    if (fence) {
-      if (closesFence(line, fence)) fence = null
-    } else if (!(fence = openFence(line))) {
-      const m = ATX_HEADING.exec(line)
-      if (m) {
-        const depth = Math.min(6, Math.max(level + 1, m[1].length + level - 2))
-        out.push(`${'#'.repeat(depth)}${m[2]}`)
-        continue
-      }
-    }
-    out.push(line)
+const trailingNewlines = (raw) => /\n*$/.exec(raw)[0]
+
+function headingsIn(tokens) {
+  const found = []
+  lexer.walkTokens(tokens, (t) => {
+    if (t.type === 'heading') found.push(t)
+  })
+  return found
+}
+
+// Line prefix of blockquote markers, list markers and indentation.
+const CONTAINER_PREFIX = /^(?:[ \t]*>[ \t]?|[ \t]*(?:[-*+]|\d{1,9}[.)])(?=[ \t]|$)[ \t]*)*/
+
+// A heading inside a list or blockquote must not climb to the level of the report's
+// own headings: ATX hashes are shifted and setext underlines become text. If marked
+// still sees a heading too high, the whole block is shown as code.
+function lowerNestedHeadings(raw, level) {
+  const tooHigh = (text) => headingsIn(lexer.lexer(text)).some((h) => h.depth <= level)
+  if (!tooHigh(raw)) return raw
+  const rewritten = raw
+    .split('\n')
+    .map((line) => {
+      const prefix = CONTAINER_PREFIX.exec(line)[0]
+      const rest = line.slice(prefix.length)
+      const atx = /^[ \t]{0,3}(#{1,6})(?=[ \t]|$)/.exec(rest)
+      if (atx) return `${prefix}${'#'.repeat(shiftDepth(atx[1].length, level))}${rest.slice(atx[0].length)}`
+      if (/^[ \t]{0,3}(?:=+|-+)[ \t]*$/.test(rest)) return `${prefix}${rest.replace(/^([ \t]*)/, '$1\\')}`
+      return line
+    })
+    .join('\n')
+  if (!tooHigh(rewritten)) return rewritten
+  return `${fenced(raw.replace(/\n+$/, ''))}${trailingNewlines(raw) || '\n'}`
+}
+
+// A fenced code token whose raw does not end with a closing fence ran to the end of
+// its section; it is rewritten closed so it cannot swallow what follows it.
+function isUnclosedFence(token) {
+  if (token.codeBlockStyle === 'indented') return false
+  const lines = token.raw.replace(/\n+$/, '').split('\n')
+  const open = /^ {0,3}(`{3,}|~{3,})/.exec(lines[0])
+  if (!open) return false
+  const close = new RegExp(`^ {0,3}${open[1][0] === '`' ? '`' : '~'}{${open[1].length},}[ \\t]*$`)
+  return lines.length < 2 || !close.test(lines.at(-1))
+}
+
+function renderToken(token, level, linkText, onUnreadable) {
+  if (token.type === 'code') {
+    if (token.codeBlockStyle === 'indented') return token.raw
+    const slug = parseInfo(token.lang ?? '')
+    if (slug) return `${toolBlock(slug, token.text, onUnreadable)}\n`
+    if (isUnclosedFence(token)) return `${fenced(token.text, token.lang ?? '')}\n\n`
+    return token.raw
   }
-  if (fence) {
-    while (out.length > 0 && isBlank(out.at(-1))) out.pop()
-    out.push(fence.char.repeat(fence.length))
+  const raw = rewriteLinks(token, linkText)
+  if (token.type === 'heading') {
+    const relexed = lexer.lexer(raw).find((t) => t.type === 'heading')
+    const text = (relexed ?? token).text.replace(/\s*\n\s*/g, ' ')
+    return `${'#'.repeat(shiftDepth(token.depth, level))} ${text}${trailingNewlines(raw) || '\n'}`
   }
-  return out.join('\n')
+  if (headingsIn(token.tokens ?? token.items ?? []).length > 0) return lowerNestedHeadings(raw, level)
+  return raw
+}
+
+// HTML and remote images go first, then every top-level token is rendered: links,
+// tool blocks, headings shifted so a note's `##` lands at `level`.
+function renderSection(text, level, linkText, onUnreadable) {
+  const stripped = stripUnsafe(text)
+  const out = lexer.lexer(stripped.text).map((token) => renderToken(token, level, linkText, onUnreadable))
+  return { text: tidy(out.join('')), removed: stripped.removed }
 }
 
 // ---------- anchors ----------
@@ -308,18 +358,19 @@ function slugger() {
   }
 }
 
-// GitHub-style anchors for `targets` (heading lines in `body`, in document order),
-// counting every heading before them as GitHub does.
+// GitHub-style anchors for `targets` (heading lines in `body`), counting every
+// heading before them as GitHub does. Each target takes the first heading that
+// matches it, so one target not found leaves the others alone.
 function anchorsFor(leadHeadings, body, targets) {
   const slug = slugger()
   for (const text of leadHeadings) slug(text)
+  const wanted = new Set(targets)
   const anchors = new Map()
-  let next = 0
-  lexer.walkTokens(lexer.lexer(body), (token) => {
-    if (token.type !== 'heading') return
+  for (const token of headingsIn(lexer.lexer(body))) {
     const anchor = slug(plainText(token.tokens))
-    if (next < targets.length && token.raw.trim() === targets[next]) anchors.set(targets[next++], anchor)
-  })
+    const line = token.raw.trim()
+    if (wanted.has(line) && !anchors.has(line)) anchors.set(line, anchor)
+  }
   return anchors
 }
 
@@ -388,16 +439,13 @@ export function buildReport({ engagement, notes, today = new Date() }) {
 
   // Turns one note into its sections, with links, tool blocks and HTML handled.
   const readNote = (note, title) => {
-    let body = String(note.body ?? '').replace(/\r\n?/g, '\n')
-    for (const link of parseLinks(body).reverse()) {
-      body = body.slice(0, link.from) + escapeText(linkText(link.target, link.alias)) + body.slice(link.to)
-    }
+    const body = String(note.body ?? '').replace(/\r\n?/g, '\n')
     let unreadable = false
     let removed = false
     const render = (text, level) => {
-      const stripped = stripUnsafe(renderToolBlocks(text, () => (unreadable = true)))
-      removed ||= stripped.removed
-      return tidy(shiftHeadings(setextToAtx(stripped.text), level))
+      const out = renderSection(text, level, linkText, () => (unreadable = true))
+      removed ||= out.removed
+      return out.text
     }
     const done = () => {
       if (unreadable) warn(note.id, `"${title}": a tool block could not be read`)
