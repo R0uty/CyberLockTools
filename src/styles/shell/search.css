@@ -108,9 +108,14 @@
 }
 
 .rb-shell .rb-search__folder,
+.rb-shell .rb-search__count,
 .rb-shell .rb-search__line {
   font-size: var(--text-small);
   color: var(--ink-faint);
+}
+
+.rb-shell .rb-search__count {
+  margin-left: auto;
 }
 
 .rb-shell .rb-search__hit {

@@ -602,15 +602,29 @@ describe('Shell', () => {
       fireEvent.keyDown(window, { key: 'f', ctrlKey: true, shiftKey: true })
       const input = await field()
       expect(input.value).toBe('')
-      // Typed text survives Ctrl+Shift+F and a close/reopen via the button.
+      // Typed text survives Ctrl+Shift+F (focus in the field) and a close/reopen via the button.
       fireEvent.change(input, { target: { value: 'bar' } })
-      view.focus()
+      input.focus()
       fireEvent.keyDown(window, { key: 'f', ctrlKey: true, shiftKey: true })
       expect((await field()).value).toBe('bar')
       const button = screen.getByRole('button', { name: 'Search' })
       fireEvent.click(button)
       fireEvent.click(button)
       expect((await field()).value).toBe('bar')
+    })
+
+    it('reseeds an open search from a focused one-line editor selection, and keeps the query otherwise', async () => {
+      await setupSearch()
+      fireEvent.click(await screen.findByRole('treeitem', { name: 'F-03' }))
+      await screen.findByLabelText('Note text')
+      const view = getEditorView('Note text')
+      fireEvent.keyDown(window, { key: 'f', ctrlKey: true, shiftKey: true })
+      fireEvent.change(await field(), { target: { value: 'bar' } })
+      act(() => { view.dispatch({ selection: { anchor: 7, head: 12 } }) })
+      view.focus()
+      fireEvent.keyDown(window, { key: 'f', ctrlKey: true, shiftKey: true })
+      await waitFor(() => expect((screen.getByRole('textbox', { name: 'Search notes' })).value).toBe('first'))
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Search notes' })))
     })
 
     it('Escape returns focus to the palette return target; Ctrl+Shift+F leaves an open palette alone', async () => {
@@ -657,6 +671,20 @@ describe('Shell', () => {
       fireEvent.click(within(screen.getByRole('group', { name: 'Confirm delete' })).getByRole('button', { name: 'Delete' }))
       await screen.findByText('2 matches in 1 note')
       expect(screen.queryByRole('button', { name: /a .*in Welcome/ })).toBeNull()
+    })
+
+    it('refocuses the field in the narrow layout after a hit closed the drawer', async () => {
+      window.matchMedia = (query) => ({ matches: query.includes('699px'), media: query, addEventListener() {}, removeEventListener() {} })
+      await setupSearch()
+      fireEvent.keyDown(window, { key: 'f', ctrlKey: true, shiftKey: true })
+      await type('needle')
+      fireEvent.click(await screen.findByRole('button', { name: /second .*there/ }))
+      await screen.findByLabelText('Note text')
+      const toggle = screen.getByRole('button', { name: 'Files' })
+      await waitFor(() => expect(toggle.getAttribute('aria-expanded')).toBe('false'))
+      fireEvent.keyDown(window, { key: 'f', ctrlKey: true, shiftKey: true })
+      await waitFor(() => expect(toggle.getAttribute('aria-expanded')).toBe('true'))
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Search notes' })))
     })
 
     it('opens the drawer in the narrow layout', async () => {

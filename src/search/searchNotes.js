@@ -2,13 +2,15 @@ import { titleFromPath } from '../vault/note.js'
 import { openFence, closesFence } from '../vault/links.js'
 import { parseInfo, parseBlockBody } from '../blocks/blockFormat.js'
 import { treeOrder } from '../shell/tree.js'
+import { lf } from './relocate.js'
+
+export { relocate } from './relocate.js'
 
 export const MAX_LINES = 200
 export const MAX_PER_NOTE = 20
 export const SNIPPET_RADIUS = 60
 
 const NON_ASCII = /[^ -~\t\n\r]/
-const lf = text => String(text ?? '').replace(/\r\n/g, '\n')
 
 export function normalizeQuery(raw) {
   const cut = String(raw ?? '').trim().split(/[\r\n]/)[0]
@@ -90,6 +92,19 @@ function decodedLines(parsed) {
   return lines
 }
 
+// Decoded lines by raw block text (null when the YAML is unreadable), so repeated searches
+// and autosaves don't re-parse unchanged blocks. Oldest entries go first.
+const CACHE_MAX = 5000
+const decodedCache = new Map()
+function decodedFor(blockText) {
+  if (decodedCache.has(blockText)) return decodedCache.get(blockText)
+  const parsed = parseBlockBody(blockText)
+  const value = parsed?.ok ? decodedLines(parsed) : null
+  if (decodedCache.size >= CACHE_MAX) decodedCache.delete(decodedCache.keys().next().value)
+  decodedCache.set(blockText, value)
+  return value
+}
+
 // Visits every searchable line of a note body: `visit(text, line, from, to, block, prefix)`.
 function eachLine(body, visit) {
   const lines = body.split('\n')
@@ -107,13 +122,13 @@ function eachLine(body, visit) {
     }
     const last = Math.min(close, lines.length - 1)
     const info = lines[i].replace(/^\s*(`{3,}|~{3,})/, '')
-    const parsed = close < lines.length && parseInfo(info)
-      ? parseBlockBody(lines.slice(i + 1, close).join('\n'))
+    const decoded = close < lines.length && parseInfo(info)
+      ? decodedFor(lines.slice(i + 1, close).join('\n'))
       : null
-    if (parsed?.ok) {
+    if (decoded) {
       const from = starts[i]
       const to = from + lines[i].length
-      for (const [prefix, text] of decodedLines(parsed)) visit(text, i + 1, from, to, { from }, prefix)
+      for (const [prefix, text] of decoded) visit(text, i + 1, from, to, { from }, prefix)
     } else {
       for (let k = i; k <= last; k++) raw(k)
     }
@@ -159,29 +174,4 @@ export function searchNotes(notes, query, { matchCase = false } = {}) {
     result.groups.push(group)
   }
   return result
-}
-
-// Where a hit now lives in `body`: the same range if its text is still there, else the
-// occurrence of the text nearest the old line, else the start of that line.
-export function relocate(body, { from, to, text, line }) {
-  const b = lf(body)
-  if (text && b.slice(from, to) === text) return { from, to }
-  if (text) {
-    let best = null
-    let ln = 1
-    let scanned = 0
-    let at = b.indexOf(text)
-    while (at !== -1) {
-      for (let k = b.indexOf('\n', scanned); k !== -1 && k < at; k = b.indexOf('\n', scanned)) { ln++; scanned = k + 1 }
-      const dist = Math.abs(ln - line)
-      if (!best || dist < best.dist) best = { from: at, dist }
-      at = b.indexOf(text, at + 1)
-    }
-    if (best) return { from: best.from, to: best.from + text.length }
-  }
-  const lines = b.split('\n')
-  const target = Math.min(Math.max(line, 1), lines.length)
-  let start = 0
-  for (let i = 0; i < target - 1; i++) start += lines[i].length + 1
-  return { from: start, to: start }
 }

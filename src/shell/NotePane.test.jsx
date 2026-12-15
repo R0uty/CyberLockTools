@@ -388,7 +388,20 @@ describe('SidePane', () => {
       expect(sel()).toEqual([moved.body.indexOf('needle'), moved.body.indexOf('needle') + 6])
     })
 
-    it('selects the line start for a block hit and applies a nonce once', async () => {
+    it('puts the caret at the end of the previous line for a block hit, or 0 at the top', async () => {
+      const onRevealed = vi.fn()
+      const top = { noteId: 'n1', from: 0, to: 0, text: '', line: 1, block: true, nonce: 6 }
+      const { unmount } = render(<NotePane note={note} {...props} reveal={top} onRevealed={onRevealed} />)
+      await waitFor(() => expect(onRevealed).toHaveBeenCalledWith(6))
+      expect(sel()).toEqual([0, 0])
+      unmount()
+      const mid = { noteId: 'n1', from: 6, to: 6, text: '', line: 2, block: true, nonce: 7 }
+      render(<NotePane note={note} {...props} reveal={mid} onRevealed={onRevealed} />)
+      await waitFor(() => expect(onRevealed).toHaveBeenCalledWith(7))
+      expect(sel()).toEqual([5, 5])
+    })
+
+    it('selects the line start for a hit without text and applies a nonce once', async () => {
       const onRevealed = vi.fn()
       const block = { noteId: 'n1', from: 0, to: 0, text: '', line: 2, nonce: 5 }
       const { rerender } = render(<NotePane note={note} {...props} reveal={block} onRevealed={onRevealed} />)

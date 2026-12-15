@@ -21,7 +21,7 @@ function Snippet({ snippet, marks }) {
 }
 
 export default function SearchPanel({
-  notes, loading, query, matchCase, onQueryChange, onMatchCaseChange, onOpenHit, onOpenNote, onClose,
+  notes, loading, query, matchCase, focusNonce = 0, onQueryChange, onMatchCaseChange, onOpenHit, onOpenNote, onClose,
 }) {
   const inputId = useId()
   const rootRef = useRef(null)
@@ -31,7 +31,7 @@ export default function SearchPanel({
   useEffect(() => {
     inputRef.current?.focus()
     inputRef.current?.select()
-  }, [])
+  }, [focusNonce])
 
   useEffect(() => {
     const timer = setTimeout(() => setDebounced(query), DEBOUNCE_MS)
@@ -120,7 +120,11 @@ export default function SearchPanel({
               >
                 <span className="rb-search__title">{group.title}</span>
                 {group.folder && <span className="rb-search__folder">{group.folder}</span>}
-                {group.pathMatch && <span className="rb-search__folder">File name matches</span>}
+                {group.pathMatch && <span className="rb-search__folder">Path matches</span>}
+                <span className="rb-search__count">
+                  <span aria-hidden="true">{group.matchCount}</span>
+                  <span className="rb-visually-hidden">{plural(group.matchCount, 'match', 'matches')}</span>
+                </span>
               </button>
               {group.hits.map((hit, i) => (
                 <button

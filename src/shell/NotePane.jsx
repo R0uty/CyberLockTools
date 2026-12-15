@@ -1,5 +1,5 @@
 import React, { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { relocate } from '../search/searchNotes.js'
+import { relocate } from '../search/relocate.js'
 import { sanitizeFileName, titleFromPath } from '../vault/note.js'
 import { findEngagements, noteType } from '../vault/engagement.js'
 import '../styles/shell/shell.css'
@@ -107,7 +107,11 @@ export default function NotePane({
     appliedNonceRef.current = reveal.nonce
     const text = bodyRef.current.replace(/\r\n?/g, '\n')
     const { from, to } = relocate(text, reveal)
-    api.selectRange(from, to)
+    // A caret on the fence line would drop the tool card for raw YAML: park it just above.
+    if (reveal.block) {
+      const at = from > 0 ? from - 1 : 0
+      api.selectRange(at, at)
+    } else api.selectRange(from, to)
     onRevealedRef.current?.(reveal.nonce)
   }, [reveal, note.id, mode, editorTick, apiRef])
 

@@ -146,7 +146,7 @@ describe('SearchPanel', () => {
     render(<Harness notes={[note('t', 'T.md', body), note('p', 'needle path.md', 'x')]} />)
     type('needle')
     expect(screen.getByText('Tool block')).toBeTruthy()
-    expect(screen.getByText('File name matches')).toBeTruthy()
+    expect(screen.getByText('Path matches')).toBeTruthy()
   })
 
   it('shows the per-note overflow and the total cap copy', () => {
@@ -157,6 +157,28 @@ describe('SearchPanel', () => {
     expect(screen.getAllByText('and 10 more in this note').length).toBeGreaterThan(0)
     expect(screen.getByText('Showing the first 200 matches')).toBeTruthy()
     expect(screen.getByRole('status').textContent).toBe('360 matches in 12 notes')
+  })
+
+  it('shows each note\'s match count in its heading row', () => {
+    render(<Harness notes={notes} />)
+    type('admin')
+    expect(screen.getByText('3 matches')).toBeTruthy()
+    expect(screen.getByText('1 match')).toBeTruthy()
+  })
+
+  it('focuses and selects the field again when focusNonce changes', () => {
+    const props = {
+      notes, loading: false, query: 'abc', matchCase: false, onQueryChange() {}, onMatchCaseChange() {},
+      onOpenHit() {}, onOpenNote() {}, onClose() {},
+    }
+    const { rerender } = render(<SearchPanel {...props} focusNonce={1} />)
+    screen.getByRole('button', { name: 'Close search' }).focus()
+    rerender(<SearchPanel {...props} focusNonce={1} />)
+    expect(document.activeElement).not.toBe(field())
+    rerender(<SearchPanel {...props} focusNonce={2} />)
+    expect(document.activeElement).toBe(field())
+    expect(field().selectionStart).toBe(0)
+    expect(field().selectionEnd).toBe(3)
   })
 
   it('focuses the field on open and has a Close search button', () => {

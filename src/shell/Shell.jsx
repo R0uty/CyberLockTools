@@ -55,7 +55,7 @@ export default function Shell({ store, storageKind }) {
   // Set by the open note's editor: `{ insertText, focus }`.
   const editorApiRef = useRef(null)
   // Search lives here for the session: it survives vault switches, not reloads.
-  const [search, setSearch] = useState({ open: false, query: '', matchCase: false })
+  const [search, setSearch] = useState({ open: false, query: '', matchCase: false, focusNonce: 0 })
   const searchOpenerRef = useRef(null)
   const leftRef = useRef(null)
   // The hit to select in a note: `{ noteId, from, to, text, line, nonce }`; cleared once applied.
@@ -152,19 +152,15 @@ export default function Shell({ store, storageKind }) {
   const openSearch = () => {
     if (!vaultId) return
     if (window.matchMedia?.('(max-width: 699px)').matches) setDrawerOpen(true)
-    if (search.open) {
-      // Already open: just focus the field again, keeping what was typed.
-      const input = leftRef.current?.querySelector('.rb-search__input')
-      input?.focus()
-      input?.select()
-      return
-    }
     const active = document.activeElement
-    searchOpenerRef.current = active
-    // A one-line selection in the focused editor becomes the starting query.
+    // A one-line selection in the focused editor becomes the query (also when already open).
     const inEditor = Boolean(active?.closest?.('.cm-editor'))
     const seed = inEditor ? (editorApiRef.current?.selectedText?.() ?? '').trim() : ''
-    setSearch((current) => ({ ...current, open: true, query: seed || current.query }))
+    if (!search.open) searchOpenerRef.current = active
+    // The panel focuses its field from focusNonce once it is visible (the drawer opens in the same commit).
+    setSearch((current) => ({
+      ...current, open: true, query: seed || current.query, focusNonce: current.focusNonce + 1,
+    }))
   }
   const openSearchRef = useRef(openSearch)
   useEffect(() => {
@@ -181,7 +177,7 @@ export default function Shell({ store, storageKind }) {
   const openHit = (noteId, hit) => {
     if (!notesById.has(noteId)) return
     revealNonceRef.current += 1
-    setReveal({ noteId, from: hit.from, to: hit.to, text: hit.text, line: hit.line, nonce: revealNonceRef.current })
+    setReveal({ noteId, from: hit.from, to: hit.to, text: hit.text, line: hit.line, block: Boolean(hit.block), nonce: revealNonceRef.current })
     openTab({ kind: 'note', noteId })
   }
 
@@ -605,6 +601,7 @@ export default function Shell({ store, storageKind }) {
               loading={notesLoading}
               query={search.query}
               matchCase={search.matchCase}
+              focusNonce={search.focusNonce}
               onQueryChange={(query) => setSearch((current) => ({ ...current, query }))}
               onMatchCaseChange={(matchCase) => setSearch((current) => ({ ...current, matchCase }))}
               onOpenHit={openHit}

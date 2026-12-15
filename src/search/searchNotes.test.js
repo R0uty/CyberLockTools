@@ -1,5 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { searchNotes, normalizeQuery, relocate, SNIPPET_RADIUS } from './searchNotes.js'
+import { parseBlockBody } from '../blocks/blockFormat.js'
+
+vi.mock('../blocks/blockFormat.js', async (importOriginal) => {
+  const actual = await importOriginal()
+  return { ...actual, parseBlockBody: vi.fn(actual.parseBlockBody) }
+})
 
 const n = (id, path, body) => ({ id, path, body })
 
@@ -28,6 +34,19 @@ describe('searchNotes', () => {
     const h = searchNotes([n('1', 'x.md', 'one\r\ntwo hit')], 'hit').groups[0].hits[0]
     expect(h.line).toBe(2)
     expect(h.from).toBe(8)
+  })
+  it('a lone CR counts as a line break', () => {
+    const h = searchNotes([n('1', 'x.md', 'one\rtwo hit')], 'hit').groups[0].hits[0]
+    expect(h.line).toBe(2)
+    expect(h.from).toBe(8)
+  })
+  it('parses a tool block once across repeated searches', () => {
+    const body = '```tool:jwt-debugger\ninput:\n  token: cachedvalue\n```\n'
+    const notes = [n('1', 'x.md', body)]
+    parseBlockBody.mockClear()
+    expect(searchNotes(notes, 'cachedvalue').totalMatches).toBe(1)
+    expect(searchNotes(notes, 'value').totalMatches).toBe(1)
+    expect(parseBlockBody).toHaveBeenCalledTimes(1)
   })
   it('tool blocks match decoded values and point at the block', () => {
     const body = "intro\n```tool:jwt-debugger\ninput:\n  token: 'admin''--'\noutput: \"line one\\nsecret two\"\n```\n"
