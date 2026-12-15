@@ -1,10 +1,27 @@
 /* @vitest-environment jsdom */
 import React from 'react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import NotePane from './NotePane.jsx'
 import SidePane from './SidePane.jsx'
 import { getEditorText, getEditorView, setEditorText } from '../editor/editorTestUtils.js'
+
+// jsdom has no layout. Revealing a search hit scrolls the editor, and CodeMirror then
+// measures text ranges in an animation frame that can land after a test ends.
+const rangeRects = {
+  getClientRects: Range.prototype.getClientRects,
+  getBoundingClientRect: Range.prototype.getBoundingClientRect,
+}
+
+beforeAll(() => {
+  Range.prototype.getClientRects = () => []
+  Range.prototype.getBoundingClientRect = () => ({ top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0, x: 0, y: 0 })
+})
+
+afterAll(() => {
+  Range.prototype.getClientRects = rangeRects.getClientRects
+  Range.prototype.getBoundingClientRect = rangeRects.getBoundingClientRect
+})
 
 afterEach(() => {
   cleanup()
