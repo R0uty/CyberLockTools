@@ -30,3 +30,16 @@ export function buildTree(notes) {
   }
   return sortLevel(root)
 }
+
+// Note ids in the order the file tree shows them: folders first, then names.
+export function treeOrder(notes) {
+  const ids = []
+  const walk = nodes => {
+    for (const node of nodes) {
+      if (node.type === 'folder') walk(node.children)
+      else ids.push(node.noteId)
+    }
+  }
+  walk(buildTree(notes))
+  return ids
+}

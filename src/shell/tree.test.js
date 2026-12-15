@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildTree } from './tree.js'
+import { buildTree, treeOrder } from './tree.js'
 
 const note = (id, path) => ({ id, path, vaultId: 'v', body: '', createdAt: '', updatedAt: '' })
 
@@ -11,4 +11,10 @@ describe('buildTree', () => {
     expect(t[0].children[0].path).toBe('Findings/Sub')
   })
   it('returns [] for no notes', () => { expect(buildTree([])).toEqual([]) })
+})
+
+describe('treeOrder', () => {
+  it('puts folders first, then names', () => {
+    expect(treeOrder([note('b', 'b.md'), note('a', 'Z/a.md'), note('c', 'A.md')])).toEqual(['a', 'c', 'b'])
+  })
 })
