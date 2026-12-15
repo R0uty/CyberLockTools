@@ -45,6 +45,8 @@
   --binding-ink: light-dark(#f3ead6, #ecdcb8);
   --output-edge: light-dark(#2b2118, #3e3226);
   --ribbon-mark: light-dark(#8e2219, #d9a845);
+  --mark: light-dark(#e8c25a, #6b5218);
+  --mark-ink: light-dark(#2b2118, #f6ebd0);
 
   /* Status */
   --error: var(--rubric);
@@ -104,6 +106,8 @@
     --binding-ink: #f3ead6;
     --output-edge: #2b2118;
     --ribbon-mark: #8e2219;
+    --mark: #e8c25a;
+    --mark-ink: #2b2118;
   }
 
   :root,

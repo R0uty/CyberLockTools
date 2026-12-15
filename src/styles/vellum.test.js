@@ -118,6 +118,8 @@ const COLOURS = {
   '--binding-ink': ['#f3ead6', '#ecdcb8'],
   '--output-edge': ['#2b2118', '#3e3226'],
   '--ribbon-mark': ['#8e2219', '#d9a845'],
+  '--mark': ['#e8c25a', '#6b5218'],
+  '--mark-ink': ['#2b2118', '#f6ebd0'],
 }
 const VALUES = {
   ...Object.fromEntries(
@@ -155,6 +157,7 @@ const PAIRS = [
   ['--ribbon-ink', '--ribbon', 4.5],
   ['--binding-ink', '--binding', 4.5],
   ['--ribbon-mark', '--tab', 3],
+  ['--mark-ink', '--mark', 4.5],
   ...STATUS.flatMap((fg) => ['--page', '--leaf', '--plate'].map((bg) => [fg, bg, 4.5])),
   ...FLOWS.flatMap((fg) => ['--plate', '--page'].map((bg) => [fg, bg, 3])),
   ...['--page', '--leaf', '--plate', '--field', '--selected'].map((bg) => ['--rule-control', bg, 3]),

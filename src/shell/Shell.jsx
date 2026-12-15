@@ -22,6 +22,7 @@ import { titleForSlug } from '../blocks/toolSlugs.js'
 import '../styles/shell/shell.css'
 
 const ReportView = lazy(() => import('../report/ReportView.jsx'))
+const SearchPanel = lazy(() => import('./SearchPanel.jsx'))
 
 const NEW_VAULT = '__new_vault__'
 
@@ -53,6 +54,13 @@ export default function Shell({ store, storageKind }) {
   const returnFocusRef = useRef(null)
   // Set by the open note's editor: `{ insertText, focus }`.
   const editorApiRef = useRef(null)
+  // Search lives here for the session: it survives vault switches, not reloads.
+  const [search, setSearch] = useState({ open: false, query: '', matchCase: false })
+  const searchOpenerRef = useRef(null)
+  const leftRef = useRef(null)
+  // The hit to select in a note: `{ noteId, from, to, text, line, nonce }`; cleared once applied.
+  const [reveal, setReveal] = useState(null)
+  const revealNonceRef = useRef(0)
 
   const loadVaults = useCallback(() => (
     Promise.resolve()
@@ -141,9 +149,50 @@ export default function Shell({ store, storageKind }) {
     if (previous?.isConnected) previous.focus()
   }, [])
 
+  const openSearch = () => {
+    if (!vaultId) return
+    if (!search.open) searchOpenerRef.current = document.activeElement
+    // A one-line editor selection becomes the starting query.
+    const seed = (editorApiRef.current?.selectedText?.() ?? '').trim()
+    setSearch((current) => ({ ...current, open: true, query: seed || current.query }))
+    if (window.matchMedia?.('(max-width: 699px)').matches) setDrawerOpen(true)
+    // Already open: the panel is mounted, so focus its field again.
+    if (search.open) leftRef.current?.querySelector('.rb-search__input')?.focus()
+  }
+  const openSearchRef = useRef(openSearch)
+  useEffect(() => {
+    openSearchRef.current = openSearch
+  })
+
+  const closeSearch = () => {
+    const opener = searchOpenerRef.current
+    searchOpenerRef.current = null
+    setSearch((current) => ({ ...current, open: false }))
+    if (opener?.isConnected) opener.focus()
+  }
+
+  const openHit = (noteId, hit) => {
+    if (!notesById.has(noteId)) return
+    revealNonceRef.current += 1
+    setReveal({ noteId, from: hit.from, to: hit.to, text: hit.text, line: hit.line, nonce: revealNonceRef.current })
+    openTab({ kind: 'note', noteId })
+  }
+
+  // A pending reveal never outlives its note being the open one.
+  if (reveal && !(activeTab?.kind === 'note' && activeTab.noteId === reveal.noteId)) setReveal(null)
+
+  const onRevealed = useCallback((nonce) => {
+    setReveal((current) => (current?.nonce === nonce ? null : current))
+  }, [])
+
   // Capture phase, so Ctrl/Cmd+K reaches the palette before the editor or the browser handles it.
   useEffect(() => {
     const onKeyDown = (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.shiftKey && !event.altKey && String(event.key ?? '').toLowerCase() === 'f') {
+        event.preventDefault()
+        if (!paletteOpenRef.current) openSearchRef.current()
+        return
+      }
       // Ctrl+Shift+K and Ctrl+Alt+K belong to the editor and the browser.
       if (event.shiftKey || event.altKey) return
       if (!(event.ctrlKey || event.metaKey) || String(event.key ?? '').toLowerCase() !== 'k') return
@@ -368,6 +417,7 @@ export default function Shell({ store, storageKind }) {
     else if (run.type === 'newFinding') targetEngagement('finding')
     else if (run.type === 'openReport') targetEngagement('report')
     else if (run.type === 'theme') setTheme(run.theme)
+    else if (run.type === 'search') openSearch()
   }
 
   const paletteCommands = useMemo(
@@ -448,7 +498,7 @@ export default function Shell({ store, storageKind }) {
 
   return (
     <div className={shellClass}>
-      <nav className="rb-left" id="rb-left-pane" aria-label="Files and library">
+      <nav className="rb-left" id="rb-left-pane" ref={leftRef} aria-label="Files and library">
         <div className="rb-left__brand">
           Rootbook
           <button type="button" className="rb-button rb-left__close" onClick={() => setDrawerOpen(false)}>
@@ -494,6 +544,14 @@ export default function Shell({ store, storageKind }) {
           <div className="rb-left__actions">
             <button type="button" className="rb-button" onClick={startEngagement}>New engagement</button>
             <button type="button" className="rb-button" onClick={() => targetEngagement('finding')}>New finding</button>
+            <button
+              type="button"
+              className="rb-button"
+              aria-pressed={search.open}
+              onClick={() => (search.open ? closeSearch() : openSearch())}
+            >
+              Search
+            </button>
           </div>
         )}
         {engagementForm && (
@@ -533,7 +591,22 @@ export default function Shell({ store, storageKind }) {
           </form>
         )}
 
-        <div className="rb-left__tree">
+        {search.open && vaultId && (
+          <Suspense fallback={<p className="rb-left__hint" role="status">Loading search…</p>}>
+            <SearchPanel
+              notes={notes}
+              loading={notesLoading}
+              query={search.query}
+              matchCase={search.matchCase}
+              onQueryChange={(query) => setSearch((current) => ({ ...current, query }))}
+              onMatchCaseChange={(matchCase) => setSearch((current) => ({ ...current, matchCase }))}
+              onOpenHit={openHit}
+              onOpenNote={openNote}
+              onClose={closeSearch}
+            />
+          </Suspense>
+        )}
+        <div className="rb-left__tree" hidden={search.open && Boolean(vaultId)}>
           <h2 className="rb-left__heading">Notes</h2>
           {notesError ? (
             <p className="rb-error" role="alert">{`Could not load notes: ${notesError}`}</p>
@@ -619,6 +692,8 @@ export default function Shell({ store, storageKind }) {
                   onOpenReport={(id) => openTab({ kind: 'report', engagementId: id })}
                   linkExists={linkExists}
                   linkNotes={notes}
+                  reveal={reveal}
+                  onRevealed={onRevealed}
                 />
               ) : null}
               {activeTab.kind === 'note' && !activeNote ? (

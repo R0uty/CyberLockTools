@@ -1,12 +1,12 @@
 /* @vitest-environment jsdom */
 import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, configure, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, configure, createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import Shell from './Shell.jsx'
 import { createMemoryStore } from '../vault/store.js'
 import { createNote } from '../vault/note.js'
 import { setAdapters } from '../blocks/adapters.js'
-import { getEditorText, setEditorText } from '../editor/editorTestUtils.js'
+import { getEditorText, getEditorView, setEditorText } from '../editor/editorTestUtils.js'
 
 // The full shell is a large tree, and role queries over it can take more than
 // the default 1s when the suite runs cold.
@@ -443,6 +443,192 @@ describe('Shell', () => {
       store.putNote = () => Promise.reject(new Error('disk full'))
       await runFlow('Decode Flow')
       expect((await screen.findByRole('alert')).textContent).toContain('Could not create note: disk full')
+    })
+  })
+
+  describe('search', () => {
+    const rects = { getClientRects: Range.prototype.getClientRects, getBoundingClientRect: Range.prototype.getBoundingClientRect }
+    const field = () => screen.findByRole('textbox', { name: 'Search notes' })
+    const type = async (text) => {
+      fireEvent.change(await field(), { target: { value: text } })
+    }
+
+    async function setupSearch() {
+      const store = createMemoryStore()
+      const v = await store.createVault({ name: 'acme', kind: 'engagement' })
+      await store.putNote(createNote({ vaultId: v.id, path: 'Findings/F-03.md', body: '# F-03\nfirst needle here\nsecond needle there' }))
+      await store.putNote(createNote({ vaultId: v.id, path: 'Welcome.md', body: 'welcome\na needle in Welcome' }))
+      const other = await store.createVault({ name: 'beta', kind: 'personal' })
+      await store.putNote(createNote({ vaultId: other.id, path: 'Beta.md', body: 'beta needle' }))
+      render(<Shell store={store} storageKind="indexeddb" />)
+      await screen.findByRole('treeitem', { name: 'F-03' })
+      return { store, v, other }
+    }
+
+    const selected = (label = 'Note text') => {
+      const view = getEditorView(label)
+      const { from, to } = view.state.selection.main
+      return { text: view.state.sliceDoc(from, to), line: view.state.doc.lineAt(from).number }
+    }
+
+    beforeEach(() => {
+      Range.prototype.getClientRects = () => []
+      Range.prototype.getBoundingClientRect = () => ({ top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0, x: 0, y: 0 })
+    })
+
+    afterEach(() => {
+      for (const [name, original] of Object.entries(rects)) {
+        if (original) Range.prototype[name] = original
+        else delete Range.prototype[name]
+      }
+      delete window.matchMedia
+    })
+
+    it.each([[{ ctrlKey: true }], [{ metaKey: true }]])('opens with Ctrl/Cmd+Shift+F, focused, tree hidden (%o)', async (modifier) => {
+      await setupSearch()
+      const event = createEvent.keyDown(window, { key: 'F', shiftKey: true, ...modifier })
+      fireEvent(window, event)
+      expect(event.defaultPrevented).toBe(true)
+      const input = await field()
+      await waitFor(() => expect(document.activeElement).toBe(input))
+      expect(screen.queryByRole('treeitem')).toBeNull()
+    })
+
+    it('leaves Ctrl+Shift+K alone', async () => {
+      await setupSearch()
+      fireEvent.keyDown(window, { key: 'k', ctrlKey: true, shiftKey: true })
+      expect(screen.queryByRole('dialog', { name: 'Command palette' })).toBeNull()
+      expect(screen.queryByRole('textbox', { name: 'Search notes' })).toBeNull()
+    })
+
+    it('opens from the palette command', async () => {
+      await setupSearch()
+      fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+      fireEvent.change(await screen.findByRole('combobox', { name: 'Search commands' }), { target: { value: 'Search notes' } })
+      fireEvent.click(await screen.findByRole('option', { name: /Search notes/ }))
+      await field()
+      expect(screen.queryByRole('dialog', { name: 'Command palette' })).toBeNull()
+    })
+
+    it('the Search button toggles; Escape returns focus to it and brings the tree back', async () => {
+      await setupSearch()
+      const button = screen.getByRole('button', { name: 'Search' })
+      button.focus()
+      fireEvent.click(button)
+      const input = await field()
+      await waitFor(() => expect(document.activeElement).toBe(input))
+      fireEvent.keyDown(input, { key: 'Escape' })
+      expect(screen.queryByRole('textbox', { name: 'Search notes' })).toBeNull()
+      expect(screen.getByRole('treeitem', { name: 'F-03' })).toBeTruthy()
+      expect(document.activeElement).toBe(button)
+      fireEvent.click(button)
+      await field()
+      fireEvent.click(button)
+      expect(screen.queryByRole('textbox', { name: 'Search notes' })).toBeNull()
+    })
+
+    it('Escape is handled by search alone', async () => {
+      await setupSearch()
+      fireEvent.click(screen.getByRole('button', { name: 'Search' }))
+      const seen = vi.fn()
+      window.addEventListener('keydown', seen)
+      fireEvent.keyDown(await field(), { key: 'Escape' })
+      window.removeEventListener('keydown', seen)
+      expect(seen).not.toHaveBeenCalled()
+    })
+
+    it('opening a hit opens the note and selects the match', async () => {
+      await setupSearch()
+      fireEvent.click(screen.getByRole('button', { name: 'Search' }))
+      await type('needle')
+      fireEvent.click(await screen.findByRole('button', { name: /second needle there/ }))
+      await screen.findByRole('tab', { name: /F-03/, selected: true })
+      await screen.findByLabelText('Note text')
+      await waitFor(() => expect(selected()).toEqual({ text: 'needle', line: 3 }))
+      // A second hit on the same note selects the new match.
+      fireEvent.click(screen.getByRole('button', { name: /first needle here/ }))
+      await waitFor(() => expect(selected()).toEqual({ text: 'needle', line: 2 }))
+    })
+
+    it('a hit in another note opens it and selects there', async () => {
+      await setupSearch()
+      fireEvent.click(await screen.findByRole('treeitem', { name: 'F-03' }))
+      await screen.findByLabelText('Note text')
+      fireEvent.click(screen.getByRole('button', { name: 'Search' }))
+      await type('needle')
+      fireEvent.click(await screen.findByRole('button', { name: /a needle in Welcome/ }))
+      await screen.findByRole('tab', { name: /Welcome/, selected: true })
+      await waitFor(() => expect(getEditorText('Note text')).toContain('a needle in Welcome'))
+      await waitFor(() => expect(selected()).toEqual({ text: 'needle', line: 2 }))
+    })
+
+    it('does not re-fire a reveal when its note is opened again later', async () => {
+      await setupSearch()
+      fireEvent.click(screen.getByRole('button', { name: 'Search' }))
+      await type('needle')
+      fireEvent.click(await screen.findByRole('button', { name: /second needle there/ }))
+      await waitFor(() => expect(selected().line).toBe(3))
+      // Open the other note by other means, then come back and move the caret.
+      fireEvent.click(screen.getByRole('button', { name: /a needle in Welcome/ }))
+      await waitFor(() => expect(getEditorText('Note text')).toContain('a needle in Welcome'))
+      fireEvent.click(screen.getByRole('tab', { name: /F-03/ }))
+      await waitFor(() => expect(getEditorText('Note text')).toContain('second needle there'))
+      const view = getEditorView('Note text')
+      act(() => { view.dispatch({ selection: { anchor: 0 } }) })
+      await new Promise((resolve) => setTimeout(resolve, 50))
+      expect(selected()).toEqual({ text: '', line: 1 })
+    })
+
+    it('a one-line editor selection seeds the query', async () => {
+      await setupSearch()
+      fireEvent.click(await screen.findByRole('treeitem', { name: 'F-03' }))
+      await screen.findByLabelText('Note text')
+      const view = getEditorView('Note text')
+      act(() => { view.dispatch({ selection: { anchor: 7, head: 12 } }) })
+      expect(view.state.sliceDoc(7, 12)).toBe('first')
+      fireEvent.keyDown(window, { key: 'f', ctrlKey: true, shiftKey: true })
+      expect((await field()).value).toBe('first')
+    })
+
+    it('keeps the query across a vault switch and shows Loading notes… until the new notes arrive', async () => {
+      const { store, other } = await setupSearch()
+      const original = store.listNotes
+      let release
+      fireEvent.click(screen.getByRole('button', { name: 'Search' }))
+      await type('needle')
+      await screen.findByText('3 matches in 2 notes')
+      store.listNotes = (id) => (id === other.id
+        ? new Promise((resolve) => { release = () => resolve(original(id)) })
+        : original(id))
+      fireEvent.change(screen.getByLabelText('Vault'), { target: { value: other.id } })
+      await screen.findByText('Loading notes…')
+      expect((await field()).value).toBe('needle')
+      await waitFor(() => expect(release).toBeTypeOf('function'))
+      await act(async () => { release() })
+      await screen.findByText('1 match in 1 note')
+    })
+
+    it('a deleted note disappears from the results', async () => {
+      await setupSearch()
+      fireEvent.click(await screen.findByRole('treeitem', { name: 'Welcome' }))
+      await screen.findByLabelText('Note text')
+      fireEvent.click(screen.getByRole('button', { name: 'Search' }))
+      await type('needle')
+      await screen.findByText('3 matches in 2 notes')
+      fireEvent.click(screen.getByRole('button', { name: 'Delete note' }))
+      fireEvent.click(within(screen.getByRole('group', { name: 'Confirm delete' })).getByRole('button', { name: 'Delete' }))
+      await screen.findByText('2 matches in 1 note')
+      expect(screen.queryByText(/a needle in Welcome/)).toBeNull()
+    })
+
+    it('opens the drawer in the narrow layout', async () => {
+      window.matchMedia = (query) => ({ matches: query.includes('699px'), media: query, addEventListener() {}, removeEventListener() {} })
+      await setupSearch()
+      const toggle = screen.getByRole('button', { name: 'Files' })
+      expect(toggle.getAttribute('aria-expanded')).toBe('false')
+      fireEvent.keyDown(window, { key: 'f', ctrlKey: true, shiftKey: true })
+      await field()
+      expect(toggle.getAttribute('aria-expanded')).toBe('true')
     })
   })
 })

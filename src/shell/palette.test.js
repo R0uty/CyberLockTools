@@ -32,6 +32,13 @@ describe('buildCommands', () => {
     expect(labels({})).toEqual([])
   })
 
+  it('lists Search notes only when a vault is open', () => {
+    const found = (opts) => buildCommands({ notes, canInsert: false, ...opts }).filter((c) => c.group === 'Search')
+    expect(found({ hasVault: true })).toEqual([{ id: 'action:search', label: 'Search notes', group: 'Search', run: { type: 'search' } }])
+    expect(found({ hasVault: false })).toEqual([])
+    expect(found({})).toEqual([])
+  })
+
   it('builds one entry per note, tool and view', () => {
     const commands = buildCommands({ notes, canInsert: false })
     const inGroup = (group) => commands.filter((c) => c.group === group)

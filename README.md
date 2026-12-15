@@ -10,7 +10,11 @@ A "Reading light" switch (Light, System or Lamplight) sets the page tone. It fol
 
 Rootbook is a web app where notes are the main surface and the security tools sit beside them. Notes are Markdown files grouped into vaults, shown in a three-pane shell with a file tree, tabs, and a preview.
 
-Status (phase 1): the shell has vaults, notes (autosave, preview, rename, delete), and the existing tools, flows, guides and skills reachable from the Library. Existing Lab Notes cases are copied into a vault named "Lab Notes (imported)" on first load. Notes link to each other with `[[links]]`, and the side pane lists backlinks. Search and sync come in later phases. See `docs/adr/0001-workbook-redesign.md`.
+Status (phase 1): the shell has vaults, notes (autosave, preview, rename, delete), and the existing tools, flows, guides and skills reachable from the Library. Existing Lab Notes cases are copied into a vault named "Lab Notes (imported)" on first load. Notes link to each other with `[[links]]`, and the side pane lists backlinks. Sync comes in a later phase. See `docs/adr/0001-workbook-redesign.md`.
+
+### Search
+
+Press **Ctrl/Cmd+Shift+F**, use the **Search notes** command in the palette (Ctrl/Cmd+K), or press **Search** in the left column. Search replaces the Notes tree until you press **Escape** or **Close search**. It looks only in the open vault, for exactly the text you type (not a pattern), and ignores case unless **Match case** is on. Inside tool blocks it finds the values you entered and the output, not the field names. The note's file name counts too. A hit opens the note in Edit mode with the match selected. If you had a single line selected in the editor, it becomes the starting query. Nothing is indexed or stored, and nothing leaves the browser.
 
 ### Notes and tool blocks
 

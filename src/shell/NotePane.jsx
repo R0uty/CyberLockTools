@@ -97,6 +97,8 @@ export default function NotePane({
   useEffect(() => {
     if (!reveal || reveal.noteId !== note.id || appliedNonceRef.current === reveal.nonce) return
     if (mode !== 'edit') {
+      // Reveal needs the editor mounted: switch to Edit, and this effect runs again.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setMode('edit')
       return
     }

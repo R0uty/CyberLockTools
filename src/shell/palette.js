@@ -41,6 +41,9 @@ export function buildCommands({ notes, canInsert, hasVault = false }) {
     }
   }
   if (hasVault) {
+    commands.push({ id: 'action:search', label: 'Search notes', group: 'Search', run: { type: 'search' } })
+  }
+  if (hasVault) {
     commands.push({ id: 'engagement:new', label: 'New engagement', group: 'Engagement', run: { type: 'newEngagement' } })
     commands.push({ id: 'engagement:finding', label: 'New finding', group: 'Engagement', run: { type: 'newFinding' } })
     commands.push({ id: 'engagement:report', label: 'Open report', group: 'Engagement', run: { type: 'openReport' } })
