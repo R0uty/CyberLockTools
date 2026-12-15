@@ -1,6 +1,6 @@
 # Rootbook search
 
-Status: draft for the user's approval, 2026-12-15.
+Status: approved by the user, 2026-12-15.
 Builds on: ADR-0001 phase 2 ("search"), the Vellum and Lamplight specs, phase 2a links.
 
 ## Intent
