@@ -151,13 +151,20 @@ export default function Shell({ store, storageKind }) {
 
   const openSearch = () => {
     if (!vaultId) return
-    if (!search.open) searchOpenerRef.current = document.activeElement
-    // A one-line editor selection becomes the starting query.
-    const seed = (editorApiRef.current?.selectedText?.() ?? '').trim()
-    setSearch((current) => ({ ...current, open: true, query: seed || current.query }))
     if (window.matchMedia?.('(max-width: 699px)').matches) setDrawerOpen(true)
-    // Already open: the panel is mounted, so focus its field again.
-    if (search.open) leftRef.current?.querySelector('.rb-search__input')?.focus()
+    if (search.open) {
+      // Already open: just focus the field again, keeping what was typed.
+      const input = leftRef.current?.querySelector('.rb-search__input')
+      input?.focus()
+      input?.select()
+      return
+    }
+    const active = document.activeElement
+    searchOpenerRef.current = active
+    // A one-line selection in the focused editor becomes the starting query.
+    const inEditor = Boolean(active?.closest?.('.cm-editor'))
+    const seed = inEditor ? (editorApiRef.current?.selectedText?.() ?? '').trim() : ''
+    setSearch((current) => ({ ...current, open: true, query: seed || current.query }))
   }
   const openSearchRef = useRef(openSearch)
   useEffect(() => {

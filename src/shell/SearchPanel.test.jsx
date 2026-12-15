@@ -50,7 +50,7 @@ describe('SearchPanel', () => {
     expect(screen.getByRole('status').textContent).toBe('4 matches in 2 notes')
     const marks = document.querySelectorAll('mark')
     expect(marks).toHaveLength(4)
-    expect(marks[0].textContent).toBe('Admin')
+    expect(marks[0].textContent).toBe('match: Admin')
   })
 
   it('uses the singular summary', () => {
@@ -64,6 +64,26 @@ describe('SearchPanel', () => {
     expect(screen.getByRole('status').textContent).toBe('')
     type('zzz')
     expect(screen.getByRole('status').textContent).toBe('No matches')
+  })
+
+  it('clears results at once when the field is emptied', () => {
+    render(<Harness notes={notes} />)
+    type('admin')
+    fireEvent.change(field(), { target: { value: '' } })
+    expect(document.querySelectorAll('[data-nav]')).toHaveLength(0)
+    expect(screen.getByRole('status').textContent).toBe('')
+  })
+
+  it('ArrowDown from Match case and Close search goes to the first row; groups are labelled', () => {
+    render(<Harness notes={notes} />)
+    type('admin')
+    const first = document.querySelector('[data-nav]')
+    for (const el of [screen.getByRole('checkbox', { name: 'Match case' }), screen.getByRole('button', { name: 'Close search' })]) {
+      el.focus()
+      fireEvent.keyDown(el, { key: 'ArrowDown' })
+      expect(document.activeElement).toBe(first)
+    }
+    expect(screen.getByRole('group', { name: 'F-03' })).toBeTruthy()
   })
 
   it('Match case narrows the results', () => {

@@ -1,10 +1,27 @@
-/* Search panel: replaces the Notes tree in the contents column. */
+/* Search panel: replaces the Notes tree in the contents column. It grows into the free
+   space (at least 20rem) and its results scroll inside it, clear of the Library below. */
 .rb-shell .rb-search {
   display: flex;
+  flex: 1 0 20rem;
   flex-direction: column;
   gap: 6px;
   padding: 14px 10px 0;
   min-height: 0;
+}
+
+.rb-shell .rb-search__results {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+.rb-shell .rb-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .rb-shell .rb-search__head {

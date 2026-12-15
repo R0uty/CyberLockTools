@@ -13,7 +13,7 @@ function Snippet({ snippet, marks }) {
   let at = 0
   marks.forEach(([from, to], i) => {
     if (from > at) parts.push(snippet.slice(at, from))
-    parts.push(<mark key={i}>{snippet.slice(from, to)}</mark>)
+    parts.push(<mark key={i}><span className="rb-visually-hidden">match: </span>{snippet.slice(from, to)}</mark>)
     at = to
   })
   if (at < snippet.length) parts.push(snippet.slice(at))
@@ -38,9 +38,11 @@ export default function SearchPanel({
     return () => clearTimeout(timer)
   }, [query])
 
+  // An emptied field clears the results at once; typing waits for the debounce.
+  const live = normalizeQuery(query) === '' ? query : debounced
   const results = useMemo(
-    () => (loading ? null : searchNotes(notes, debounced, { matchCase })),
-    [loading, notes, debounced, matchCase],
+    () => (loading ? null : searchNotes(notes, live, { matchCase })),
+    [loading, notes, live, matchCase],
   )
 
   const navItems = () => Array.from(rootRef.current?.querySelectorAll('[data-nav]') ?? [])
@@ -56,8 +58,7 @@ export default function SearchPanel({
     const items = navItems()
     const at = items.indexOf(document.activeElement)
     if (event.key === 'ArrowDown') {
-      const fromInput = document.activeElement === inputRef.current
-      if ((fromInput || at !== -1) && items[at + 1]) {
+      if (items[at + 1]) {
         event.preventDefault()
         items[at + 1].focus()
       }
@@ -76,7 +77,7 @@ export default function SearchPanel({
     open()
   }
 
-  const hasQuery = normalizeQuery(debounced) !== ''
+  const hasQuery = normalizeQuery(live) !== ''
   let status = ''
   if (loading) status = 'Loading notes…'
   else if (results && hasQuery) {
@@ -109,7 +110,7 @@ export default function SearchPanel({
       {results && hasQuery && (
         <div className="rb-search__results">
           {results.groups.map((group) => (
-            <div className="rb-search__group" key={group.noteId}>
+            <div className="rb-search__group" key={group.noteId} role="group" aria-label={group.title}>
               <button
                 type="button"
                 className="rb-search__note"

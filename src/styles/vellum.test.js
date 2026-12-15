@@ -661,3 +661,22 @@ describe('report print stylesheet', () => {
     expect(new Set(rawColoursIn(print))).toEqual(new Set(['#000', '#fff']))
   })
 })
+
+describe('search panel layout', () => {
+  const css = read('src/styles/shell/search.css')
+  const rule = (selector) => {
+    const m = new RegExp(`${selector.replace(/[.]/g, '\\.')}\\s*\\{([^}]*)\\}`).exec(css)
+    return m ? parseDecls(m[1] + ';') : {}
+  }
+  const prop = (selector, name) => {
+    const m = new RegExp(`${selector.replace(/[.]/g, '\\.')}\\s*\\{([^}]*)\\}`).exec(css)
+    return new RegExp(`${name}\\s*:\\s*([^;]+);`).exec(m?.[1] ?? '')?.[1].trim()
+  }
+  it('grows into the free space with its results scrolling inside it', () => {
+    expect(rule('.rb-shell .rb-search')).toBeDefined()
+    expect(Number(prop('.rb-shell .rb-search', 'flex').split(/\s+/)[0])).toBeGreaterThanOrEqual(1)
+    expect(prop('.rb-shell .rb-search', 'min-height')).toBe('0')
+    expect(prop('.rb-shell .rb-search__results', 'overflow')).toMatch(/^(auto|scroll)$/)
+    expect(prop('.rb-shell .rb-search__results', 'min-height')).toBe('0')
+  })
+})

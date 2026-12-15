@@ -541,12 +541,12 @@ describe('Shell', () => {
       await setupSearch()
       fireEvent.click(screen.getByRole('button', { name: 'Search' }))
       await type('needle')
-      fireEvent.click(await screen.findByRole('button', { name: /second needle there/ }))
+      fireEvent.click(await screen.findByRole('button', { name: /second .*there/ }))
       await screen.findByRole('tab', { name: /F-03/, selected: true })
       await screen.findByLabelText('Note text')
       await waitFor(() => expect(selected()).toEqual({ text: 'needle', line: 3 }))
       // A second hit on the same note selects the new match.
-      fireEvent.click(screen.getByRole('button', { name: /first needle here/ }))
+      fireEvent.click(screen.getByRole('button', { name: /first .*here/ }))
       await waitFor(() => expect(selected()).toEqual({ text: 'needle', line: 2 }))
     })
 
@@ -556,7 +556,7 @@ describe('Shell', () => {
       await screen.findByLabelText('Note text')
       fireEvent.click(screen.getByRole('button', { name: 'Search' }))
       await type('needle')
-      fireEvent.click(await screen.findByRole('button', { name: /a needle in Welcome/ }))
+      fireEvent.click(await screen.findByRole('button', { name: /a .*in Welcome/ }))
       await screen.findByRole('tab', { name: /Welcome/, selected: true })
       await waitFor(() => expect(getEditorText('Note text')).toContain('a needle in Welcome'))
       await waitFor(() => expect(selected()).toEqual({ text: 'needle', line: 2 }))
@@ -566,10 +566,10 @@ describe('Shell', () => {
       await setupSearch()
       fireEvent.click(screen.getByRole('button', { name: 'Search' }))
       await type('needle')
-      fireEvent.click(await screen.findByRole('button', { name: /second needle there/ }))
+      fireEvent.click(await screen.findByRole('button', { name: /second .*there/ }))
       await waitFor(() => expect(selected().line).toBe(3))
       // Open the other note by other means, then come back and move the caret.
-      fireEvent.click(screen.getByRole('button', { name: /a needle in Welcome/ }))
+      fireEvent.click(screen.getByRole('button', { name: /a .*in Welcome/ }))
       await waitFor(() => expect(getEditorText('Note text')).toContain('a needle in Welcome'))
       fireEvent.click(screen.getByRole('tab', { name: /F-03/ }))
       await waitFor(() => expect(getEditorText('Note text')).toContain('second needle there'))
@@ -586,8 +586,46 @@ describe('Shell', () => {
       const view = getEditorView('Note text')
       act(() => { view.dispatch({ selection: { anchor: 7, head: 12 } }) })
       expect(view.state.sliceDoc(7, 12)).toBe('first')
+      view.focus()
       fireEvent.keyDown(window, { key: 'f', ctrlKey: true, shiftKey: true })
       expect((await field()).value).toBe('first')
+    })
+
+    it('does not reseed from an unfocused editor, a retyped query, or a reopen', async () => {
+      await setupSearch()
+      fireEvent.click(await screen.findByRole('treeitem', { name: 'F-03' }))
+      await screen.findByLabelText('Note text')
+      const view = getEditorView('Note text')
+      act(() => { view.dispatch({ selection: { anchor: 7, head: 12 } }) })
+      // Editor not focused (focus on the tree item): no seed.
+      screen.getByRole('treeitem', { name: 'F-03' }).focus()
+      fireEvent.keyDown(window, { key: 'f', ctrlKey: true, shiftKey: true })
+      const input = await field()
+      expect(input.value).toBe('')
+      // Typed text survives Ctrl+Shift+F and a close/reopen via the button.
+      fireEvent.change(input, { target: { value: 'bar' } })
+      view.focus()
+      fireEvent.keyDown(window, { key: 'f', ctrlKey: true, shiftKey: true })
+      expect((await field()).value).toBe('bar')
+      const button = screen.getByRole('button', { name: 'Search' })
+      fireEvent.click(button)
+      fireEvent.click(button)
+      expect((await field()).value).toBe('bar')
+    })
+
+    it('Escape returns focus to the palette return target; Ctrl+Shift+F leaves an open palette alone', async () => {
+      await setupSearch()
+      const button = screen.getByRole('button', { name: 'New finding' })
+      button.focus()
+      fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+      const box = await screen.findByRole('combobox', { name: 'Search commands' })
+      fireEvent.keyDown(window, { key: 'f', ctrlKey: true, shiftKey: true })
+      expect(screen.getByRole('dialog', { name: 'Command palette' })).toBeTruthy()
+      expect(screen.queryByRole('textbox', { name: 'Search notes' })).toBeNull()
+      fireEvent.change(box, { target: { value: 'Search notes' } })
+      fireEvent.click(await screen.findByRole('option', { name: /Search notes/ }))
+      fireEvent.keyDown(await field(), { key: 'Escape' })
+      expect(document.activeElement).toBe(button)
     })
 
     it('keeps the query across a vault switch and shows Loading notes… until the new notes arrive', async () => {
@@ -618,7 +656,7 @@ describe('Shell', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Delete note' }))
       fireEvent.click(within(screen.getByRole('group', { name: 'Confirm delete' })).getByRole('button', { name: 'Delete' }))
       await screen.findByText('2 matches in 1 note')
-      expect(screen.queryByText(/a needle in Welcome/)).toBeNull()
+      expect(screen.queryByRole('button', { name: /a .*in Welcome/ })).toBeNull()
     })
 
     it('opens the drawer in the narrow layout', async () => {
