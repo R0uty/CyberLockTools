@@ -29,7 +29,7 @@ function FlowMapStepper({
   const nodeById = Object.fromEntries(nodes.map((n) => [n.id, n]))
   const stageIndexMap = Object.fromEntries(stages.map((s, i) => [s, i]))
 
-  // Terminal breadcrumb: completed stages dimmed, current bright with cursor
+  // Breadcrumb: completed stages dimmed, current in full ink
   const breadcrumbParts = stages.slice(0, currentStageIndex + 1).map((stageId) => {
     const label = getStageLabel(currentFlow, stageId).toLowerCase().replace(/\s+/g, '-')
     return { label, isCurrent: stageId === currentStage }
@@ -40,7 +40,6 @@ function FlowMapStepper({
       <div className="flow-map-stepper-header">
         <div className="flow-map-stepper-title">
           <h2>{currentStage === 'start' ? 'Ready to begin' : currentStageLabel}</h2>
-          {/* Terminal breadcrumb */}
           <p className="flow-map-breadcrumb" aria-label="Flow breadcrumb">
             <span className="flow-map-breadcrumb-flow">{selectedFlow}</span>
             {breadcrumbParts.map((part, i) => (
@@ -51,7 +50,6 @@ function FlowMapStepper({
                 </span>
               </React.Fragment>
             ))}
-            <span className="flow-map-breadcrumb-cursor" aria-hidden="true">▌</span>
           </p>
         </div>
         <div className="flow-map-stepper-actions">

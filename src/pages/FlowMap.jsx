@@ -1446,9 +1446,8 @@ export default function FlowMap({ onToolClick, onToolReferenceClick }) {
               type="button"
               className="flow-map-command-open"
               onClick={openCommandPalette}
-              aria-label="Open flow command palette"
             >
-              Command Palette
+              Find a flow
             </button>
             {completedFlows.size > 0 && (
               <span className="flow-map-completed-counter">{completedFlows.size}/{TOTAL_FLOWS} completed</span>
@@ -1463,6 +1462,7 @@ export default function FlowMap({ onToolClick, onToolReferenceClick }) {
                   key={group.key}
                   className={`flow-map-group-progress-card flow-map-group-progress-card--${group.status}`}
                   aria-label={`${group.label} ${group.status}`}
+                  style={{ '--flow-accent': GROUP_ACCENT[group.key] }}
                 >
                   <p className="flow-map-group-progress-label">{group.label}</p>
                   <p className="flow-map-group-progress-status">
@@ -1500,7 +1500,7 @@ export default function FlowMap({ onToolClick, onToolReferenceClick }) {
           </section>
           <div className="flow-map-groups">
             {groupedFlows.map((group) => (
-              <div key={group.key} className="flow-map-group">
+              <div key={group.key} className="flow-map-group" style={{ '--flow-accent': GROUP_ACCENT[group.key] }}>
                 <span className="flow-map-group-label">{group.label}</span>
                 <div className="flow-map-group-flows">
                   {group.flows.map(([flowKey, flow]) => (
@@ -1536,9 +1536,8 @@ export default function FlowMap({ onToolClick, onToolReferenceClick }) {
               type="button"
               className="flow-map-command-open"
               onClick={openCommandPalette}
-              aria-label="Open flow command palette"
             >
-              Command Palette
+              Find a flow
             </button>
           </div>
 
@@ -1786,16 +1785,16 @@ export default function FlowMap({ onToolClick, onToolReferenceClick }) {
             className="flow-map-command-dialog"
             role="dialog"
             aria-modal="true"
-            aria-label="Flow command palette"
+            aria-label="Find a flow"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flow-map-command-head">
-              <h2>Flow Command Palette</h2>
+              <h2>Find a flow</h2>
               <button
                 type="button"
                 className="flow-map-command-close"
                 onClick={closeCommandPalette}
-                aria-label="Close flow command palette"
+                aria-label="Close Find a flow"
               >
                 Close
               </button>

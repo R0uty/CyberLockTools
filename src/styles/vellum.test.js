@@ -680,3 +680,40 @@ describe('search panel layout', () => {
     expect(prop('.rb-shell .rb-search__results', 'min-height')).toBe('0')
   })
 })
+
+describe('flow map vellum page', () => {
+  const css = read('src/styles/pages/FlowMap.css').replace(/\/\*[\s\S]*?\*\//g, '')
+  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
+    selectors: m[1].replace(/^[\s\S]*@media[^{]*$/, '').split(',').map((s) => s.trim()).filter(Boolean),
+    body: m[2],
+  }))
+  const bodiesOf = (sel) => rules.filter((r) => r.selectors.includes(sel)).map((r) => r.body).join(';')
+
+  it('has no capitals, wide tracking, shadows or large radii', () => {
+    expect(css).not.toMatch(/text-transform:\s*uppercase/)
+    for (const m of css.matchAll(/letter-spacing:\s*([\d.]+)em/g)) expect(parseFloat(m[1])).toBeLessThanOrEqual(0.02)
+    expect(css).not.toMatch(/box-shadow\s*:/)
+    for (const m of css.matchAll(/border-radius:\s*([^;]+);/g)) {
+      for (const v of m[1].trim().split(/\s+/)) expect(v === '0' || (/^[\d.]+px$/.test(v) && parseFloat(v) <= 2), m[0]).toBe(true)
+    }
+  })
+
+  it.each(['.flow-map-selector-title', '.flow-map-group-label', '.flow-map-story h2'])(
+    '%s is set in the display face',
+    (sel) => {
+      expect(bodiesOf(sel)).toMatch(/font(?:-family)?:[^;]*var\(--font-display\)/)
+    },
+  )
+
+  it.each([
+    '.flow-map-group-progress h2',
+    '.flow-map-story-visual-kicker',
+    '.flow-map-outcome-label',
+    '.flow-map-evidence h4',
+    '.flow-map-story-step',
+  ])('%s is a red italic display label', (sel) => {
+    const body = bodiesOf(sel)
+    expect(body).toMatch(/font:\s*italic[^;]*var\(--font-display\)/)
+    expect(body).toMatch(/color:\s*var\(--rubric\)/)
+  })
+})

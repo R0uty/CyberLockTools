@@ -266,7 +266,7 @@ describe('FlowMap interactions', () => {
 
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
 
-    const dialog = screen.getByRole('dialog', { name: 'Flow command palette' })
+    const dialog = screen.getByRole('dialog', { name: 'Find a flow' })
     const input = within(dialog).getByLabelText('Search finding, tool, vulnerability type, or outcome phrase')
 
     fireEvent.change(input, { target: { value: 'token found in response' } })
@@ -279,9 +279,9 @@ describe('FlowMap interactions', () => {
   it('supports searching by vulnerability type and selecting result by click', () => {
     renderFlowMap()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Open flow command palette' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Find a flow' }))
 
-    const dialog = screen.getByRole('dialog', { name: 'Flow command palette' })
+    const dialog = screen.getByRole('dialog', { name: 'Find a flow' })
     const input = within(dialog).getByLabelText('Search finding, tool, vulnerability type, or outcome phrase')
     fireEvent.change(input, { target: { value: 'SQL injection' } })
 
@@ -327,12 +327,22 @@ describe('FlowMap interactions', () => {
     expect(screen.queryByRole('heading', { name: 'Possible Encoding' })).toBeNull()
   })
 
+  it('names the flow finder "Find a flow" and drops the Command Palette wording', () => {
+    renderFlowMap()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Find a flow' }))
+
+    const dialog = screen.getByRole('dialog', { name: 'Find a flow' })
+    expect(within(dialog).getByRole('heading', { name: 'Find a flow' })).toBeTruthy()
+    expect(screen.queryByText(/command palette/i)).toBeNull()
+  })
+
   it('supports command palette outcome jumps for newer flow vocabulary', () => {
     renderFlowMap()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Open flow command palette' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Find a flow' }))
 
-    const dialog = screen.getByRole('dialog', { name: 'Flow command palette' })
+    const dialog = screen.getByRole('dialog', { name: 'Find a flow' })
     const input = within(dialog).getByLabelText('Search finding, tool, vulnerability type, or outcome phrase')
     fireEvent.change(input, { target: { value: 'script executed in browser' } })
     fireEvent.keyDown(input, { key: 'Enter' })

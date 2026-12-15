@@ -1,15 +1,100 @@
 /* ── Flow Map Page (Vellum) ──
-   The page is the .tool-page plate; panels inside it are single hairlines.
+   The page is the .tool-page plate. Inside it, sections are separated by hairline rules,
+   not boxes; a --leaf tint is kept only where a group must read as one (evidence form,
+   feedback, the finder dialog). Headings are Fell: rubric for sections, red italic for labels.
    --flow-accent is set inline by FlowMap.jsx to a --flow-* group token. */
 
 .flow-map-page {
   overflow: hidden;
 }
 
+/* ── Shared: buttons (the shell's .rb-button look) ── */
+
+.flow-map-command-open,
+.flow-map-stepper-action,
+.flow-map-command-close,
+.flow-map-related-tool,
+.flow-map-button--ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--rule-control);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  font: var(--text-small) var(--font-body);
+}
+
+.flow-map-command-open:hover,
+.flow-map-stepper-action:hover,
+.flow-map-command-close:hover,
+.flow-map-related-tool:hover,
+.flow-map-button--ghost:hover {
+  background: var(--leaf);
+}
+
+/* ── Shared: focus (inset rings on rows and buttons that lost their box) ── */
+
+.flow-map-command-open:focus-visible,
+.flow-map-stepper-action:focus-visible,
+.flow-map-command-close:focus-visible,
+.flow-map-related-tool:focus-visible,
+.flow-map-button:focus-visible,
+.flow-map-quick-button:focus-visible,
+.flow-map-flow-button:focus-visible,
+.flow-map-handoff-button:focus-visible,
+.flow-map-command-item:focus-visible,
+.flow-map-details-summary:focus-visible {
+  outline: 2px solid var(--lapis);
+  outline-offset: -2px;
+}
+
+.flow-map-command-input:focus-visible,
+.flow-map-evidence-input:focus-visible,
+.flow-map-evidence-textarea:focus-visible,
+.flow-map-outcome-notes:focus-visible,
+.flow-map-tool-link:focus-visible {
+  outline: 2px solid var(--lapis);
+  outline-offset: 2px;
+}
+
+/* ── Shared: ruled rows (flow list, quick start, coverage, handoff, finder results) ── */
+
+.flow-map-flow-button,
+.flow-map-quick-button,
+.flow-map-handoff-button,
+.flow-map-command-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+  width: 100%;
+  padding: 0.65rem 0.75rem;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  border-left: 3px solid var(--flow-accent, var(--rule-strong));
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.flow-map-flow-button:hover,
+.flow-map-quick-button:hover,
+.flow-map-handoff-button:hover,
+.flow-map-command-item:hover {
+  background: var(--leaf);
+}
+
 /* ── Flow Selector (no flow active) ── */
 
 .flow-map-selector {
-  padding: 0.5rem 0 0.5rem;
+  padding: 0.5rem 0;
 }
 
 .flow-map-selector-head {
@@ -19,53 +104,18 @@
   flex-wrap: wrap;
 }
 
-.flow-map-command-open {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 36px;
-  padding: 0.35rem 0.8rem;
-  border-radius: 2px;
-  border: 1px solid var(--rule-control);
-  background: transparent;
-  color: var(--ink);
-  cursor: pointer;
-  font: 500 var(--text-small) var(--font-body);
-  letter-spacing: 0.02em;
-  transition: background-color 0.15s ease;
-}
-
-.flow-map-command-open:hover {
-  background: var(--leaf);
-}
-
-.flow-map-command-open:focus-visible {
-  outline: 2px solid var(--lapis);
-  outline-offset: 2px;
-}
-
-.flow-map-command-row {
-  display: flex;
-  justify-content: flex-end;
-}
-
 .flow-map-selector-title {
   margin: 0 0 0.25rem;
   color: var(--ink);
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: 1.5rem;
+  font-size: 1.75rem;
 }
 
 .flow-map-completed-counter {
-  padding: 0.15rem 0.65rem;
-  border-radius: 2px;
-  background: var(--leaf);
-  border: 1px solid var(--rule);
   color: var(--ink-soft);
   font-size: var(--text-small);
-  font-weight: 600;
-  letter-spacing: 0.04em;
+  font-style: italic;
 }
 
 .flow-map-selector-copy {
@@ -75,86 +125,19 @@
   line-height: 1.6;
 }
 
-.flow-map-group-progress {
-  margin: 0 0 1rem;
-  padding: 0.85rem;
-  border-radius: 2px;
-  border: 1px solid var(--rule);
-  background: var(--page);
-}
-
-.flow-map-group-progress h2 {
+.flow-map-group-progress,
+.flow-map-quick-start,
+.flow-map-group {
   margin: 0;
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: 1.1rem;
-  color: var(--ink);
+  padding: 1rem 0 1.1rem;
+  border-top: 1px solid var(--rule);
 }
 
-.flow-map-group-progress-grid {
-  margin-top: 0.65rem;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-  gap: 0.5rem;
-}
-
-.flow-map-group-progress-card {
-  padding: 0.65rem 0.7rem;
-  border-radius: 2px;
-  border: 1px solid var(--rule);
-  background: var(--plate);
-}
-
-.flow-map-group-progress-card--completed {
-  border-color: var(--success);
-  background: color-mix(in srgb, var(--success) 10%, transparent);
-}
-
-.flow-map-group-progress-card--in-progress {
-  border-color: var(--warning);
-  background: color-mix(in srgb, var(--warning) 10%, transparent);
-}
-
-.flow-map-group-progress-card--untouched {
-  border-color: var(--rule);
-  background: var(--plate);
-}
-
-.flow-map-group-progress-label {
-  margin: 0;
-  color: var(--ink-soft);
-  font-size: var(--text-small);
-  font-weight: 600;
-}
-
-.flow-map-group-progress-status {
-  margin: 0.24rem 0 0;
-  color: var(--ink);
-  font-size: var(--text-small);
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
-
-.flow-map-group-progress-meta {
-  margin: 0.22rem 0 0;
-  color: var(--ink-soft);
-  font-size: var(--text-small);
-}
-
-.flow-map-quick-start {
-  margin: 0 0 1.2rem;
-  padding: 0.85rem;
-  border-radius: 2px;
-  border: 1px solid var(--rule);
-  background: var(--page);
-}
-
+.flow-map-group-progress h2,
 .flow-map-quick-start h2 {
   margin: 0 0 0.25rem;
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: 1.1rem;
-  color: var(--ink);
+  color: var(--rubric);
+  font: italic 400 18px/1.3 var(--font-display);
 }
 
 .flow-map-quick-start p {
@@ -163,40 +146,53 @@
   font-size: var(--text-small);
 }
 
-.flow-map-quick-grid {
-  margin-top: 0.7rem;
+/* Coverage by group: a ruled list, each row marked in its group colour. */
+
+.flow-map-group-progress-grid {
+  margin-top: 0.5rem;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  column-gap: 1.25rem;
 }
 
-.flow-map-quick-button {
+.flow-map-group-progress-card {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--rule);
+  border-left: 3px solid var(--flow-accent, var(--rule-strong));
+}
+
+.flow-map-group-progress-card--untouched {
+  border-left-color: var(--rule-strong);
+}
+
+.flow-map-group-progress-label {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--text-base);
+}
+
+.flow-map-group-progress-status {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+
+.flow-map-group-progress-meta {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+}
+
+.flow-map-quick-grid {
+  margin-top: 0.5rem;
   display: flex;
   flex-direction: column;
-  gap: 0.28rem;
-  padding: 0.7rem 0.75rem;
-  border-radius: 2px;
-  border: 1px solid var(--rule-control);
-  background: var(--plate);
-  color: var(--ink);
-  cursor: pointer;
-  font: inherit;
-  text-align: left;
-  transition: background-color 0.15s ease;
-}
-
-.flow-map-quick-button:hover {
-  background: var(--leaf);
-}
-
-.flow-map-quick-button:focus-visible {
-  outline: 2px solid var(--lapis);
-  outline-offset: 2px;
 }
 
 .flow-map-quick-label {
   color: var(--ink);
-  font-size: var(--text-small);
+  font-size: var(--text-base);
   font-weight: 600;
 }
 
@@ -209,56 +205,34 @@
 .flow-map-groups {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
 }
 
 .flow-map-group {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.4rem;
 }
 
 .flow-map-group-label {
-  color: var(--ink-soft);
-  font-size: var(--text-small);
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+}
+
+/* The group mark; the name stays as text. */
+.flow-map-group-label::before {
+  content: '';
+  width: 0.6rem;
+  height: 0.6rem;
+  background: var(--flow-accent, var(--flow-analysis));
 }
 
 .flow-map-group-flows {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 0.5rem;
-}
-
-.flow-map-flow-button {
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
-  padding: 0.75rem 0.9rem;
-  border-radius: 2px;
-  border: 1px solid var(--rule);
-  background: var(--plate);
-  color: var(--ink);
-  cursor: pointer;
-  font: inherit;
-  text-align: left;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-
-.flow-map-flow-button:hover {
-  border-color: var(--rule-control);
-  background: var(--leaf);
-}
-
-.flow-map-flow-button:focus-visible {
-  outline: 2px solid var(--lapis);
-  outline-offset: 2px;
-}
-
-.flow-map-flow-button--done {
-  border-color: var(--success);
 }
 
 .flow-map-flow-name {
@@ -266,8 +240,8 @@
   align-items: center;
   gap: 0.4rem;
   color: var(--ink);
-  font-size: var(--text-base);
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
 }
 
 .flow-map-flow-badge {
@@ -276,7 +250,7 @@
   justify-content: center;
   width: 20px;
   height: 20px;
-  border-radius: 50%;
+  border-radius: 2px;
   background: var(--success);
   color: var(--page);
   font-size: 0.75rem;
@@ -303,17 +277,20 @@
   outline: none;
 }
 
+.flow-map-command-row {
+  display: flex;
+  justify-content: flex-end;
+}
+
 /* ── Stepper ── */
 
 .flow-map-stepper {
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
-  padding: 1rem 1.1rem;
-  border-radius: 2px;
-  border: 1px solid var(--rule);
-  border-top: 3px solid var(--flow-accent, var(--flow-analysis));
-  background: var(--page);
+  padding: 0.9rem 0 1rem;
+  border-top: 2px solid var(--flow-accent, var(--flow-analysis));
+  border-bottom: 1px solid var(--rule);
 }
 
 .flow-map-stepper-header {
@@ -328,76 +305,13 @@
   color: var(--ink);
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: 1.25rem;
-}
-
-/* Breadcrumb */
-
-.flow-map-breadcrumb {
-  margin: 0.3rem 0 0;
-  font-family: var(--font-mono);
-  font-size: var(--text-mono);
-  line-height: 1.5;
-  color: var(--ink-faint);
-}
-
-.flow-map-breadcrumb-flow {
-  color: var(--ink-soft);
-  font-weight: 500;
-  text-decoration: underline;
-  text-decoration-color: var(--flow-accent, var(--flow-analysis));
-  text-decoration-thickness: 2px;
-  text-underline-offset: 3px;
-}
-
-.flow-map-breadcrumb-sep {
-  color: var(--ink-faint);
-  margin: 0 0.05rem;
-}
-
-.flow-map-breadcrumb-done {
-  color: var(--ink-faint);
-}
-
-.flow-map-breadcrumb-current {
-  color: var(--ink);
-  font-weight: 500;
-}
-
-/* Static cursor mark; the blink was decorative. */
-.flow-map-breadcrumb-cursor {
-  color: var(--ink-faint);
-  margin-left: 1px;
+  font-size: 1.5rem;
 }
 
 .flow-map-stepper-actions {
   display: flex;
   gap: 0.5rem;
   flex-shrink: 0;
-}
-
-.flow-map-stepper-action {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 36px;
-  padding: 0.4rem 0.8rem;
-  border-radius: 2px;
-  border: 1px solid var(--rule-control);
-  background: transparent;
-  color: var(--ink);
-  cursor: pointer;
-  font: 500 var(--text-small) var(--font-body);
-  transition: background-color 0.15s ease;
-}
-
-.flow-map-stepper-action:hover {
-  background: var(--leaf);
-}
-
-.flow-map-stepper-action:focus-visible {
-  outline: 2px solid var(--lapis);
-  outline-offset: 2px;
 }
 
 .flow-map-stepper-action--ghost {
@@ -409,7 +323,37 @@
   color: var(--ink);
 }
 
-/* ── SVG Node Graph ── */
+/* Breadcrumb: body type, plain separators. */
+
+.flow-map-breadcrumb {
+  margin: 0.3rem 0 0;
+  font-size: var(--text-small);
+  line-height: 1.5;
+  color: var(--ink-faint);
+}
+
+.flow-map-breadcrumb-flow {
+  color: var(--ink-soft);
+  text-decoration: underline;
+  text-decoration-color: var(--flow-accent, var(--flow-analysis));
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.flow-map-breadcrumb-sep {
+  color: var(--ink-faint);
+}
+
+.flow-map-breadcrumb-done {
+  color: var(--ink-faint);
+}
+
+.flow-map-breadcrumb-current {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* SVG node graph: group-colour nodes and edges, the current step filled in rubric. */
 
 .flow-map-node-graph {
   width: 100%;
@@ -419,20 +363,19 @@
 }
 
 .flow-map-edge {
-  stroke: var(--rule-strong);
+  stroke: var(--flow-accent, var(--flow-analysis));
   stroke-width: 0.8;
   stroke-dasharray: 3 3;
   stroke-dashoffset: 0;
 }
 
 .flow-map-edge--done {
-  stroke: var(--flow-accent, var(--flow-analysis));
   stroke-dasharray: none;
 }
 
 .flow-map-node {
   fill: var(--plate);
-  stroke: var(--rule-strong);
+  stroke: var(--flow-accent, var(--flow-analysis));
   stroke-width: 0.8;
   cursor: pointer;
   transition: fill 0.15s ease, stroke 0.15s ease;
@@ -441,7 +384,6 @@
 
 .flow-map-node:not(.flow-map-node--current):not(.flow-map-node--done):not(.flow-map-node--locked):hover {
   fill: var(--leaf);
-  stroke: var(--rule-control);
 }
 
 /* Class plus pseudo-class beats the state rules below, so focus shows on current, done and locked nodes. */
@@ -453,19 +395,17 @@
 
 .flow-map-node--done {
   fill: color-mix(in srgb, var(--flow-accent, var(--flow-analysis)) 14%, var(--plate));
-  stroke: var(--flow-accent, var(--flow-analysis));
-  stroke-width: 0.8;
 }
 
 .flow-map-node--current {
-  fill: var(--flow-accent, var(--flow-analysis));
-  stroke: var(--flow-accent, var(--flow-analysis));
+  fill: var(--rubric);
+  stroke: var(--rubric);
   stroke-width: 1;
 }
 
 .flow-map-node--locked {
   fill: var(--leaf);
-  stroke: var(--rule);
+  stroke: var(--rule-strong);
   cursor: not-allowed;
   opacity: 0.6;
 }
@@ -473,7 +413,7 @@
 /* The pulse ring was decorative; the current node is marked by its fill and ring. */
 .flow-map-node-pulse {
   fill: none;
-  stroke: var(--flow-accent, var(--flow-analysis));
+  stroke: var(--rubric);
   stroke-width: 0.6;
   opacity: 0.5;
 }
@@ -502,11 +442,8 @@
   fill: var(--ink-soft);
 }
 
-/* Progress track */
-
 .flow-map-progress-track {
-  height: 4px;
-  border-radius: 0;
+  height: 3px;
   background: var(--leaf);
   overflow: hidden;
 }
@@ -514,31 +451,30 @@
 .flow-map-progress-track-fill {
   display: block;
   height: 100%;
-  border-radius: inherit;
   background: var(--flow-accent, var(--flow-analysis));
   transition: width 0.2s ease;
 }
 
-/* Keyboard hints */
+/* Key hints: small engraved keys. */
 
 .flow-map-kbd-hints {
   margin: 0;
   text-align: center;
   color: var(--ink-faint);
   font-size: var(--text-small);
-  letter-spacing: 0.02em;
 }
 
 .flow-map-kbd-hints kbd {
   display: inline-block;
-  padding: 0.05rem 0.35rem;
-  border-radius: 2px;
+  padding: 0 0.35rem;
+  margin: 0 0.1rem;
   border: 1px solid var(--rule-strong);
-  background: var(--field);
+  border-bottom-width: 2px;
+  border-radius: 2px;
+  background: var(--plate);
   color: var(--ink-soft);
   font-family: var(--font-mono);
   font-size: var(--text-mono);
-  margin: 0 0.1rem;
 }
 
 .flow-map-kbd-sep {
@@ -546,7 +482,7 @@
   color: var(--ink-faint);
 }
 
-/* ── Flow command palette ── */
+/* ── Find a flow (dialog): a plate with a red rule, like the app palette ── */
 
 .flow-map-command-backdrop {
   position: fixed;
@@ -563,12 +499,12 @@
   width: min(760px, 100%);
   max-height: 84vh;
   overflow: auto;
-  padding: 1rem;
-  border-radius: 2px;
+  padding: 1rem 1.1rem;
   border: 1px solid var(--rule-strong);
+  border-top: 3px solid var(--rubric);
+  border-radius: 0;
   background: var(--plate);
   color: var(--ink);
-  box-shadow: 0 12px 32px color-mix(in srgb, var(--binding-deep) 35%, transparent);
 }
 
 .flow-map-command-head {
@@ -577,94 +513,51 @@
   justify-content: space-between;
   gap: 0.7rem;
   margin-bottom: 0.6rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--rule);
 }
 
 .flow-map-command-head h2 {
   margin: 0;
-  color: var(--ink);
+  color: var(--rubric);
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: 1.2rem;
-}
-
-.flow-map-command-close {
-  padding: 0.25rem 0.7rem;
-  border-radius: 2px;
-  border: 1px solid var(--rule-control);
-  background: transparent;
-  color: var(--ink);
-  cursor: pointer;
-  font: 500 var(--text-small) var(--font-body);
-}
-
-.flow-map-command-close:hover {
-  background: var(--leaf);
+  font-size: 1.4rem;
 }
 
 .flow-map-command-label {
   display: block;
-  margin-bottom: 0.36rem;
-  color: var(--ink-soft);
-  font-size: var(--text-small);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  margin-bottom: 0.3rem;
+  color: var(--rubric);
+  font: italic 400 var(--text-small)/1.3 var(--font-display);
 }
 
 .flow-map-command-input {
   width: 100%;
   margin-bottom: 0.65rem;
-  padding: 0.62rem 0.7rem;
-  border-radius: 2px;
+  padding: 0.55rem 0.7rem;
   border: 1px solid var(--rule-control);
+  border-radius: 2px;
   background: var(--field);
   color: var(--ink);
   font: inherit;
   font-size: var(--text-base);
 }
 
-.flow-map-command-input:focus-visible,
-.flow-map-command-close:focus-visible,
-.flow-map-command-item:focus-visible {
-  outline: 2px solid var(--lapis);
-  outline-offset: 2px;
-}
-
 .flow-map-command-list {
   margin: 0;
   padding: 0;
   list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 0.42rem;
 }
 
 .flow-map-command-item {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 0.18rem;
-  align-items: flex-start;
-  padding: 0.62rem 0.68rem;
-  border-radius: 2px;
-  border: 1px solid var(--rule);
-  background: var(--page);
-  color: var(--ink);
-  cursor: pointer;
-  font: inherit;
-  text-align: left;
-  transition: background-color 0.15s ease;
+  border-left-color: transparent;
 }
 
-.flow-map-command-item:hover {
-  border-color: var(--rule-control);
-  background: var(--leaf);
-}
-
-/* Keyboard-selected result: filled and ruled in lapis so it stands apart from hover. */
+/* Keyboard-selected result: filled with a lapis rule at the left, apart from hover. */
 .flow-map-command-item--active,
 .flow-map-command-item--active:hover {
-  border-color: var(--lapis);
-  box-shadow: inset 3px 0 0 var(--lapis);
+  border-left-color: var(--lapis);
   background: var(--selected);
 }
 
@@ -683,14 +576,12 @@
 }
 
 .flow-map-command-kind {
-  padding: 0.1rem 0.5rem;
-  border-radius: 2px;
+  padding: 0 0.5rem;
   border: 1px solid var(--rule-strong);
-  background: var(--leaf);
+  border-radius: 2px;
   color: var(--ink-soft);
   font-size: var(--text-small);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-style: italic;
   flex-shrink: 0;
 }
 
@@ -710,11 +601,7 @@
   color: var(--ink);
 }
 
-.flow-map-command-item-meta {
-  color: var(--ink-soft);
-  font-size: var(--text-small);
-}
-
+.flow-map-command-item-meta,
 .flow-map-command-item-desc {
   color: var(--ink-soft);
   font-size: var(--text-small);
@@ -733,302 +620,24 @@
   width: 100%;
 }
 
-.flow-map-outcome-export {
-  margin-top: 0.75rem;
-  padding: 0.95rem 1rem;
-  border-radius: 2px;
-  border: 1px solid var(--rule);
-  background: var(--page);
-}
-
-.flow-map-outcome-export h3 {
-  margin: 0 0 0.3rem;
-  color: var(--ink);
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: 1.1rem;
-}
-
-.flow-map-outcome-export p {
-  margin: 0 0 0.6rem;
-  color: var(--ink-soft);
-  font-size: var(--text-small);
-  line-height: 1.55;
-}
-
-.flow-map-evidence {
-  margin: 0 0 0.7rem;
-  padding: 0.75rem;
-  border-radius: 2px;
-  border: 1px solid var(--rule);
-  background: var(--plate);
-}
-
-.flow-map-evidence h4 {
-  margin: 0 0 0.2rem;
-  color: var(--ink);
-  font-size: var(--text-base);
-  font-weight: 600;
-}
-
-.flow-map-evidence p {
-  margin: 0 0 0.55rem;
-  color: var(--ink-soft);
-  font-size: var(--text-small);
-}
-
-.flow-map-evidence-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.55rem;
-}
-
-.flow-map-evidence-field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.flow-map-evidence-field--full {
-  grid-column: 1 / -1;
-}
-
-.flow-map-evidence-input,
-.flow-map-evidence-textarea {
-  width: 100%;
-  padding: 0.55rem 0.65rem;
-  border-radius: 2px;
-  border: 1px solid var(--rule-control);
-  background: var(--field);
-  color: var(--ink);
-  font: inherit;
-  font-size: var(--text-base);
-}
-
-.flow-map-evidence-textarea {
-  min-height: 74px;
-  resize: vertical;
-}
-
-.flow-map-evidence-input:focus-visible,
-.flow-map-evidence-textarea:focus-visible {
-  outline: 2px solid var(--lapis);
-  outline-offset: 2px;
-}
-
-.flow-map-handoff {
-  margin: 0 0 0.85rem;
-  padding: 0.7rem;
-  border-radius: 2px;
-  border: 1px solid var(--rule);
-  border-left: 3px solid var(--lapis);
-  background: var(--page);
-}
-
-.flow-map-handoff h3 {
-  margin: 0 0 0.2rem;
-  color: var(--ink);
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: 1.1rem;
-}
-
-.flow-map-handoff p {
-  margin-bottom: 0.55rem;
-  color: var(--ink-soft);
-}
-
-.flow-map-handoff-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 0.45rem;
-}
-
-.flow-map-handoff-button {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  align-items: flex-start;
-  width: 100%;
-  padding: 0.65rem 0.75rem;
-  border-radius: 2px;
-  border: 1px solid var(--rule-control);
-  background: var(--plate);
-  color: var(--ink);
-  cursor: pointer;
-  font: inherit;
-  text-align: left;
-  transition: background-color 0.15s ease;
-}
-
-.flow-map-handoff-button:hover {
-  background: var(--leaf);
-}
-
-.flow-map-handoff-button:focus-visible {
-  outline: 2px solid var(--lapis);
-  outline-offset: 2px;
-}
-
-.flow-map-handoff-title {
-  color: var(--ink);
-  font-size: var(--text-base);
-  font-weight: 600;
-}
-
-.flow-map-handoff-reason {
-  color: var(--ink-soft);
-  font-size: var(--text-small);
-  line-height: 1.45;
-}
-
-.flow-map-signal {
-  margin: 0 0 0.7rem;
-  padding: 0.65rem 0.75rem;
-  border-radius: 2px;
-  border: 1px solid var(--rule-strong);
-  background: var(--plate);
-}
-
-.flow-map-signal h4 {
-  margin: 0 0 0.15rem;
-  color: var(--ink);
-  font-size: var(--text-base);
-  font-weight: 600;
-}
-
-.flow-map-signal p {
-  margin: 0;
-  color: var(--ink);
-  font-size: var(--text-small);
-}
-
-.flow-map-signal-hint {
-  margin-top: 0.35rem;
-  color: var(--ink);
-  font-size: var(--text-small);
-  line-height: 1.45;
-}
-
-.flow-map-signal-checklist {
-  margin: 0.5rem 0 0;
-  padding-left: 1.1rem;
-  color: var(--ink);
-  font-size: var(--text-small);
-  line-height: 1.45;
-}
-
-.flow-map-signal-checklist li + li {
-  margin-top: 0.2rem;
-}
-
-.flow-map-signal-tools {
-  margin-top: 0.5rem;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-
-.flow-map-related-tool {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 32px;
-  padding: 0.32rem 0.7rem;
-  border-radius: 2px;
-  border: 1px solid var(--rule-control);
-  background: var(--field);
-  color: var(--ink);
-  cursor: pointer;
-  font: 500 var(--text-small) var(--font-body);
-  transition: background-color 0.15s ease;
-}
-
-.flow-map-related-tool:hover {
-  background: var(--leaf);
-}
-
-.flow-map-related-tool:focus-visible {
-  outline: 2px solid var(--lapis);
-  outline-offset: 2px;
-}
-
-.flow-map-signal-separator {
-  margin: 0 0.45rem;
-  color: var(--ink-faint);
-}
-
-/* Signal level: the border and left bar carry the level; the level word is in the text. */
-.flow-map-signal--low {
-  border-color: var(--success);
-  border-left: 4px solid var(--success);
-  background: color-mix(in srgb, var(--success) 10%, transparent);
-}
-
-.flow-map-signal--medium {
-  border-color: var(--warning);
-  border-left: 4px solid var(--warning);
-  background: color-mix(in srgb, var(--warning) 12%, transparent);
-}
-
-.flow-map-signal--high {
-  border-color: var(--error);
-  border-left: 4px solid var(--error);
-  background: color-mix(in srgb, var(--error) 8%, transparent);
-}
-
-.flow-map-signal--critical {
-  border-color: var(--error);
-  border-left: 8px solid var(--error);
-  background: color-mix(in srgb, var(--error) 16%, transparent);
-}
-
-.flow-map-outcome-label {
-  display: inline-block;
-  margin-bottom: 0.35rem;
-  color: var(--ink-soft);
-  font-size: var(--text-small);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.flow-map-outcome-notes {
-  width: 100%;
-  min-height: 88px;
-  margin-bottom: 0.6rem;
-  padding: 0.65rem 0.75rem;
-  border-radius: 2px;
-  border: 1px solid var(--rule-control);
-  background: var(--field);
-  color: var(--ink);
-  font: inherit;
-  font-size: var(--text-base);
-  line-height: 1.5;
-  resize: vertical;
-}
-
-.flow-map-outcome-notes:focus-visible {
-  outline: 2px solid var(--lapis);
-  outline-offset: 2px;
-}
-
 .flow-map-story {
-  position: relative;
   width: 100%;
-  padding: 1.3rem 1.4rem;
-  border-radius: 2px;
-  background: var(--plate);
-  border: 1px solid var(--rule);
-  border-left: 4px solid var(--flow-accent, var(--flow-analysis));
+  padding: 0.5rem 0 1.2rem;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
 }
 
+/* Finished steps carry a green rule at the left. */
+.flow-map-story--success {
+  padding-left: 0.9rem;
+  border-left: 3px solid var(--success);
+}
+
 .flow-map-story-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 220px;
-  gap: 1rem;
+  gap: 1.5rem;
   align-items: start;
 }
 
@@ -1039,24 +648,11 @@
   min-width: 0;
 }
 
-.flow-map-story--success {
-  border-color: var(--success);
-  border-left-color: var(--success);
-  background: color-mix(in srgb, var(--success) 6%, var(--plate));
-}
-
+/* The step number, large in rubric italic above the step title. */
 .flow-map-story-step {
-  display: inline-flex;
   width: fit-content;
-  padding: 0.15rem 0.7rem;
-  border-radius: 2px;
-  border: 1px solid var(--rule);
-  background: var(--leaf);
-  color: var(--ink-soft);
-  font-size: var(--text-small);
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  color: var(--rubric);
+  font: italic 400 1.75rem/1.1 var(--font-display);
 }
 
 .flow-map-story h2 {
@@ -1064,7 +660,7 @@
   color: var(--ink);
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: 1.5rem;
+  font-size: 1.6rem;
   line-height: 1.3;
 }
 
@@ -1075,26 +671,26 @@
   max-width: 68ch;
 }
 
+.flow-map-story strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
 .flow-map-guidance {
   margin-top: 0.45rem;
   display: grid;
-  gap: 0.55rem;
+  gap: 0;
 }
 
 .flow-map-guidance-card {
-  padding: 0.68rem 0.78rem;
-  border-radius: 2px;
-  border: 1px solid var(--rule);
-  background: var(--page);
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--rule);
 }
 
 .flow-map-guidance-card h3 {
-  margin: 0 0 0.24rem;
-  color: var(--ink);
-  font-size: var(--text-small);
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  margin: 0 0 0.2rem;
+  color: var(--rubric);
+  font: italic 400 var(--text-base)/1.3 var(--font-display);
 }
 
 .flow-map-guidance-card p {
@@ -1102,11 +698,6 @@
   color: var(--ink-soft);
   font-size: var(--text-base);
   line-height: 1.6;
-}
-
-.flow-map-story strong {
-  color: var(--ink);
-  font-weight: 600;
 }
 
 .flow-map-actions {
@@ -1120,19 +711,19 @@
   align-items: stretch;
 }
 
+/* Primary action keeps the ink fill; --ghost shares the .rb-button look above. */
 .flow-map-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 42px;
-  padding: 0.65rem 1rem;
+  min-height: 36px;
+  padding: 0 1rem;
   border: 1px solid var(--ink);
   border-radius: 2px;
   background: var(--ink);
   color: var(--page);
   cursor: pointer;
-  font: 500 var(--text-base) var(--font-body);
-  transition: background-color 0.15s ease;
+  font: var(--text-base) var(--font-body);
 }
 
 .flow-map-button:hover {
@@ -1140,13 +731,7 @@
   border-color: var(--ink-soft);
 }
 
-.flow-map-button:focus-visible {
-  outline: 2px solid var(--lapis);
-  outline-offset: 2px;
-}
-
 .flow-map-button--ghost {
-  background: transparent;
   border-color: var(--rule-control);
   color: var(--ink);
 }
@@ -1164,36 +749,32 @@
 }
 
 .flow-map-export-actions .flow-map-button {
-  min-height: 38px;
+  min-height: 30px;
   font-size: var(--text-small);
 }
 
 .flow-map-feedback {
   margin-top: 0.75rem !important;
-  padding: 0.7rem 0.85rem;
-  border-radius: 2px;
+  padding: 0.6rem 0.85rem;
   background: var(--leaf);
   border: 1px solid var(--rule);
   max-width: 68ch;
 }
 
+/* Step map: a column beside the story, set off by one rule. */
+
 .flow-map-story-visual {
   position: sticky;
   top: 0.9rem;
-  padding: 0.85rem 0.9rem;
-  border-radius: 2px;
-  border: 1px solid var(--rule);
-  background: var(--page);
+  padding: 0 0 0 1rem;
+  border-left: 1px solid var(--rule);
 }
 
 .flow-map-story-visual-kicker {
-  display: inline-flex;
-  margin-bottom: 0.7rem;
-  color: var(--ink-soft);
-  font-size: var(--text-small);
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  display: block;
+  margin-bottom: 0.6rem;
+  color: var(--rubric);
+  font: italic 400 18px/1.3 var(--font-display);
 }
 
 .flow-map-story-visual-steps {
@@ -1241,19 +822,18 @@
   justify-content: center;
   width: 1.4rem;
   height: 1.4rem;
-  border-radius: 50%;
   border: 1px solid var(--rule-control);
-  background: var(--page);
-  box-shadow: 0 0 0 3px var(--page);
+  border-radius: 2px;
+  background: var(--plate);
 }
 
 .flow-map-story-visual-step--completed .flow-map-story-visual-marker {
   border-color: var(--success);
-  background: color-mix(in srgb, var(--success) 18%, var(--page));
+  background: color-mix(in srgb, var(--success) 18%, var(--plate));
 }
 
 .flow-map-story-visual-step--current .flow-map-story-visual-marker {
-  border-color: var(--flow-accent, var(--flow-analysis));
+  border-color: var(--rubric);
   border-width: 2px;
   background: var(--selected);
 }
@@ -1272,33 +852,229 @@
   line-height: 1.35;
 }
 
-/* ── Collapsible extras (tools + skills) ── */
+/* ── Outcome export: handoff, signal, notes, evidence ── */
+
+.flow-map-outcome-export {
+  margin-top: 0.25rem;
+  padding: 1rem 0 0;
+  border-top: 1px solid var(--rule);
+}
+
+.flow-map-outcome-export h3,
+.flow-map-handoff h3 {
+  margin: 0 0 0.3rem;
+  color: var(--rubric);
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.25rem;
+}
+
+.flow-map-outcome-export p {
+  margin: 0 0 0.6rem;
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+  line-height: 1.55;
+}
+
+.flow-map-handoff {
+  margin: 0 0 1rem;
+  padding: 0 0 0.5rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.flow-map-handoff p {
+  margin-bottom: 0.55rem;
+  color: var(--ink-soft);
+}
+
+.flow-map-handoff-grid {
+  display: flex;
+  flex-direction: column;
+}
+
+.flow-map-handoff-button {
+  border-left-color: var(--lapis);
+}
+
+.flow-map-handoff-title {
+  color: var(--ink);
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+.flow-map-handoff-reason {
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+  line-height: 1.45;
+}
+
+/* Outcome signal: the left rule and the level word carry the level. */
+
+.flow-map-signal {
+  margin: 0 0 1rem;
+  padding: 0.1rem 0 0.1rem 0.85rem;
+  border-left: 3px solid var(--rule-strong);
+}
+
+.flow-map-signal h4 {
+  margin: 0 0 0.15rem;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.1rem;
+}
+
+.flow-map-signal p {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--text-small);
+}
+
+.flow-map-signal-hint {
+  margin-top: 0.35rem;
+  color: var(--ink);
+  font-size: var(--text-small);
+  line-height: 1.45;
+}
+
+.flow-map-signal-checklist {
+  margin: 0.5rem 0 0;
+  padding-left: 1.1rem;
+  color: var(--ink);
+  font-size: var(--text-small);
+  line-height: 1.45;
+}
+
+.flow-map-signal-checklist li + li {
+  margin-top: 0.2rem;
+}
+
+.flow-map-signal-tools {
+  margin-top: 0.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.flow-map-signal-separator {
+  margin: 0 0.45rem;
+  color: var(--ink-faint);
+}
+
+.flow-map-signal--low {
+  border-left-color: var(--success);
+}
+
+.flow-map-signal--medium {
+  border-left-color: var(--warning);
+}
+
+.flow-map-signal--high {
+  border-left-color: var(--error);
+}
+
+.flow-map-signal--critical {
+  border-left: 6px solid var(--error);
+}
+
+.flow-map-outcome-label {
+  display: inline-block;
+  margin-bottom: 0.3rem;
+  color: var(--rubric);
+  font: italic 400 var(--text-base)/1.3 var(--font-display);
+}
+
+.flow-map-outcome-notes {
+  width: 100%;
+  min-height: 88px;
+  margin-bottom: 0.9rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--rule-control);
+  border-radius: 2px;
+  background: var(--field);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-base);
+  line-height: 1.5;
+  resize: vertical;
+}
+
+/* Evidence form: one --leaf group so its fields read together. */
+
+.flow-map-evidence {
+  margin: 0 0 0.7rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--rule);
+  background: var(--leaf);
+}
+
+.flow-map-evidence h4 {
+  margin: 0 0 0.2rem;
+  color: var(--rubric);
+  font: italic 400 18px/1.3 var(--font-display);
+}
+
+.flow-map-evidence p {
+  margin: 0 0 0.55rem;
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+}
+
+.flow-map-evidence-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.flow-map-evidence-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.flow-map-evidence-field--full {
+  grid-column: 1 / -1;
+}
+
+.flow-map-evidence-input,
+.flow-map-evidence-textarea {
+  width: 100%;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--rule-control);
+  border-radius: 2px;
+  background: var(--field);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-base);
+}
+
+.flow-map-evidence-textarea {
+  min-height: 74px;
+  resize: vertical;
+}
+
+/* ── Collapsible extras (tools + skills): ruled disclosures ── */
 
 .flow-map-extras {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
 }
 
 .flow-map-details {
-  border-radius: 2px;
-  border: 1px solid var(--rule);
-  background: var(--page);
-  overflow: hidden;
+  border-top: 1px solid var(--rule);
 }
 
-.flow-map-details[open] {
-  border-color: var(--rule-strong);
+.flow-map-details:last-child {
+  border-bottom: 1px solid var(--rule);
 }
 
 .flow-map-details-summary {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.7rem 0.9rem;
-  color: var(--ink);
-  font-size: var(--text-base);
-  font-weight: 600;
+  padding: 0.65rem 0.25rem;
+  color: var(--rubric);
+  font: italic 400 18px/1.3 var(--font-display);
   cursor: pointer;
   list-style: none;
   user-select: none;
@@ -1322,11 +1098,6 @@
   background: var(--leaf);
 }
 
-.flow-map-details-summary:focus-visible {
-  outline: 2px solid var(--lapis);
-  outline-offset: -2px;
-}
-
 .flow-map-details-count {
   display: inline-flex;
   align-items: center;
@@ -1334,30 +1105,27 @@
   min-width: 22px;
   height: 22px;
   padding: 0 0.3rem;
-  border-radius: 2px;
-  background: var(--leaf);
   border: 1px solid var(--rule);
+  border-radius: 2px;
   color: var(--ink-soft);
   font-family: var(--font-mono);
   font-size: var(--text-mono);
-  font-weight: 500;
+  font-style: normal;
 }
 
 .flow-map-details-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 0.5rem;
-  padding: 0 0.9rem 0.8rem;
+  column-gap: 1.25rem;
+  padding: 0 0.25rem 0.8rem;
 }
 
 .flow-map-detail-card {
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
-  padding: 0.65rem 0.75rem;
-  border-radius: 2px;
-  border: 1px solid var(--rule);
-  background: var(--plate);
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--rule);
 }
 
 .flow-map-detail-card h3 {
@@ -1391,37 +1159,27 @@
   color: var(--ink);
 }
 
-.flow-map-tool-link:focus-visible {
-  outline: 2px solid var(--lapis);
-  outline-offset: 2px;
-}
-
-/* Skill difficulty badges: the level word is the text; the border carries the hue. */
+/* Skill difficulty: the level word is the text; the border carries the hue. */
 
 .flow-map-skill-difficulty {
   width: fit-content;
-  padding: 0.1rem 0.5rem;
+  padding: 0 0.5rem;
   border-radius: 2px;
   color: var(--ink);
   font-size: var(--text-small);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-style: italic;
 }
 
 .flow-map-skill-difficulty--beginner {
   border: 1px solid var(--success);
-  background: color-mix(in srgb, var(--success) 12%, transparent);
 }
 
 .flow-map-skill-difficulty--intermediate {
   border: 1px solid var(--warning);
-  background: color-mix(in srgb, var(--warning) 12%, transparent);
 }
 
 .flow-map-skill-difficulty--advanced {
   border: 1px solid var(--error);
-  background: color-mix(in srgb, var(--error) 12%, transparent);
 }
 
 /* ── Responsive ── */
@@ -1463,21 +1221,21 @@
     grid-template-columns: 1fr;
   }
 
-  .flow-map-story {
-    padding: 1rem 0.95rem;
-  }
-
   .flow-map-story-layout {
     grid-template-columns: 1fr;
   }
 
+  /* Stacked: the step map goes above the story, ruled below instead of at the left. */
   .flow-map-story-visual {
     position: static;
     order: -1;
+    padding: 0 0 0.9rem;
+    border-left: 0;
+    border-bottom: 1px solid var(--rule);
   }
 
   .flow-map-story h2 {
-    font-size: 1.3rem;
+    font-size: 1.35rem;
   }
 
   .flow-map-actions {
@@ -1486,10 +1244,6 @@
 
   .flow-map-button {
     width: 100%;
-  }
-
-  .flow-map-group-flows {
-    grid-template-columns: 1fr;
   }
 }
 
@@ -1501,9 +1255,42 @@
   .flow-map-node-label {
     font-size: 2.8px;
   }
+}
 
-  .flow-map-stepper {
-    padding: 0.8rem 0.85rem;
+/* Forced colours: rows, the dialog and the step map keep visible system borders. */
+@media (forced-colors: active) {
+  .flow-map-flow-button,
+  .flow-map-quick-button,
+  .flow-map-handoff-button,
+  .flow-map-command-item,
+  .flow-map-group-progress-card,
+  .flow-map-detail-card,
+  .flow-map-guidance-card,
+  .flow-map-details,
+  .flow-map-group-progress,
+  .flow-map-quick-start,
+  .flow-map-group,
+  .flow-map-stepper,
+  .flow-map-outcome-export,
+  .flow-map-handoff,
+  .flow-map-evidence,
+  .flow-map-feedback {
+    border-color: CanvasText;
+  }
+
+  .flow-map-command-dialog,
+  .flow-map-story-visual-marker,
+  .flow-map-kbd-hints kbd {
+    border: 1px solid CanvasText;
+  }
+
+  .flow-map-story-visual {
+    border-color: CanvasText;
+  }
+
+  .flow-map-command-item--active {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
   }
 }
 
