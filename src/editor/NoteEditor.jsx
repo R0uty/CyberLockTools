@@ -56,7 +56,7 @@ function insertAsBlock(view, text) {
   })
 }
 
-export default function NoteEditor({ value, onChange, apiRef, onOpenTool, onOpenLink, linkNotes, extensions, label }) {
+export default function NoteEditor({ value, onChange, apiRef, onOpenTool, onOpenLink, linkNotes, extensions, label, onReady }) {
   const hostRef = useRef(null)
   const viewRef = useRef(null)
   const onChangeRef = useRef(onChange)
@@ -65,12 +65,14 @@ export default function NoteEditor({ value, onChange, apiRef, onOpenTool, onOpen
   const linkNotesRef = useRef(linkNotes)
   const initialRef = useRef({ value, extensions, label, canOpenTool: Boolean(onOpenTool) })
   const emittedRef = useRef([])
+  const onReadyRef = useRef(onReady)
 
   useEffect(() => {
     onChangeRef.current = onChange
     onOpenToolRef.current = onOpenTool
     onOpenLinkRef.current = onOpenLink
     linkNotesRef.current = linkNotes
+    onReadyRef.current = onReady
   })
 
   useEffect(() => {
@@ -139,7 +141,23 @@ export default function NoteEditor({ value, onChange, apiRef, onOpenTool, onOpen
     apiRef.current = {
       insertText: (text) => viewRef.current && insertAsBlock(viewRef.current, text),
       focus: () => viewRef.current?.focus(),
+      selectRange: (from, to) => {
+        const view = viewRef.current
+        if (!view) return
+        const length = view.state.doc.length
+        const clamp = (n) => Math.max(0, Math.min(length, Number.isFinite(n) ? n : 0))
+        view.dispatch({ selection: { anchor: clamp(from), head: clamp(to) }, scrollIntoView: true })
+        view.focus()
+      },
+      selectedText: () => {
+        const view = viewRef.current
+        if (!view) return ''
+        const { from, to } = view.state.selection.main
+        const text = view.state.sliceDoc(from, to)
+        return text.includes('\n') ? '' : text
+      },
     }
+    onReadyRef.current?.()
     return () => {
       apiRef.current = null
     }

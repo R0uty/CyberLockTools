@@ -1,4 +1,5 @@
 import React, { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { relocate } from '../search/searchNotes.js'
 import { sanitizeFileName, titleFromPath } from '../vault/note.js'
 import { findEngagements, noteType } from '../vault/engagement.js'
 import '../styles/shell/shell.css'
@@ -32,7 +33,7 @@ function notSaved(err) {
 }
 
 export default function NotePane({
-  note, draft, onSave, onRename, onDelete, onUnsaved, editorApiRef, onOpenTool, onOpenLink, onOpenReport, linkExists, linkNotes, autosaveMs = 400,
+  note, draft, onSave, onRename, onDelete, onUnsaved, editorApiRef, onOpenTool, onOpenLink, onOpenReport, linkExists, linkNotes, autosaveMs = 400, reveal, onRevealed,
 }) {
   const title = titleFromPath(note.path)
   const [opened, setOpened] = useState(() => openNote(note, draft))
@@ -68,6 +69,13 @@ export default function NotePane({
     setDeleteError('')
   }
 
+  // The editor handle is shared with Shell when given; the pane needs one either way.
+  const localApiRef = useRef(null)
+  const apiRef = editorApiRef ?? localApiRef
+  const [editorTick, setEditorTick] = useState(0)
+  const appliedNonceRef = useRef(null)
+  const onRevealedRef = useRef(onRevealed)
+
   const timerRef = useRef(null)
   const pendingRef = useRef(null)
   const bodyRef = useRef(opened.body)
@@ -80,6 +88,26 @@ export default function NotePane({
   const sessionRef = useRef(null)
   const savingRef = useRef(null)
   const renamingRef = useRef(null)
+
+  useEffect(() => {
+    onRevealedRef.current = onRevealed
+  })
+
+  // Apply a search hit once: Edit mode first, then the editor handle, then the relocated range.
+  useEffect(() => {
+    if (!reveal || reveal.noteId !== note.id || appliedNonceRef.current === reveal.nonce) return
+    if (mode !== 'edit') {
+      setMode('edit')
+      return
+    }
+    const api = apiRef.current
+    if (!api) return
+    appliedNonceRef.current = reveal.nonce
+    const text = bodyRef.current.replace(/\r\n?/g, '\n')
+    const { from, to } = relocate(text, reveal)
+    api.selectRange(from, to)
+    onRevealedRef.current?.(reveal.nonce)
+  }, [reveal, note.id, mode, editorTick, apiRef])
 
   useEffect(() => {
     noteRef.current = note
@@ -344,7 +372,8 @@ export default function NotePane({
             key={note.id}
             value={body}
             onChange={handleBodyChange}
-            apiRef={editorApiRef}
+            apiRef={apiRef}
+            onReady={() => setEditorTick((n) => n + 1)}
             onOpenTool={onOpenTool}
             onOpenLink={onOpenLink}
             linkNotes={linkNotes}

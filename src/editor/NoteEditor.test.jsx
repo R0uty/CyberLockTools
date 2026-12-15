@@ -121,6 +121,18 @@ describe('NoteEditor', () => {
     expect(view.contentDOM.querySelector('.rb-block')).not.toBeNull()
   })
 
+  it('selectRange selects and clamps, selectedText reads one-line selections', () => {
+    const apiRef = { current: null }
+    render(<NoteEditor value={'one two\nthree'} onChange={() => {}} apiRef={apiRef} label="Note text" />)
+    const view = getEditorView('Note text')
+    act(() => apiRef.current.selectRange(4, 7))
+    expect(view.state.selection.main).toMatchObject({ from: 4, to: 7 })
+    expect(apiRef.current.selectedText()).toBe('two')
+    act(() => apiRef.current.selectRange(0, 999))
+    expect(view.state.selection.main).toMatchObject({ from: 0, to: 13 })
+    expect(apiRef.current.selectedText()).toBe('')
+  })
+
   it('clears apiRef on unmount', () => {
     const apiRef = { current: null }
     const { unmount } = render(<NoteEditor value="" onChange={() => {}} apiRef={apiRef} label="Note text" />)

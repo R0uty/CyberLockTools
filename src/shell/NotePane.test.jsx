@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import NotePane from './NotePane.jsx'
 import SidePane from './SidePane.jsx'
-import { getEditorText, setEditorText } from '../editor/editorTestUtils.js'
+import { getEditorText, getEditorView, setEditorText } from '../editor/editorTestUtils.js'
 
 afterEach(() => {
   cleanup()
@@ -351,5 +351,54 @@ describe('SidePane', () => {
     rerender(<NotePane note={second} linkNotes={[first, second]} onSave={vi.fn()} onRename={vi.fn()} onDelete={vi.fn()} />)
     await screen.findByLabelText('Note text')
     expect(screen.queryByRole('button', { name: 'Open report' })).toBeNull()
+  })
+
+  describe('reveal', () => {
+    const body = 'alpha\nbeta needle here\ngamma\n'
+    const note = { ...base, body }
+    const props = { onSave: vi.fn(async n => n), onRename: vi.fn(), onDelete: vi.fn() }
+    const reveal = { noteId: 'n1', from: 11, to: 17, text: 'needle', line: 2, nonce: 1 }
+    const sel = () => { const { from, to } = getEditorView('Note text').state.selection.main; return [from, to] }
+
+    it('switches Preview to Edit and selects the hit', async () => {
+      const onRevealed = vi.fn()
+      const { rerender } = render(<NotePane note={note} {...props} />)
+      await screen.findByLabelText('Note text')
+      fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
+      await screen.findByText('alpha', { exact: false })
+      rerender(<NotePane note={note} {...props} reveal={reveal} onRevealed={onRevealed} />)
+      await screen.findByLabelText('Note text')
+      expect(screen.getByRole('button', { name: 'Edit' }).getAttribute('aria-pressed')).toBe('true')
+      await waitFor(() => expect(onRevealed).toHaveBeenCalledWith(1))
+      expect(sel()).toEqual([11, 17])
+    })
+
+    it('applies a reveal given before the lazy editor mounts', async () => {
+      const onRevealed = vi.fn()
+      render(<NotePane note={note} {...props} reveal={reveal} onRevealed={onRevealed} />)
+      await waitFor(() => expect(onRevealed).toHaveBeenCalledWith(1))
+      expect(sel()).toEqual([11, 17])
+    })
+
+    it('relocates when the text moved to another line', async () => {
+      const onRevealed = vi.fn()
+      const moved = { ...base, body: 'new\nnew2\nalpha\nbeta needle here\n' }
+      render(<NotePane note={moved} {...props} reveal={reveal} onRevealed={onRevealed} />)
+      await waitFor(() => expect(onRevealed).toHaveBeenCalled())
+      expect(sel()).toEqual([moved.body.indexOf('needle'), moved.body.indexOf('needle') + 6])
+    })
+
+    it('selects the line start for a block hit and applies a nonce once', async () => {
+      const onRevealed = vi.fn()
+      const block = { noteId: 'n1', from: 0, to: 0, text: '', line: 2, nonce: 5 }
+      const { rerender } = render(<NotePane note={note} {...props} reveal={block} onRevealed={onRevealed} />)
+      await waitFor(() => expect(onRevealed).toHaveBeenCalledWith(5))
+      expect(sel()).toEqual([6, 6])
+      const view = getEditorView('Note text')
+      act(() => view.dispatch({ selection: { anchor: 0 } }))
+      rerender(<NotePane note={note} {...props} reveal={{ ...block }} onRevealed={onRevealed} />)
+      expect(onRevealed).toHaveBeenCalledTimes(1)
+      expect(sel()).toEqual([0, 0])
+    })
   })
 })
