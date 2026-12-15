@@ -716,4 +716,13 @@ describe('flow map vellum page', () => {
     expect(body).toMatch(/font:\s*italic[^;]*var\(--font-display\)/)
     expect(body).toMatch(/color:\s*var\(--rubric\)/)
   })
+
+  it('the ghost button is not the ink fill', () => {
+    const body = bodiesOf('.flow-map-button--ghost')
+    const bg = /(?:^|;)\s*background(?:-color)?\s*:\s*([^;]+)/.exec(body)?.[1].trim()
+    const fg = /(?:^|;)\s*color\s*:\s*([^;]+)/.exec(body)?.[1].trim()
+    expect(bg).toBeDefined()
+    expect(bg).not.toBe('var(--ink)')
+    expect(fg).not.toBe(bg)
+  })
 })

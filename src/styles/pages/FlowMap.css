@@ -13,8 +13,7 @@
 .flow-map-command-open,
 .flow-map-stepper-action,
 .flow-map-command-close,
-.flow-map-related-tool,
-.flow-map-button--ghost {
+.flow-map-related-tool {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -31,8 +30,7 @@
 .flow-map-command-open:hover,
 .flow-map-stepper-action:hover,
 .flow-map-command-close:hover,
-.flow-map-related-tool:hover,
-.flow-map-button--ghost:hover {
+.flow-map-related-tool:hover {
   background: var(--leaf);
 }
 
@@ -130,7 +128,10 @@
 .flow-map-group {
   margin: 0;
   padding: 1rem 0 1.1rem;
+  border: 0;
   border-top: 1px solid var(--rule);
+  border-radius: 0;
+  background: transparent;
 }
 
 .flow-map-group-progress h2,
@@ -273,13 +274,20 @@
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+  margin: 0;
   padding: 0.5rem 0 1rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   outline: none;
 }
 
 .flow-map-command-row {
   display: flex;
   justify-content: flex-end;
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
 
 /* ── Stepper ── */
@@ -677,9 +685,13 @@
 }
 
 .flow-map-guidance {
-  margin-top: 0.45rem;
+  margin: 0.45rem 0 0;
+  padding: 0;
   display: grid;
   gap: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
 .flow-map-guidance-card {
@@ -732,13 +744,15 @@
 }
 
 .flow-map-button--ghost {
-  border-color: var(--rule-control);
+  background: transparent;
+  border-color: var(--rule-strong);
   color: var(--ink);
 }
 
 .flow-map-button--ghost:hover {
   background: var(--leaf);
-  border-color: var(--rule-control);
+  border-color: var(--rule-strong);
+  color: var(--ink);
 }
 
 .flow-map-export-actions {
@@ -757,7 +771,8 @@
   margin-top: 0.75rem !important;
   padding: 0.6rem 0.85rem;
   background: var(--leaf);
-  border: 1px solid var(--rule);
+  border: 0;
+  border-top: 1px solid var(--rule);
   max-width: 68ch;
 }
 
