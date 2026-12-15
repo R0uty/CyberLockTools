@@ -17,4 +17,7 @@ describe('treeOrder', () => {
   it('puts folders first, then names', () => {
     expect(treeOrder([note('b', 'b.md'), note('a', 'Z/a.md'), note('c', 'A.md')])).toEqual(['a', 'c', 'b'])
   })
+  it('walks nested folders depth-first and keeps same-name files apart', () => {
+    expect(treeOrder([note('1', 'x.md'), note('2', 'B/x.md'), note('3', 'A/x.md'), note('4', 'A/S/y.md')])).toEqual(['4', '3', '2', '1'])
+  })
 })

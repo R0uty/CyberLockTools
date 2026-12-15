@@ -7,7 +7,7 @@ export const MAX_LINES = 200
 export const MAX_PER_NOTE = 20
 export const SNIPPET_RADIUS = 60
 
-const NON_ASCII = /[^\x00-\x7f]/
+const NON_ASCII = /[^ -~\t\n\r]/
 const lf = text => String(text ?? '').replace(/\r\n/g, '\n')
 
 export function normalizeQuery(raw) {
@@ -24,7 +24,7 @@ function fold(text) {
   const oend = []
   let i = 0
   for (const ch of text) {
-    const lower = ch.toLowerCase()
+    const lower = ch === 'ς' ? 'σ' : ch.toLowerCase()
     for (let k = 0; k < lower.length; k++) { ostart.push(i); oend.push(i + ch.length) }
     folded += lower
     i += ch.length
@@ -51,55 +51,73 @@ function findAll(line, needle, matchCase) {
   return out
 }
 
-function makeSnippet(line, ranges) {
+function makeSnippet(line, ranges, prefix = '') {
   const [s, e] = ranges[0]
-  const ws = Math.max(0, s - SNIPPET_RADIUS)
-  const we = Math.min(line.length, e + SNIPPET_RADIUS)
-  const lead = ws > 0 ? 1 : 0
-  const snippet = (lead ? '…' : '') + line.slice(ws, we) + (we < line.length ? '…' : '')
+  let ws = Math.max(0, s - SNIPPET_RADIUS)
+  let we = Math.min(line.length, e + SNIPPET_RADIUS)
+  if (ws > 0 && isLow(line.charCodeAt(ws))) ws++
+  if (we < line.length && isHigh(line.charCodeAt(we - 1))) we--
+  const lead = (ws > 0 ? '…' : '')
+  const shift = prefix.length + lead.length
+  const snippet = prefix + lead + line.slice(ws, we) + (we < line.length ? '…' : '')
   const marks = ranges
     .filter(([a, b]) => a >= ws && b <= we)
-    .map(([a, b]) => [a - ws + lead, b - ws + lead])
+    .map(([a, b]) => [a - ws + shift, b - ws + shift])
   return { snippet, marks }
 }
 
+const isLow = c => c >= 0xdc00 && c <= 0xdfff
+const isHigh = c => c >= 0xd800 && c <= 0xdbff
+
+// String leaves of an input value, with dotted key paths; numbers and booleans as text.
+function leaves(key, value, out) {
+  if (Array.isArray(value)) value.forEach((v, i) => leaves(`${key}.${i}`, v, out))
+  else if (value && typeof value === 'object') {
+    for (const [k, v] of Object.entries(value)) leaves(`${key}.${k}`, v, out)
+  } else if (value !== null && value !== undefined) out.push([key, String(value)])
+}
+
+// [prefix, text] pairs for a readable tool block: input values, then output lines.
 function decodedLines(parsed) {
   const lines = []
-  for (const [key, value] of Object.entries(parsed.input)) {
-    const text = typeof value === 'string' ? value : JSON.stringify(value)
-    const parts = String(text).split('\n')
-    lines.push(`${key}: ${parts[0]}`, ...parts.slice(1))
+  const found = []
+  for (const [key, value] of Object.entries(parsed.input)) leaves(key, value, found)
+  for (const [key, text] of found) {
+    const parts = text.split('\n')
+    lines.push([`${key}: `, parts[0]], ...parts.slice(1).map(p => ['', p]))
   }
-  if (parsed.output) lines.push(...parsed.output.split('\n'))
+  if (parsed.output) lines.push(...parsed.output.split('\n').map(p => ['', p]))
   return lines
 }
 
-// Visits every searchable line of a note body: `visit(text, line, from, to, block)`.
+// Visits every searchable line of a note body: `visit(text, line, from, to, block, prefix)`.
 function eachLine(body, visit) {
   const lines = body.split('\n')
   const starts = []
   let off = 0
   for (const l of lines) { starts.push(off); off += l.length + 1 }
+  const raw = i => visit(lines[i], i + 1, starts[i], starts[i] + lines[i].length, null, '')
   let i = 0
   while (i < lines.length) {
     const fence = openFence(lines[i])
-    if (!fence) { visit(lines[i], i + 1, starts[i], starts[i] + lines[i].length, null); i++; continue }
-    let close = -1
+    if (!fence) { raw(i); i++; continue }
+    let close = lines.length
     for (let j = i + 1; j < lines.length; j++) {
       if (closesFence(lines[j], fence)) { close = j; break }
     }
+    const last = Math.min(close, lines.length - 1)
     const info = lines[i].replace(/^\s*(`{3,}|~{3,})/, '')
-    const slug = close === -1 ? null : parseInfo(info)
-    const parsed = slug ? parseBlockBody(lines.slice(i + 1, close).join('\n')) : null
+    const parsed = close < lines.length && parseInfo(info)
+      ? parseBlockBody(lines.slice(i + 1, close).join('\n'))
+      : null
     if (parsed?.ok) {
       const from = starts[i]
       const to = from + lines[i].length
-      for (const text of decodedLines(parsed)) visit(text, i + 1, from, to, { from })
-      i = close + 1
+      for (const [prefix, text] of decodedLines(parsed)) visit(text, i + 1, from, to, { from }, prefix)
     } else {
-      visit(lines[i], i + 1, starts[i], starts[i] + lines[i].length, null)
-      i++
+      for (let k = i; k <= last; k++) raw(k)
     }
+    i = last + 1
   }
 }
 
@@ -117,24 +135,25 @@ export function searchNotes(notes, query, { matchCase = false } = {}) {
       noteId: id, path, title: titleFromPath(path), folder: path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '',
       pathMatch, matchCount: 0, lineCount: 0, hiddenLines: 0, hits: [],
     }
-    eachLine(lf(note.body), (text, line, from, to, block) => {
+    eachLine(lf(note.body), (text, line, from, to, block, prefix) => {
       const ranges = findAll(text, needle, matchCase)
       if (!ranges.length) return
       group.matchCount += ranges.length
       group.lineCount++
-      if (group.hits.length >= MAX_PER_NOTE || result.shownLines >= MAX_LINES) return
-      const { snippet, marks } = makeSnippet(text, ranges)
+      if (group.hits.length >= MAX_PER_NOTE) return
+      if (result.shownLines >= MAX_LINES) { result.truncated = true; return }
+      const { snippet, marks } = makeSnippet(text, ranges, prefix)
       const [a, b] = ranges[0]
       group.hits.push({
         line, snippet, marks,
         from: block ? from : from + a, to: block ? to : from + b,
-        text: text.slice(a, b), block,
+        text: block ? '' : text.slice(a, b), block,
       })
       result.shownLines++
     })
     group.hiddenLines = group.lineCount - group.hits.length
     if (!group.lineCount && !pathMatch) continue
-    if (group.hiddenLines > 0) result.truncated = true
+    if (pathMatch) group.matchCount++
     result.totalMatches += group.matchCount
     result.totalNotes++
     result.groups.push(group)
