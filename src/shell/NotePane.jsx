@@ -109,8 +109,10 @@ export default function NotePane({
     const { from, to } = relocate(text, reveal)
     // A caret on the fence line would drop the tool card for raw YAML: park it just above.
     if (reveal.block) {
-      const at = from > 0 ? from - 1 : 0
-      api.selectRange(at, at)
+      // Back-to-back blocks: the line above is a closing fence, so stay on this block's own start.
+      const above = text.slice(text.lastIndexOf('\n', from - 2) + 1, Math.max(from - 1, 0))
+      const at = from > 0 && !/^\s*(`{3,}|~{3,})\s*$/.test(above) ? from - 1 : from
+      api.selectRange(at, at, { scrollTo: from })
     } else api.selectRange(from, to)
     onRevealedRef.current?.(reveal.nonce)
   }, [reveal, note.id, mode, editorTick, apiRef])

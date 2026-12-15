@@ -401,6 +401,28 @@ describe('SidePane', () => {
       expect(sel()).toEqual([5, 5])
     })
 
+    it('scrolls the block itself into view, not the caret', async () => {
+      const onRevealed = vi.fn()
+      const mid = { noteId: 'n1', from: 6, to: 6, text: '', line: 2, block: true, nonce: 8 }
+      const { rerender } = render(<NotePane note={note} {...props} />)
+      await screen.findByLabelText('Note text')
+      const spy = vi.spyOn(getEditorView('Note text'), 'dispatch')
+      rerender(<NotePane note={note} {...props} reveal={mid} onRevealed={onRevealed} />)
+      await waitFor(() => expect(onRevealed).toHaveBeenCalledWith(8))
+      const spec = spy.mock.calls.map(c => c[0]).find(c => c.selection)
+      expect([].concat(spec.effects)[0].value.range.from).toBe(6)
+    })
+
+    it('keeps the caret at the block start when the line above is a closing fence', async () => {
+      const onRevealed = vi.fn()
+      const stacked = { ...base, body: '```tool:jwt-debugger\ninput:\n  token: a\n```\n```tool:jwt-debugger\ninput:\n  token: b\n```\n' }
+      const second = stacked.body.lastIndexOf('```tool')
+      const reveal = { noteId: 'n1', from: second, to: second, text: '', line: 5, block: true, nonce: 9 }
+      render(<NotePane note={stacked} {...props} reveal={reveal} onRevealed={onRevealed} />)
+      await waitFor(() => expect(onRevealed).toHaveBeenCalledWith(9))
+      expect(sel()).toEqual([second, second])
+    })
+
     it('selects the line start for a hit without text and applies a nonce once', async () => {
       const onRevealed = vi.fn()
       const block = { noteId: 'n1', from: 0, to: 0, text: '', line: 2, nonce: 5 }

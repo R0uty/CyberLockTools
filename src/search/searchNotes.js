@@ -92,21 +92,26 @@ function decodedLines(parsed) {
   return lines
 }
 
-// Decoded lines by raw block text (null when the YAML is unreadable), so repeated searches
-// and autosaves don't re-parse unchanged blocks. Oldest entries go first.
-const CACHE_MAX = 5000
-const decodedCache = new Map()
-function decodedFor(blockText) {
-  if (decodedCache.has(blockText)) return decodedCache.get(blockText)
-  const parsed = parseBlockBody(blockText)
-  const value = parsed?.ok ? decodedLines(parsed) : null
-  if (decodedCache.size >= CACHE_MAX) decodedCache.delete(decodedCache.keys().next().value)
-  decodedCache.set(blockText, value)
+// Decoded lines by raw block text (null when the YAML is unreadable). Each search pass looks
+// blocks up in the previous pass's map and keeps only the ones it saw, so unchanged blocks are
+// never re-parsed and memory is bounded by the current vault's blocks.
+let previousPass = new Map()
+export const blockCacheSize = () => previousPass.size
+
+function decodedFor(blockText, pass) {
+  if (pass.has(blockText)) return pass.get(blockText)
+  let value
+  if (previousPass.has(blockText)) value = previousPass.get(blockText)
+  else {
+    const parsed = parseBlockBody(blockText)
+    value = parsed?.ok ? decodedLines(parsed) : null
+  }
+  pass.set(blockText, value)
   return value
 }
 
 // Visits every searchable line of a note body: `visit(text, line, from, to, block, prefix)`.
-function eachLine(body, visit) {
+function eachLine(body, visit, pass) {
   const lines = body.split('\n')
   const starts = []
   let off = 0
@@ -123,7 +128,7 @@ function eachLine(body, visit) {
     const last = Math.min(close, lines.length - 1)
     const info = lines[i].replace(/^\s*(`{3,}|~{3,})/, '')
     const decoded = close < lines.length && parseInfo(info)
-      ? decodedFor(lines.slice(i + 1, close).join('\n'))
+      ? decodedFor(lines.slice(i + 1, close).join('\n'), pass)
       : null
     if (decoded) {
       const from = starts[i]
@@ -141,6 +146,7 @@ export function searchNotes(notes, query, { matchCase = false } = {}) {
   const result = { totalMatches: 0, totalNotes: 0, shownLines: 0, truncated: false, groups: [] }
   if (!q) return result
   const needle = matchCase ? q : fold(q).folded
+  const pass = new Map()
   const byId = new Map(notes.map(n => [n.id, n]))
   for (const id of treeOrder(notes)) {
     const note = byId.get(id)
@@ -165,7 +171,7 @@ export function searchNotes(notes, query, { matchCase = false } = {}) {
         text: block ? '' : text.slice(a, b), block,
       })
       result.shownLines++
-    })
+    }, pass)
     group.hiddenLines = group.lineCount - group.hits.length
     if (!group.lineCount && !pathMatch) continue
     if (pathMatch) group.matchCount++
@@ -173,5 +179,6 @@ export function searchNotes(notes, query, { matchCase = false } = {}) {
     result.totalNotes++
     result.groups.push(group)
   }
+  previousPass = pass
   return result
 }

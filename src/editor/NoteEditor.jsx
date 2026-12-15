@@ -141,12 +141,17 @@ export default function NoteEditor({ value, onChange, apiRef, onOpenTool, onOpen
     apiRef.current = {
       insertText: (text) => viewRef.current && insertAsBlock(viewRef.current, text),
       focus: () => viewRef.current?.focus(),
-      selectRange: (from, to) => {
+      selectRange: (from, to, { scrollTo } = {}) => {
         const view = viewRef.current
         if (!view) return
         const length = view.state.doc.length
         const clamp = (n) => Math.max(0, Math.min(length, Number.isFinite(n) ? n : 0))
-        view.dispatch({ selection: { anchor: clamp(from), head: clamp(to) }, scrollIntoView: true })
+        view.dispatch(scrollTo === undefined
+          ? { selection: { anchor: clamp(from), head: clamp(to) }, scrollIntoView: true }
+          : {
+            selection: { anchor: clamp(from), head: clamp(to) },
+            effects: EditorView.scrollIntoView(clamp(scrollTo), { y: 'center' }),
+          })
         view.focus()
       },
       selectedText: () => {

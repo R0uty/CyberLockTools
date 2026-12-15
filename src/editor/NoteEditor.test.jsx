@@ -133,6 +133,20 @@ describe('NoteEditor', () => {
     expect(apiRef.current.selectedText()).toBe('')
   })
 
+  it('selectRange can scroll a different position into view than the caret', () => {
+    const apiRef = { current: null }
+    render(<NoteEditor value={'one two\nthree'} onChange={() => {}} apiRef={apiRef} label="Note text" />)
+    const view = getEditorView('Note text')
+    const spy = vi.spyOn(view, 'dispatch')
+    act(() => apiRef.current.selectRange(3, 3, { scrollTo: 8 }))
+    const spec = spy.mock.calls[0][0]
+    expect(spec.scrollIntoView).toBeFalsy()
+    const effects = [].concat(spec.effects)
+    expect(effects).toHaveLength(1)
+    expect(effects[0].value.range.from).toBe(8)
+    expect(view.state.selection.main.head).toBe(3)
+  })
+
   it('clears apiRef on unmount', () => {
     const apiRef = { current: null }
     const { unmount } = render(<NoteEditor value="" onChange={() => {}} apiRef={apiRef} label="Note text" />)

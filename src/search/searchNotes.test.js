@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { searchNotes, normalizeQuery, relocate, SNIPPET_RADIUS } from './searchNotes.js'
+import { searchNotes, normalizeQuery, relocate, SNIPPET_RADIUS, blockCacheSize } from './searchNotes.js'
 import { parseBlockBody } from '../blocks/blockFormat.js'
 
 vi.mock('../blocks/blockFormat.js', async (importOriginal) => {
@@ -47,6 +47,20 @@ describe('searchNotes', () => {
     expect(searchNotes(notes, 'cachedvalue').totalMatches).toBe(1)
     expect(searchNotes(notes, 'value').totalMatches).toBe(1)
     expect(parseBlockBody).toHaveBeenCalledTimes(1)
+  })
+  it('holds only the current blocks and re-parses only changed ones, above any old cap', () => {
+    const mk = (tag) => Array.from({ length: 6000 }, (_, i) => n(String(i), `n${String(i).padStart(5, '0')}.md`, `\`\`\`tool:jwt-debugger\ninput:\n  token: ${tag}${i}\n\`\`\`\n`))
+    const notes = mk('v')
+    searchNotes(notes, 'v1')
+    parseBlockBody.mockClear()
+    searchNotes(notes, 'v2')
+    expect(parseBlockBody).toHaveBeenCalledTimes(0)
+    expect(blockCacheSize()).toBe(6000)
+    const edited = notes.slice(0, 5999).concat([n('5999', 'n05999.md', notes[5999].body.replace('v5999', 'w5999'))])
+    searchNotes(edited, 'v1')
+    expect(parseBlockBody).toHaveBeenCalledTimes(1)
+    searchNotes(edited.slice(0, 10), 'v1')
+    expect(blockCacheSize()).toBe(10)
   })
   it('tool blocks match decoded values and point at the block', () => {
     const body = "intro\n```tool:jwt-debugger\ninput:\n  token: 'admin''--'\noutput: \"line one\\nsecret two\"\n```\n"
