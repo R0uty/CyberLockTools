@@ -181,7 +181,9 @@
     height: auto;
   }
 
+  /* Stacked, the grid row is auto-sized, so a zero flex-basis would collapse the list. */
   .rb-shell .rb-graph__list {
+    flex: 0 1 auto;
     max-height: 16rem;
   }
 }

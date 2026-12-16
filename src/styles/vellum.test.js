@@ -265,6 +265,12 @@ function mediaBlock(css, query) {
 describe('shell', () => {
   const shell = read('src/styles/shell/shell.css').replace(/\/\*[\s\S]*?\*\//g, '')
 
+  it('graph note list keeps its content height when stacked', () => {
+    const graph = read('src/styles/shell/graph.css').replace(/\/\*[\s\S]*?\*\//g, '')
+    const narrow = mediaBlock(graph, 'max-width:\\s*700px')
+    expect(narrow).toMatch(/\.rb-graph__list\s*\{[^}]*flex:\s*0 1 auto/)
+  })
+
   it('shell drops the binding on phones', () => {
     const phone = mediaBlock(shell, 'max-width:\\s*699px')
     expect(phone).toMatch(/\.rb-shell\s*(,[^{]*)?\{[^}]*padding:\s*0\s*;/)
