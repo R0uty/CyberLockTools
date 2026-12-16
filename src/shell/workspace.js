@@ -10,6 +10,7 @@ export function tabKey(tab) {
   if (tab.kind === 'note') return `note:${tab.noteId}`
   if (tab.kind === 'view') return `view:${tab.view}`
   if (tab.kind === 'report') return `report:${tab.engagementId}`
+  if (tab.kind === 'graph') return 'graph'
   return `tool:${tab.title}`
 }
 
@@ -19,6 +20,7 @@ function isValidTab(tab) {
   if (tab.kind === 'view') return VIEWS.includes(tab.view)
   if (tab.kind === 'report') return typeof tab.engagementId === 'string'
   if (tab.kind === 'tool') return typeof tab.title === 'string'
+  if (tab.kind === 'graph') return tab.focusId === null || typeof tab.focusId === 'string'
   return false
 }
 
@@ -34,9 +36,12 @@ export function workspaceReducer(state, action) {
       const key = tabKey(action.tab)
       const exists = state.tabs.some(tab => tabKey(tab) === key)
       if (exists) {
-        const tabs = action.tab.kind === 'view'
-          ? state.tabs.map(tab => (tabKey(tab) === key ? { ...tab, category: action.tab.category } : tab))
-          : state.tabs
+        let tabs = state.tabs
+        if (action.tab.kind === 'view') {
+          tabs = state.tabs.map(tab => (tabKey(tab) === key ? { ...tab, category: action.tab.category } : tab))
+        } else if (action.tab.kind === 'graph') {
+          tabs = state.tabs.map(tab => (tabKey(tab) === key ? { ...tab, focusId: action.tab.focusId } : tab))
+        }
         return { ...state, tabs, activeKey: key }
       }
       const activeIndex = state.tabs.findIndex(tab => tabKey(tab) === state.activeKey)
@@ -57,16 +62,20 @@ export function workspaceReducer(state, action) {
         ? { ...state, activeKey: action.key }
         : state
     case 'setVault': {
-      const tabs = state.tabs.filter(tab => tab.kind !== 'note' && tab.kind !== 'report')
+      const tabs = state.tabs
+        .filter(tab => tab.kind !== 'note' && tab.kind !== 'report')
+        .map(tab => (tab.kind === 'graph' ? { ...tab, focusId: null } : tab))
       return { ...state, vaultId: action.vaultId, tabs, activeKey: settleActive(tabs, state.activeKey) }
     }
     case 'pruneNotes': {
       const existing = new Set(action.existingIds)
-      const tabs = state.tabs.filter(tab => {
-        if (tab.kind === 'note') return existing.has(tab.noteId)
-        if (tab.kind === 'report') return existing.has(tab.engagementId)
-        return true
-      })
+      const tabs = state.tabs
+        .filter(tab => {
+          if (tab.kind === 'note') return existing.has(tab.noteId)
+          if (tab.kind === 'report') return existing.has(tab.engagementId)
+          return true
+        })
+        .map(tab => (tab.kind === 'graph' && tab.focusId !== null && !existing.has(tab.focusId) ? { ...tab, focusId: null } : tab))
       return { ...state, tabs, activeKey: settleActive(tabs, state.activeKey) }
     }
     default:

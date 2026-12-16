@@ -178,6 +178,53 @@ describe('Shell', () => {
     })
   })
 
+  describe('graph tab', () => {
+    async function setupGraph() {
+      const store = createMemoryStore()
+      const v = await store.createVault({ name: 'acme', kind: 'engagement' })
+      await store.putNote(createNote({ vaultId: v.id, path: 'Alpha.md', body: '# Alpha\n[[Beta]]' }))
+      await store.putNote(createNote({ vaultId: v.id, path: 'Beta.md', body: '# Beta' }))
+      render(<Shell store={store} storageKind="indexeddb" />)
+      fireEvent.click(await screen.findByRole('treeitem', { name: 'Alpha' }))
+      await screen.findByRole('tab', { name: /Alpha/, selected: true })
+    }
+
+    it('puts Graph before Tools in the library and opens it around the active note', async () => {
+      await setupGraph()
+      const names = within(screen.getByRole('region', { name: 'Library' })).getAllByRole('button').map((b) => b.textContent)
+      expect(names.indexOf('Graph')).toBeGreaterThan(-1)
+      expect(names.indexOf('Graph')).toBeLessThan(names.indexOf('Tools'))
+      fireEvent.click(screen.getByRole('button', { name: 'Graph' }))
+      expect(await screen.findByRole('tab', { name: 'Graph', selected: true })).toBeTruthy()
+      expect(await screen.findByText('Around this note')).toBeTruthy()
+    })
+
+    it('opens from the palette', async () => {
+      await setupGraph()
+      fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+      const box = await screen.findByRole('combobox', { name: 'Search commands' })
+      fireEvent.change(box, { target: { value: 'Open graph' } })
+      fireEvent.keyDown(box, { key: 'Enter' })
+      expect(await screen.findByRole('tab', { name: 'Graph', selected: true })).toBeTruthy()
+      expect(await screen.findByText('Around this note')).toBeTruthy()
+    })
+
+    it('opens a note from the graph list', async () => {
+      await setupGraph()
+      fireEvent.click(screen.getByRole('button', { name: 'Graph' }))
+      await screen.findByText('Around this note')
+      const panel = screen.getByRole('tabpanel', { name: 'Graph' })
+      fireEvent.click(await within(panel).findByRole('button', { name: /Beta/ }))
+      expect(await screen.findByRole('tab', { name: /Beta/, selected: true })).toBeTruthy()
+    })
+
+    it('disables the Graph button without a vault', async () => {
+      render(<Shell store={createMemoryStore()} storageKind="indexeddb" />)
+      const button = await screen.findByRole('button', { name: 'Graph' })
+      expect(button.disabled).toBe(true)
+    })
+  })
+
   it('opens a legacy tool as a tab from the library', async () => {
     await setup()
     fireEvent.click(await screen.findByRole('button', { name: 'Tools' }))

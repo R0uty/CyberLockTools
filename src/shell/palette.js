@@ -41,6 +41,9 @@ export function buildCommands({ notes, canInsert, hasVault = false }) {
     }
   }
   if (hasVault) {
+    commands.push({ id: 'action:graph', label: 'Open graph', group: 'Navigate', run: { type: 'graph' } })
+  }
+  if (hasVault) {
     commands.push({ id: 'action:search', label: 'Search notes', group: 'Search', run: { type: 'search' } })
   }
   if (hasVault) {

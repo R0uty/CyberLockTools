@@ -23,6 +23,7 @@ import '../styles/shell/shell.css'
 
 const ReportView = lazy(() => import('../report/ReportView.jsx'))
 const SearchPanel = lazy(() => import('./SearchPanel.jsx'))
+const GraphView = lazy(() => import('../graph/GraphView.jsx'))
 
 const NEW_VAULT = '__new_vault__'
 
@@ -119,6 +120,8 @@ export default function Shell({ store, storageKind }) {
         result[key] = `Report: ${client || folder || 'Engagement'}`
       } else if (tab.kind === 'tool') {
         result[key] = tab.title
+      } else if (tab.kind === 'graph') {
+        result[key] = 'Graph'
       } else {
         result[key] = VIEW_LABELS[tab.view] ?? tab.view
       }
@@ -135,6 +138,7 @@ export default function Shell({ store, storageKind }) {
   }, [])
 
   const openNote = (noteId) => openTab({ kind: 'note', noteId })
+  const openGraph = () => openTab({ kind: 'graph', focusId: activeTab?.kind === 'note' ? activeTab.noteId : null })
 
   const openToolBySlug = useCallback((slug) => {
     const title = titleForSlug(slug)
@@ -421,6 +425,7 @@ export default function Shell({ store, storageKind }) {
     else if (run.type === 'openReport') targetEngagement('report')
     else if (run.type === 'theme') setTheme(run.theme)
     else if (run.type === 'search') openSearch()
+    else if (run.type === 'graph') openGraph()
   }
 
   const paletteCommands = useMemo(
@@ -629,6 +634,16 @@ export default function Shell({ store, storageKind }) {
         <section className="rb-library" aria-labelledby="rb-library-heading">
           <h2 className="rb-library__heading" id="rb-library-heading">Library</h2>
           <ul className="rb-library__list">
+            <li>
+              <button
+                type="button"
+                className={`rb-library__item${activeTab?.kind === 'graph' ? ' is-active' : ''}`}
+                disabled={!vaultId}
+                onClick={openGraph}
+              >
+                Graph
+              </button>
+            </li>
             {LIBRARY.map((view) => (
               <li key={view}>
                 <button
@@ -712,7 +727,12 @@ export default function Shell({ store, storageKind }) {
                   </Suspense>
                 )
               ) : null}
-              {activeTab.kind !== 'note' && activeTab.kind !== 'report' ? (
+              {activeTab.kind === 'graph' ? (
+                <Suspense fallback={<p className="rb-main__placeholder" role="status">Loading graph…</p>}>
+                  <GraphView notes={notes} focusId={activeTab.focusId} onOpenNote={openNote} />
+                </Suspense>
+              ) : null}
+              {activeTab.kind !== 'note' && activeTab.kind !== 'report' && activeTab.kind !== 'graph' ? (
                 <LegacyView tab={activeTab} onOpenTab={openTab} />
               ) : null}
             </TabErrorBoundary>

@@ -16,6 +16,10 @@ Status (phase 1): the shell has vaults, notes (autosave, preview, rename, delete
 
 Press **Ctrl/Cmd+Shift+F**, use the **Search notes** command in the palette (Ctrl/Cmd+K), or press **Search** in the left column. Search replaces the Notes tree until you press **Escape** or **Close search**. It looks only in the open vault, for exactly the text you type (not a pattern), and ignores case unless **Match case** is on. Inside tool blocks it finds the values you entered and the output, not the field names. The note's path (folders and file name) counts too. A hit opens the note in Edit mode with the match selected. If you had a single line selected in the editor, it becomes the starting query. Nothing is indexed or stored, and nothing leaves the browser.
 
+### Graph
+
+Open the **Graph** tab from the Library or with **Open graph** in the palette (Ctrl/Cmd+K). It starts around the current note, showing the notes it links to and the notes that link to it. Switch to **Whole vault** to see every note. Click a dot or an entry in the note list to open that note.
+
 ### Notes and tool blocks
 
 - Notes are edited in a Markdown editor with live preview: headings, emphasis, code and links are styled in place, and their marks show only on the line with the cursor.

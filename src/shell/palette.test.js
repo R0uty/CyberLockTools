@@ -39,6 +39,13 @@ describe('buildCommands', () => {
     expect(found({})).toEqual([])
   })
 
+  it('lists Open graph only when a vault is open', () => {
+    const found = (opts) => buildCommands({ notes, canInsert: false, ...opts }).filter((c) => c.id === 'action:graph')
+    expect(found({ hasVault: true })).toEqual([{ id: 'action:graph', label: 'Open graph', group: 'Navigate', run: { type: 'graph' } }])
+    expect(found({ hasVault: false })).toEqual([])
+    expect(found({})).toEqual([])
+  })
+
   it('builds one entry per note, tool and view', () => {
     const commands = buildCommands({ notes, canInsert: false })
     const inGroup = (group) => commands.filter((c) => c.group === group)

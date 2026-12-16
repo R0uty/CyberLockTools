@@ -115,4 +115,33 @@ describe('workspace edge cases', () => {
     const tabs = [{ kind: 'report' }, { kind: 'report', engagementId: 4 }, { kind: 'report', engagementId: 'e1' }]
     expect(load({ vaultId: null, tabs, activeKey: null }).tabs.map(tabKey)).toEqual(['report:e1'])
   })
+  describe('graph tab', () => {
+    const g = focusId => ({ kind: 'graph', focusId })
+    const saved = tabs => ({ vaultId: 'v', tabs, activeKey: null })
+    const load = state => loadWorkspace(() => JSON.stringify(state))
+    it('has a single key and validates focusId', () => {
+      expect(tabKey(g('a'))).toBe('graph')
+      expect(load(saved([g('a')])).tabs).toEqual([g('a')])
+      expect(load(saved([g(null)])).tabs).toEqual([g(null)])
+      expect(load(saved([g(5)])).tabs).toEqual([])
+      expect(load(saved([{ kind: 'graph' }])).tabs).toEqual([])
+    })
+    it('open replaces focusId on an existing graph tab and activates it', () => {
+      let s = [g('a'), n('x')].reduce(open, initialWorkspace)
+      expect(s.activeKey).toBe('note:x')
+      s = open(s, g('b'))
+      expect(s.tabs.filter(t => t.kind === 'graph')).toEqual([g('b')])
+      expect(s.activeKey).toBe('graph')
+    })
+    it('setVault keeps the graph tab with focusId null', () => {
+      const s = [g('a'), n('x')].reduce(open, initialWorkspace)
+      const next = workspaceReducer(s, { type: 'setVault', vaultId: 'v2' })
+      expect(next.tabs).toEqual([g(null)])
+    })
+    it('pruneNotes clears focusId when the note is gone', () => {
+      const s = [g('a')].reduce(open, initialWorkspace)
+      expect(workspaceReducer(s, { type: 'pruneNotes', existingIds: ['b'] }).tabs).toEqual([g(null)])
+      expect(workspaceReducer(s, { type: 'pruneNotes', existingIds: ['a'] }).tabs).toEqual([g('a')])
+    })
+  })
 })
