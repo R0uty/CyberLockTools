@@ -26,6 +26,14 @@ afterEach(() => {
 const listButtons = () => within(screen.getByRole('list', { name: 'Notes in graph' })).getAllByRole('button')
 const graphSvg = () => screen.getByRole('img', { name: 'Link graph' })
 
+describe('GraphView fit', () => {
+  it('does not let an unlinked note stretch the Whole vault view', () => {
+    render(<GraphView notes={chain()} focusId={null} onOpenNote={() => {}} />)
+    const w = Number(graphSvg().getAttribute('viewBox').split(/\s+/)[2])
+    expect(w).toBeLessThanOrEqual(500)
+  })
+})
+
 describe('GraphView scope', () => {
   it('opens around the focus note, showing only its neighbourhood', () => {
     render(<GraphView notes={chain()} focusId="A" onOpenNote={() => {}} />)

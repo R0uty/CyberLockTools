@@ -38,17 +38,49 @@ describe('layoutGraph', () => {
     expect(inBounds(map.get('a'), OPTS)).toBe(true)
   })
 
-  it('lays isolated nodes evenly along the bottom edge', () => {
-    const nodes = ['a', 'b', 'c', 'd'].map((id) => node(id))
+  it('lays all-orphan nodes as a centred, evenly spaced block', () => {
+    const nodes = Array.from({ length: 4 }, (_, i) => node(`o${i}`))
     const map = layoutGraph({ nodes, edges: [] }, OPTS)
-    const xs = nodes.map((n) => map.get(n.id).x)
-    expect(nodes.every((n) => map.get(n.id).y === 680)).toBe(true)
-    expect(new Set(xs).size).toBe(4)
-    const gaps = xs.slice(1).map((x, i) => x - xs[i])
-    expect(Math.max(...gaps) - Math.min(...gaps)).toBeCloseTo(0)
+    const pts = nodes.map((n) => map.get(n.id))
+    expect(new Set(pts.map((p) => p.x)).size).toBeGreaterThan(1)
+    for (const p of pts) expect(inBounds(p, OPTS)).toBe(true)
+    const cx = pts.reduce((s, p) => s + p.x, 0) / pts.length
+    const cy = pts.reduce((s, p) => s + p.y, 0) / pts.length
+    expect(Math.abs(cx - 500)).toBeLessThan(5)
+    expect(Math.abs(cy - 350)).toBeLessThan(5)
   })
 
-  it('wraps many isolated nodes into spaced rows that stay clear of linked nodes', () => {
+  it('keeps many all-orphan nodes spaced, squarish and in bounds', () => {
+    const nodes = Array.from({ length: 400 }, (_, i) => node(`o${i}`))
+    const map = layoutGraph({ nodes, edges: [] }, OPTS)
+    const pts = nodes.map((n) => map.get(n.id))
+    for (const p of pts) expect(inBounds(p, OPTS)).toBe(true)
+    for (let i = 0; i < pts.length; i++) {
+      for (let j = i + 1; j < pts.length; j++) expect(dist(pts[i], pts[j])).toBeGreaterThanOrEqual(12 - 1e-9)
+    }
+    const w = Math.max(...pts.map((p) => p.x)) - Math.min(...pts.map((p) => p.x))
+    const h = Math.max(...pts.map((p) => p.y)) - Math.min(...pts.map((p) => p.y))
+    expect(Math.max(w, h) / Math.min(w, h)).toBeLessThan(3)
+  })
+
+  it('places orphans in a band just below the linked group, not at the canvas bottom', () => {
+    const nodes = [node('a', 1), node('b', 1), node('c', 1), node('d', 1), node('o')]
+    const edges = [
+      { source: 'a', target: 'b' },
+      { source: 'b', target: 'c' },
+      { source: 'c', target: 'd' },
+    ]
+    const map = layoutGraph({ nodes, edges }, OPTS)
+    const linkedYs = ['a', 'b', 'c', 'd'].map((id) => map.get(id).y)
+    const o = map.get('o')
+    const bottom = Math.max(...linkedYs)
+    expect(o.y - bottom).toBeGreaterThanOrEqual(20)
+    expect(o.y - bottom).toBeLessThanOrEqual(60)
+    expect(o.y).toBeLessThan(600)
+    for (const p of map.values()) expect(inBounds(p, OPTS)).toBe(true)
+  })
+
+  it('wraps many orphans into spaced rows below and clear of the linked group', () => {
     const orphans = Array.from({ length: 300 }, (_, i) => node(`o${i}`))
     const linked = [node('a', 1), node('b', 1)]
     const graph = { nodes: [...linked, ...orphans], edges: [{ source: 'a', target: 'b' }] }
@@ -59,16 +91,21 @@ describe('layoutGraph', () => {
       for (let j = i + 1; j < pts.length; j++) expect(dist(pts[i], pts[j])).toBeGreaterThanOrEqual(12 - 1e-9)
     }
     const top = Math.min(...pts.map((p) => p.y))
-    expect(top).toBeLessThan(680)
-    expect(Math.max(map.get('a').y, map.get('b').y)).toBeLessThanOrEqual(top - 12)
+    expect(Math.max(map.get('a').y, map.get('b').y)).toBeLessThanOrEqual(top - 20)
+    for (const id of ['a', 'b']) {
+      for (const p of pts) expect(dist(map.get(id), p)).toBeGreaterThanOrEqual(20)
+    }
     expect(layoutGraph(graph, OPTS)).toEqual(map)
   })
 
-  it('mixes linked and isolated nodes without leaving the bounds', () => {
-    const nodes = [node('a', 1), node('b', 1), node('c')]
-    const map = layoutGraph({ nodes, edges: [{ source: 'a', target: 'b' }] }, OPTS)
-    expect(map.get('c').y).toBe(680)
+  it('still fits when a big linked group and thousands of orphans share the canvas', () => {
+    const linked = linkedGraph(200, 300)
+    const orphans = Array.from({ length: 2000 }, (_, i) => node(`o${i}`))
+    const map = layoutGraph({ nodes: [...linked.nodes, ...orphans], edges: linked.edges }, OPTS)
     for (const p of map.values()) expect(inBounds(p, OPTS)).toBe(true)
+    const linkedBottom = Math.max(...linked.nodes.map((n) => map.get(n.id).y))
+    const orphanTop = Math.min(...orphans.map((n) => map.get(n.id).y))
+    expect(orphanTop - linkedBottom).toBeGreaterThanOrEqual(20 - 1e-9)
   })
 
   it('handles 1500 nodes and 2000 edges quickly with finite in-bounds positions', () => {

@@ -6,10 +6,13 @@ const CENTER_PULL = 0.01
 const DAMPING = 0.85
 const MAX_SPEED = 20
 const GRID_THRESHOLD = 300
-const ISOLATED_MARGIN = 20
-const CONNECTED_MARGIN = 40
+const BAND_MARGIN = 20
+const BAND_GAP = 40
+const BAND_MIN_GAP = 20
+const BAND_MIN_WIDTH = 300
 const ORPHAN_SPACING = 12
 const ORPHAN_ROW_GAP = 12
+const ORPHAN_MAX_SPACING = 24
 
 // Small seeded PRNG so the same graph and seed always start from the same positions.
 function mulberry32(seed) {
@@ -93,8 +96,26 @@ function pullSprings(springs, pos, force) {
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
 
-// Deterministic force-directed layout. Nodes without edges sit evenly in rows along the
-// bottom (wrapping upwards when there are many); the rest are simulated above it. Returns a Map of id -> { x, y } inside the bounds.
+// Lays the unlinked nodes as a block of rows spread over `bandWidth`, centred on `centerX`,
+// the first row at `top`. Returns the positions and the block's height.
+function placeOrphans(orphans, bandWidth, centerX, top) {
+  const cols = Math.max(1, Math.min(orphans.length, Math.floor(bandWidth / ORPHAN_SPACING) + 1))
+  const spacing = cols > 1 ? clamp(bandWidth / (cols - 1), ORPHAN_SPACING, ORPHAN_MAX_SPACING) : 0
+  const left = centerX - ((cols - 1) * spacing) / 2
+  const points = orphans.map((node, i) => ({
+    id: node.id,
+    x: left + (i % cols) * spacing,
+    y: top + Math.floor(i / cols) * ORPHAN_ROW_GAP,
+  }))
+  return { points, rows: Math.ceil(orphans.length / cols) }
+}
+
+const rowsFor = (count, bandWidth) =>
+  Math.ceil(count / Math.max(1, Math.min(count, Math.floor(bandWidth / ORPHAN_SPACING) + 1)))
+
+// Deterministic force-directed layout. Linked nodes are simulated; nodes without edges sit in a
+// compact band of rows directly below them (or centred when nothing is linked), so a fitted view
+// of the result stays tight. Returns a Map of id -> { x, y } inside the bounds.
 export function layoutGraph(graph, { width = 1000, height = 700, ticks = 300, seed = 1 } = {}) {
   const positions = new Map()
   const index = new Map()
@@ -104,37 +125,23 @@ export function layoutGraph(graph, { width = 1000, height = 700, ticks = 300, se
     linked.add(source)
     linked.add(target)
   }
-  const isolated = graph.nodes.filter((node) => !linked.has(node.id))
-  // Isolated nodes fill rows from the bottom up, at least ORPHAN_SPACING apart in each row.
-  const perRow = Math.max(1, Math.floor(width / ORPHAN_SPACING) - 1)
-  const orphanRows = Math.ceil(isolated.length / perRow)
-  for (let row = 0; row < orphanRows; row++) {
-    const items = isolated.slice(row * perRow, (row + 1) * perRow)
-    items.forEach((node, i) => {
-      positions.set(node.id, {
-        x: ((i + 1) * width) / (items.length + 1),
-        y: height - ISOLATED_MARGIN - row * ORPHAN_ROW_GAP,
-      })
-    })
-  }
-  const bandHeight = Math.max(0, orphanRows - 1) * ORPHAN_ROW_GAP
+  const orphans = graph.nodes.filter((node) => !linked.has(node.id))
 
   const movable = graph.nodes.filter((node) => linked.has(node.id))
   movable.forEach((node, i) => index.set(node.id, i))
   const count = movable.length
-  const maxY = Math.max(0, height - CONNECTED_MARGIN - bandHeight)
   const rand = mulberry32(seed)
   const pos = new Float64Array(2 * count)
   const vel = new Float64Array(2 * count)
   for (let i = 0; i < count; i++) {
     pos[2 * i] = rand() * width
-    pos[2 * i + 1] = rand() * maxY
+    pos[2 * i + 1] = rand() * height
   }
   const springs = graph.edges
     .filter((e) => e.source !== e.target && index.has(e.source) && index.has(e.target))
     .map((e) => [index.get(e.source), index.get(e.target)])
   const centerX = width / 2
-  const centerY = maxY / 2
+  const centerY = height / 2
 
   for (let tick = 0; tick < ticks; tick++) {
     const force = new Float64Array(2 * count)
@@ -150,7 +157,58 @@ export function layoutGraph(graph, { width = 1000, height = 700, ticks = 300, se
       vel[2 * i] = vx
       vel[2 * i + 1] = vy
       pos[2 * i] = clamp(pos[2 * i] + vx, 0, width)
-      pos[2 * i + 1] = clamp(pos[2 * i + 1] + vy, 0, maxY)
+      pos[2 * i + 1] = clamp(pos[2 * i + 1] + vy, 0, height)
+    }
+  }
+
+  if (orphans.length > 0 && count === 0) {
+    // Nothing linked: a squarish block centred in the canvas.
+    const cols = Math.ceil(Math.sqrt(orphans.length))
+    const blockWidth = Math.min(width, (cols - 1) * ORPHAN_SPACING)
+    const rows = Math.ceil(orphans.length / cols)
+    const top = clamp((height - (rows - 1) * ORPHAN_ROW_GAP) / 2, 0, height)
+    const placed = placeOrphans(orphans, blockWidth, width / 2, top)
+    for (const p of placed.points) positions.set(p.id, { x: p.x, y: p.y })
+  } else if (orphans.length > 0) {
+    let minX = Infinity
+    let maxX = -Infinity
+    let minY = Infinity
+    let maxY = -Infinity
+    for (let i = 0; i < count; i++) {
+      minX = Math.min(minX, pos[2 * i])
+      maxX = Math.max(maxX, pos[2 * i])
+      minY = Math.min(minY, pos[2 * i + 1])
+      maxY = Math.max(maxY, pos[2 * i + 1])
+    }
+    const mid = (minX + maxX) / 2
+    // Band as wide as the group (at least BAND_MIN_WIDTH); widen it if the rows would not fit below.
+    let bandWidth = clamp(maxX - minX, Math.min(BAND_MIN_WIDTH, width), width)
+    const room = height - BAND_MARGIN - (maxY - minY) - BAND_GAP
+    if ((rowsFor(orphans.length, bandWidth) - 1) * ORPHAN_ROW_GAP > room) bandWidth = width
+    const rows = rowsFor(orphans.length, bandWidth)
+    const bandHeight = (rows - 1) * ORPHAN_ROW_GAP
+    const groupHeight = maxY - minY
+    // Stack (group, gap, band) centred vertically; squeeze the group if even a minimal gap will not fit.
+    let gap = BAND_GAP
+    let scale = 1
+    const available = height - BAND_MARGIN
+    if (groupHeight + gap + bandHeight > available) {
+      gap = BAND_MIN_GAP
+      if (groupHeight + gap + bandHeight > available) {
+        scale = Math.max(0, (available - gap - bandHeight) / groupHeight)
+      }
+    }
+    const stack = groupHeight * scale + gap + bandHeight
+    const stackTop = clamp((height - stack) / 2, 0, Math.max(0, available - stack))
+    for (let i = 0; i < count; i++) {
+      pos[2 * i + 1] = stackTop + (pos[2 * i + 1] - minY) * scale
+    }
+    const half = (Math.min(orphans.length, Math.floor(bandWidth / ORPHAN_SPACING) + 1) - 1) * ORPHAN_SPACING
+    const bandCenter = clamp(mid, half / 2, width - half / 2)
+    const bandTop = stackTop + groupHeight * scale + gap
+    const placed = placeOrphans(orphans, bandWidth, bandCenter, bandTop)
+    for (const p of placed.points) {
+      positions.set(p.id, { x: clamp(p.x, 0, width), y: clamp(p.y, 0, height) })
     }
   }
   movable.forEach((node, i) => positions.set(node.id, { x: pos[2 * i], y: pos[2 * i + 1] }))
