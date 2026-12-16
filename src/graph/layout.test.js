@@ -48,6 +48,22 @@ describe('layoutGraph', () => {
     expect(Math.max(...gaps) - Math.min(...gaps)).toBeCloseTo(0)
   })
 
+  it('wraps many isolated nodes into spaced rows that stay clear of linked nodes', () => {
+    const orphans = Array.from({ length: 300 }, (_, i) => node(`o${i}`))
+    const linked = [node('a', 1), node('b', 1)]
+    const graph = { nodes: [...linked, ...orphans], edges: [{ source: 'a', target: 'b' }] }
+    const map = layoutGraph(graph, OPTS)
+    const pts = orphans.map((n) => map.get(n.id))
+    for (const p of map.values()) expect(inBounds(p, OPTS)).toBe(true)
+    for (let i = 0; i < pts.length; i++) {
+      for (let j = i + 1; j < pts.length; j++) expect(dist(pts[i], pts[j])).toBeGreaterThanOrEqual(12 - 1e-9)
+    }
+    const top = Math.min(...pts.map((p) => p.y))
+    expect(top).toBeLessThan(680)
+    expect(Math.max(map.get('a').y, map.get('b').y)).toBeLessThanOrEqual(top - 12)
+    expect(layoutGraph(graph, OPTS)).toEqual(map)
+  })
+
   it('mixes linked and isolated nodes without leaving the bounds', () => {
     const nodes = [node('a', 1), node('b', 1), node('c')]
     const map = layoutGraph({ nodes, edges: [{ source: 'a', target: 'b' }] }, OPTS)

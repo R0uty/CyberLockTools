@@ -133,6 +133,22 @@ describe('workspace edge cases', () => {
       expect(s.tabs.filter(t => t.kind === 'graph')).toEqual([g('b')])
       expect(s.activeKey).toBe('graph')
     })
+    it('stores and validates an optional scope', () => {
+      const s = [g('a')].reduce(open, initialWorkspace)
+      const next = workspaceReducer(s, { type: 'setGraphScope', scope: 'whole' })
+      expect(next.tabs).toEqual([{ ...g('a'), scope: 'whole' }])
+      expect(workspaceReducer(next, { type: 'setGraphScope', scope: 'bogus' })).toBe(next)
+      expect(load(saved([{ ...g('a'), scope: 'whole' }])).tabs).toEqual([{ ...g('a'), scope: 'whole' }])
+      expect(load(saved([{ ...g('a'), scope: 'around' }])).tabs).toHaveLength(1)
+      expect(load(saved([{ ...g('a'), scope: 'x' }])).tabs).toEqual([])
+      expect(load(saved([g('a')])).tabs).toEqual([g('a')])
+    })
+    it('open with a new focus resets scope, the same focus keeps it, and prune keeps it', () => {
+      let s = workspaceReducer([g('a')].reduce(open, initialWorkspace), { type: 'setGraphScope', scope: 'whole' })
+      expect(open(s, g('a')).tabs).toEqual([{ ...g('a'), scope: 'whole' }])
+      expect(open(s, g('b')).tabs).toEqual([g('b')])
+      expect(workspaceReducer(s, { type: 'pruneNotes', existingIds: [] }).tabs).toEqual([{ ...g(null), scope: 'whole' }])
+    })
     it('setVault keeps the graph tab with focusId null', () => {
       const s = [g('a'), n('x')].reduce(open, initialWorkspace)
       const next = workspaceReducer(s, { type: 'setVault', vaultId: 'v2' })

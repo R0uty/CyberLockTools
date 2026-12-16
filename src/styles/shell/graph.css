@@ -32,6 +32,7 @@
 }
 
 .rb-shell .rb-graph__choice {
+  position: relative;
   display: inline-flex;
   align-items: center;
   min-height: 30px;
@@ -83,7 +84,6 @@
   border: 1px solid var(--rule);
   border-radius: 2px;
   cursor: grab;
-  touch-action: none;
   user-select: none;
 }
 
@@ -175,6 +175,13 @@
   outline-offset: -2px;
 }
 
+/* Wide screens drag to pan; on phones the page keeps its own touch scrolling. */
+@media (min-width: 701px) {
+  .rb-shell .rb-graph__svg {
+    touch-action: none;
+  }
+}
+
 @media (max-width: 700px) {
   .rb-shell .rb-graph {
     grid-template-columns: minmax(0, 1fr);
@@ -220,6 +227,16 @@
     color: HighlightText;
     background: Highlight;
     border-color: Highlight;
+  }
+
+  .rb-shell .rb-graph__choice:has(input:disabled) {
+    color: GrayText;
+    border-color: GrayText;
+  }
+
+  .rb-shell .rb-graph__item.is-focus {
+    color: Highlight;
+    text-decoration: underline;
   }
 
   .rb-shell .rb-graph__choice:has(input:focus-visible),

@@ -3,10 +3,16 @@ import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, configure, createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import Shell from './Shell.jsx'
+import { layoutGraph } from '../graph/layout.js'
 import { createMemoryStore } from '../vault/store.js'
 import { createNote } from '../vault/note.js'
 import { setAdapters } from '../blocks/adapters.js'
 import { getEditorText, getEditorView, setEditorText } from '../editor/editorTestUtils.js'
+
+vi.mock('../graph/layout.js', async (importOriginal) => {
+  const original = await importOriginal()
+  return { ...original, layoutGraph: vi.fn(original.layoutGraph) }
+})
 
 // The full shell is a large tree, and role queries over it can take more than
 // the default 1s when the suite runs cold.
@@ -222,6 +228,44 @@ describe('Shell', () => {
       await screen.findByRole('tab', { name: /Alpha/, selected: true })
       fireEvent.click(screen.getByRole('button', { name: 'Graph' }))
       await waitFor(() => expect(screen.getByRole('radio', { name: 'Around this note' }).checked).toBe(true))
+    })
+
+    it('reopens a saved Graph tab around its focus note after a reload', async () => {
+      const store = createMemoryStore()
+      const v = await store.createVault({ name: 'acme', kind: 'engagement' })
+      const alpha = createNote({ vaultId: v.id, path: 'Alpha.md', body: '# Alpha\n[[Beta]]' })
+      await store.putNote(alpha)
+      await store.putNote(createNote({ vaultId: v.id, path: 'Beta.md', body: '# Beta' }))
+      window.localStorage.setItem('rootbook-workspace-v1', JSON.stringify({
+        vaultId: v.id,
+        tabs: [{ kind: 'graph', focusId: alpha.id }],
+        activeKey: 'graph',
+      }))
+      render(<Shell store={store} storageKind="indexeddb" />)
+      const around = await screen.findByRole('radio', { name: 'Around this note' })
+      expect(around.checked).toBe(true)
+    })
+
+    it('keeps the scope and the layout when leaving and returning to the Graph tab', async () => {
+      await setupGraph()
+      fireEvent.click(screen.getByRole('button', { name: 'Graph' }))
+      fireEvent.click(await screen.findByRole('radio', { name: 'Whole vault' }))
+      const panel = screen.getByRole('tabpanel', { name: 'Graph' })
+      fireEvent.click(await within(panel).findByRole('button', { name: /Beta/ }))
+      await screen.findByRole('tab', { name: /Beta/, selected: true })
+      const calls = vi.mocked(layoutGraph).mock.calls.length
+      fireEvent.click(screen.getByRole('tab', { name: 'Graph' }))
+      await waitFor(() => expect(screen.getByRole('radio', { name: 'Whole vault' }).checked).toBe(true))
+      expect(vi.mocked(layoutGraph).mock.calls.length).toBe(calls)
+    })
+
+    it('keeps the focus when Graph is pressed on the Graph tab', async () => {
+      await setupGraph()
+      fireEvent.click(screen.getByRole('button', { name: 'Graph' }))
+      await waitFor(() => expect(screen.getByRole('radio', { name: 'Around this note' }).checked).toBe(true))
+      fireEvent.click(screen.getByRole('button', { name: 'Graph' }))
+      expect(screen.getByRole('radio', { name: 'Around this note' }).checked).toBe(true)
+      expect(screen.getByRole('radio', { name: 'Around this note' }).disabled).toBe(false)
     })
 
     it('opens a note from the graph list', async () => {

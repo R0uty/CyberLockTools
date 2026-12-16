@@ -1,10 +1,11 @@
 /* @vitest-environment jsdom */
 import React from 'react'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createNote } from '../vault/note.js'
 import { layoutGraph } from './layout.js'
 import GraphView from './GraphView.jsx'
+import { clearLayoutCache } from './layoutCache.js'
 
 vi.mock('./layout.js', async (importOriginal) => {
   const original = await importOriginal()
@@ -14,6 +15,8 @@ vi.mock('./layout.js', async (importOriginal) => {
 const mk = (name, body = '') => createNote({ vaultId: 'v', path: `${name}.md`, body, id: name })
 // A - B - C - D chain plus a loner E.
 const chain = () => [mk('A', '[[B]]'), mk('B', '[[C]]'), mk('C', '[[D]]'), mk('D'), mk('E')]
+
+beforeEach(() => clearLayoutCache())
 
 afterEach(() => {
   cleanup()
@@ -55,6 +58,16 @@ describe('GraphView scope', () => {
   })
 })
 
+describe('GraphView controlled scope', () => {
+  it('uses the scope prop and reports changes', () => {
+    const onScopeChange = vi.fn()
+    render(<GraphView notes={chain()} focusId="A" scope="whole" onScopeChange={onScopeChange} onOpenNote={() => {}} />)
+    expect(screen.getByRole('radio', { name: 'Whole vault' }).checked).toBe(true)
+    fireEvent.click(screen.getByRole('radio', { name: 'Around this note' }))
+    expect(onScopeChange).toHaveBeenCalledWith('around')
+  })
+})
+
 describe('GraphView list', () => {
   it('sorts by degree then title and labels with the link count', () => {
     render(<GraphView notes={chain()} focusId={null} onOpenNote={() => {}} />)
@@ -63,12 +76,12 @@ describe('GraphView list', () => {
     ])
   })
 
-  it('opens a note on click and on Enter', () => {
+  it('opens a note on click, and the entries are native buttons reachable by Tab', () => {
     const onOpenNote = vi.fn()
     render(<GraphView notes={chain()} focusId={null} onOpenNote={onOpenNote} />)
     fireEvent.click(screen.getByRole('button', { name: 'E, 0 links' }))
     expect(onOpenNote).toHaveBeenLastCalledWith('E')
-    // Native buttons: the browser turns Enter into a click, and they are reachable by Tab.
+    // Native buttons: the browser turns Enter into a click.
     const button = screen.getByRole('button', { name: 'D, 1 link' })
     expect(button.tagName).toBe('BUTTON')
     expect(button.tabIndex).toBe(0)
@@ -103,6 +116,15 @@ describe('GraphView drawing', () => {
     expect(graphSvg().querySelectorAll('circle')).toHaveLength(2)
   })
 
+  it('names the right empty state for the scope', () => {
+    const notes = [mk('A', '[[B]]'), mk('B'), mk('Lone')]
+    render(<GraphView notes={notes} focusId="Lone" onOpenNote={() => {}} />)
+    expect(screen.getByText('This note has no links yet.')).not.toBeNull()
+    expect(screen.queryByText(/^No links yet/)).toBeNull()
+    fireEvent.click(screen.getByRole('radio', { name: 'Whole vault' }))
+    expect(screen.queryByText('This note has no links yet.')).toBeNull()
+  })
+
   it('says when the whole vault is capped', () => {
     const notes = Array.from({ length: 3000 }, (_, i) => mk(`n${i}`))
     render(<GraphView notes={notes} focusId={null} onOpenNote={() => {}} />)
@@ -128,7 +150,32 @@ describe('GraphView layout memo', () => {
   })
 })
 
+describe('GraphView layout cache', () => {
+  it('does not lay out again when remounted or when the scope toggles back', () => {
+    const notes = chain()
+    const first = render(<GraphView notes={notes} focusId="A" onOpenNote={() => {}} />)
+    fireEvent.click(screen.getByRole('radio', { name: 'Whole vault' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Around this note' }))
+    first.unmount()
+    const calls = vi.mocked(layoutGraph).mock.calls.length
+    render(<GraphView notes={notes} focusId="A" scope="whole" onOpenNote={() => {}} />)
+    expect(vi.mocked(layoutGraph).mock.calls.length).toBe(calls)
+  })
+})
+
 describe('GraphView zoom', () => {
+  it('ignores a horizontal-only wheel swipe and zooms on a vertical one', () => {
+    render(<GraphView notes={chain()} focusId={null} onOpenNote={() => {}} />)
+    const before = graphSvg().getAttribute('viewBox')
+    const swipe = new WheelEvent('wheel', { deltaX: 40, deltaY: 0, cancelable: true, bubbles: true })
+    graphSvg().dispatchEvent(swipe)
+    expect(swipe.defaultPrevented).toBe(false)
+    expect(graphSvg().getAttribute('viewBox')).toBe(before)
+    const scroll = new WheelEvent('wheel', { deltaY: -100, cancelable: true, bubbles: true })
+    fireEvent(graphSvg(), scroll)
+    expect(graphSvg().getAttribute('viewBox')).not.toBe(before)
+  })
+
   it('changes the viewBox with the buttons and resets', () => {
     render(<GraphView notes={chain()} focusId={null} onOpenNote={() => {}} />)
     const first = graphSvg().getAttribute('viewBox')

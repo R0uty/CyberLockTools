@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { buildGraph, capNodes, graphSignature, neighborhood } from './graphModel.js'
-import { layoutGraph } from './layout.js'
+import { getLayout } from './layoutCache.js'
 import '../styles/shell/shell.css'
 import '../styles/shell/graph.css'
 
@@ -62,10 +62,17 @@ function scopedGraph(graph, scope, focusId) {
   }
 }
 
-export default function GraphView({ notes, focusId = null, onOpenNote }) {
+// `scope` is the saved choice ('around' | 'whole'); without one the graph starts around the
+// focus note when there is one. `onScopeChange` lets the shell keep the choice with the tab.
+export default function GraphView({ notes, focusId = null, scope: savedScope, onScopeChange, onOpenNote }) {
   const hasFocus = notes.some((note) => note.id === focusId)
-  const [chosen, setChosen] = useState(hasFocus ? 'around' : 'whole')
+  const [localScope, setLocalScope] = useState(null)
+  const chosen = savedScope ?? localScope ?? 'around'
   const scope = hasFocus ? chosen : 'whole'
+  const chooseScope = (next) => {
+    setLocalScope(next)
+    onScopeChange?.(next)
+  }
 
   const full = useMemo(() => buildGraph(notes), [notes])
   const { graph, total, capped } = useMemo(
@@ -76,7 +83,7 @@ export default function GraphView({ notes, focusId = null, onOpenNote }) {
 
   // Positions depend on the link structure only, so a body edit that keeps the links is free.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const positions = useMemo(() => layoutGraph(graph, { width: WIDTH, height: HEIGHT }), [signature])
+  const positions = useMemo(() => getLayout(graph, signature, { width: WIDTH, height: HEIGHT }), [signature])
 
   // The view belongs to one layout: a new structure starts from the full view again.
   const fitted = useMemo(() => fitView(positions), [positions])
@@ -99,6 +106,7 @@ export default function GraphView({ notes, focusId = null, onOpenNote }) {
     const svg = svgRef.current
     if (!svg) return undefined
     const onWheel = (event) => {
+      if (event.deltaY === 0) return
       event.preventDefault()
       const factor = event.deltaY < 0 ? WHEEL_STEP : 1 / WHEEL_STEP
       const [fx, fy] = cursorFraction(event.clientX, event.clientY)
@@ -152,6 +160,7 @@ export default function GraphView({ notes, focusId = null, onOpenNote }) {
   const open = (id) => onOpenNote?.(id)
   const zoom = (factor) => setView(zoomView(view, factor))
   const hasLinks = graph.edges.length > 0
+  const vaultHasLinks = full.edges.length > 0
 
   return (
     <section className="rb-graph" aria-label="Graph">
@@ -164,7 +173,7 @@ export default function GraphView({ notes, focusId = null, onOpenNote }) {
                 name="rb-graph-scope"
                 checked={scope === 'around'}
                 disabled={!hasFocus}
-                onChange={() => setChosen('around')}
+                onChange={() => chooseScope('around')}
               />
               <span>Around this note</span>
             </label>
@@ -173,7 +182,7 @@ export default function GraphView({ notes, focusId = null, onOpenNote }) {
                 type="radio"
                 name="rb-graph-scope"
                 checked={scope === 'whole'}
-                onChange={() => setChosen('whole')}
+                onChange={() => chooseScope('whole')}
               />
               <span>Whole vault</span>
             </label>
@@ -191,8 +200,11 @@ export default function GraphView({ notes, focusId = null, onOpenNote }) {
           <p className="rb-graph__empty">No notes in this vault yet</p>
         ) : (
           <>
-            {!hasLinks && (
+            {!vaultHasLinks && (
               <p className="rb-graph__empty">No links yet. Link notes with [[Note name]] to see them here.</p>
+            )}
+            {vaultHasLinks && !hasLinks && (
+              <p className="rb-graph__empty">This note has no links yet.</p>
             )}
             <svg
               ref={svgRef}

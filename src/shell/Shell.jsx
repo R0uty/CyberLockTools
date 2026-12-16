@@ -138,7 +138,11 @@ export default function Shell({ store, storageKind }) {
   }, [])
 
   const openNote = (noteId) => openTab({ kind: 'note', noteId })
-  const openGraph = () => openTab({ kind: 'graph', focusId: activeTab?.kind === 'note' ? activeTab.noteId : null })
+  const openGraph = () => {
+    // Already on the Graph tab: leave its focus alone.
+    if (activeTab?.kind === 'graph') return openTab(activeTab)
+    openTab({ kind: 'graph', focusId: activeTab?.kind === 'note' ? activeTab.noteId : null })
+  }
 
   const openToolBySlug = useCallback((slug) => {
     const title = titleForSlug(slug)
@@ -728,9 +732,20 @@ export default function Shell({ store, storageKind }) {
                 )
               ) : null}
               {activeTab.kind === 'graph' ? (
-                <Suspense fallback={<p className="rb-main__placeholder" role="status">Loading graph…</p>}>
-                  <GraphView key={activeTab.focusId ?? 'none'} notes={notes} focusId={activeTab.focusId} onOpenNote={openNote} />
-                </Suspense>
+                vaults === null || notesLoading ? (
+                  <p className="rb-main__placeholder" role="status">Loading graph…</p>
+                ) : (
+                  <Suspense fallback={<p className="rb-main__placeholder" role="status">Loading graph…</p>}>
+                    <GraphView
+                      key={activeTab.focusId ?? 'none'}
+                      notes={notes}
+                      focusId={activeTab.focusId}
+                      scope={activeTab.scope}
+                      onScopeChange={(scope) => dispatch({ type: 'setGraphScope', scope })}
+                      onOpenNote={openNote}
+                    />
+                  </Suspense>
+                )
               ) : null}
               {activeTab.kind !== 'note' && activeTab.kind !== 'report' && activeTab.kind !== 'graph' ? (
                 <LegacyView tab={activeTab} onOpenTab={openTab} />

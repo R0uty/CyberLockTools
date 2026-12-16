@@ -18,7 +18,7 @@ Press **Ctrl/Cmd+Shift+F**, use the **Search notes** command in the palette (Ctr
 
 ### Graph
 
-Open the **Graph** tab from the Library or with **Open graph** in the palette (Ctrl/Cmd+K). It starts around the current note, showing the notes it links to and the notes that link to it. Switch to **Whole vault** to see every note. Click a dot or an entry in the note list to open that note.
+Open the **Graph** tab from the Library or with **Open graph** in the palette (Ctrl/Cmd+K). It starts around the current note, showing the notes within two links of it. Switch to **Whole vault** to see every note (up to the 1500 most-linked). Click a dot or an entry in the note list beside the drawing to open that note.
 
 ### Notes and tool blocks
 

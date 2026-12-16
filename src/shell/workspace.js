@@ -2,6 +2,7 @@ import { readLocalValue, writeLocalValue } from '../utils/localStorage.js'
 
 export const WORKSPACE_STORAGE_KEY = 'rootbook-workspace-v1'
 
+const GRAPH_SCOPES = ['around', 'whole']
 const VIEWS = ['tools', 'flow-map', 'skills', 'tool-guides', 'lab-notes', 'about']
 
 export const initialWorkspace = { vaultId: null, tabs: [], activeKey: null }
@@ -20,7 +21,10 @@ function isValidTab(tab) {
   if (tab.kind === 'view') return VIEWS.includes(tab.view)
   if (tab.kind === 'report') return typeof tab.engagementId === 'string'
   if (tab.kind === 'tool') return typeof tab.title === 'string'
-  if (tab.kind === 'graph') return tab.focusId === null || typeof tab.focusId === 'string'
+  if (tab.kind === 'graph') {
+    if (tab.scope !== undefined && !GRAPH_SCOPES.includes(tab.scope)) return false
+    return tab.focusId === null || typeof tab.focusId === 'string'
+  }
   return false
 }
 
@@ -40,7 +44,13 @@ export function workspaceReducer(state, action) {
         if (action.tab.kind === 'view') {
           tabs = state.tabs.map(tab => (tabKey(tab) === key ? { ...tab, category: action.tab.category } : tab))
         } else if (action.tab.kind === 'graph') {
-          tabs = state.tabs.map(tab => (tabKey(tab) === key ? { ...tab, focusId: action.tab.focusId } : tab))
+          // A new focus starts from the default scope again; the same focus keeps the user's choice.
+          tabs = state.tabs.map(tab => {
+            if (tabKey(tab) !== key) return tab
+            if (tab.focusId === action.tab.focusId) return tab
+            const { scope: _scope, ...rest } = tab
+            return { ...rest, focusId: action.tab.focusId }
+          })
         }
         return { ...state, tabs, activeKey: key }
       }
@@ -61,6 +71,10 @@ export function workspaceReducer(state, action) {
       return state.tabs.some(tab => tabKey(tab) === action.key)
         ? { ...state, activeKey: action.key }
         : state
+    case 'setGraphScope': {
+      if (!GRAPH_SCOPES.includes(action.scope)) return state
+      return { ...state, tabs: state.tabs.map(tab => (tab.kind === 'graph' ? { ...tab, scope: action.scope } : tab)) }
+    }
     case 'setVault': {
       const tabs = state.tabs
         .filter(tab => tab.kind !== 'note' && tab.kind !== 'report')

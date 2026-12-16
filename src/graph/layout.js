@@ -8,6 +8,8 @@ const MAX_SPEED = 20
 const GRID_THRESHOLD = 300
 const ISOLATED_MARGIN = 20
 const CONNECTED_MARGIN = 40
+const ORPHAN_SPACING = 12
+const ORPHAN_ROW_GAP = 12
 
 // Small seeded PRNG so the same graph and seed always start from the same positions.
 function mulberry32(seed) {
@@ -91,8 +93,8 @@ function pullSprings(springs, pos, force) {
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
 
-// Deterministic force-directed layout. Nodes without edges sit evenly in a row along the
-// bottom; the rest are simulated above it. Returns a Map of id -> { x, y } inside the bounds.
+// Deterministic force-directed layout. Nodes without edges sit evenly in rows along the
+// bottom (wrapping upwards when there are many); the rest are simulated above it. Returns a Map of id -> { x, y } inside the bounds.
 export function layoutGraph(graph, { width = 1000, height = 700, ticks = 300, seed = 1 } = {}) {
   const positions = new Map()
   const index = new Map()
@@ -103,14 +105,24 @@ export function layoutGraph(graph, { width = 1000, height = 700, ticks = 300, se
     linked.add(target)
   }
   const isolated = graph.nodes.filter((node) => !linked.has(node.id))
-  isolated.forEach((node, i) => {
-    positions.set(node.id, { x: ((i + 1) * width) / (isolated.length + 1), y: height - ISOLATED_MARGIN })
-  })
+  // Isolated nodes fill rows from the bottom up, at least ORPHAN_SPACING apart in each row.
+  const perRow = Math.max(1, Math.floor(width / ORPHAN_SPACING) - 1)
+  const orphanRows = Math.ceil(isolated.length / perRow)
+  for (let row = 0; row < orphanRows; row++) {
+    const items = isolated.slice(row * perRow, (row + 1) * perRow)
+    items.forEach((node, i) => {
+      positions.set(node.id, {
+        x: ((i + 1) * width) / (items.length + 1),
+        y: height - ISOLATED_MARGIN - row * ORPHAN_ROW_GAP,
+      })
+    })
+  }
+  const bandHeight = Math.max(0, orphanRows - 1) * ORPHAN_ROW_GAP
 
   const movable = graph.nodes.filter((node) => linked.has(node.id))
   movable.forEach((node, i) => index.set(node.id, i))
   const count = movable.length
-  const maxY = Math.max(0, height - CONNECTED_MARGIN)
+  const maxY = Math.max(0, height - CONNECTED_MARGIN - bandHeight)
   const rand = mulberry32(seed)
   const pos = new Float64Array(2 * count)
   const vel = new Float64Array(2 * count)
