@@ -326,6 +326,7 @@ describe('shell', () => {
 const FLOOR_FILES = [
   'src/styles/app/App.css',
   'src/styles/shell/shell.css',
+  'src/styles/shell/graph.css',
   ...walk('src/styles/pages', (p) => p.endsWith('.css')),
 ]
 // { 'file | selector': 'reason' } for small sizes that are deliberately not mono.
@@ -336,6 +337,8 @@ const FLOOR_ALLOW = {
   [`${FM} | .flow-map-node-check`]: 'SVG check glyph in viewBox units, scales with the graph',
   [`${FM} | .flow-map-node-label`]: 'SVG label in viewBox units, scales with the graph',
 }
+const GV = 'src/styles/shell/graph.css'
+FLOOR_ALLOW[`${GV} | .rb-shell .rb-graph__label`] = 'SVG label in viewBox units, scales with the graph'
 const SIZE_TOKENS = { '--text-mono': 14, '--text-small': 15, '--text-base': 17 }
 
 function sizeInPx(value) {
@@ -452,6 +455,7 @@ const ACTIVE_FILL_SELECTORS = [
   '.cta-button',
   '.toggle-btn.active',
   '.toggle-btn.active:hover',
+  '.rb-shell .rb-graph__choice:has(input:checked)',
   '.copy-btn',
   '.encode-btn',
   '.btn-primary',
