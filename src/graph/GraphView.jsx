@@ -14,6 +14,10 @@ const DRAG_THRESHOLD = 3
 
 const FULL_VIEW = { x: 0, y: 0, w: WIDTH, h: HEIGHT }
 
+const MIN_FIT_WIDTH = 300
+const FIT_PAD_X = 70
+const FIT_PAD_Y = 45
+
 const radiusOf = (degree) => Math.min(14, 4 + 2 * Math.sqrt(degree))
 
 // Zooms a viewBox by `factor` (>1 zooms in) keeping the point (fx, fy), given as fractions
@@ -22,6 +26,29 @@ function zoomView(view, factor, fx = 0.5, fy = 0.5) {
   const w = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, view.w / factor))
   const h = (w * HEIGHT) / WIDTH
   return { x: view.x + (view.w - w) * fx, y: view.y + (view.h - h) * fy, w, h }
+}
+
+// A view that frames the laid-out nodes with room for dots and labels, at the layout's aspect,
+// never smaller than MIN_FIT_WIDTH and never outside the layout space.
+function fitView(positions) {
+  const points = [...positions.values()]
+  if (points.length === 0) return FULL_VIEW
+  const xs = points.map((p) => p.x)
+  const ys = points.map((p) => p.y)
+  const minX = Math.min(...xs)
+  const maxX = Math.max(...xs)
+  const minY = Math.min(...ys)
+  const maxY = Math.max(...ys)
+  const need = Math.max(
+    maxX - minX + 2 * FIT_PAD_X,
+    ((maxY - minY + 2 * FIT_PAD_Y) * WIDTH) / HEIGHT,
+    MIN_FIT_WIDTH,
+  )
+  const w = Math.min(WIDTH, need)
+  const h = (w * HEIGHT) / WIDTH
+  const x = Math.min(WIDTH - w, Math.max(0, (minX + maxX) / 2 - w / 2))
+  const y = Math.min(HEIGHT - h, Math.max(0, (minY + maxY) / 2 - h / 2))
+  return { x, y, w, h }
 }
 
 const viewBoxOf = (view) => `${view.x} ${view.y} ${view.w} ${view.h}`
@@ -52,8 +79,9 @@ export default function GraphView({ notes, focusId = null, onOpenNote }) {
   const positions = useMemo(() => layoutGraph(graph, { width: WIDTH, height: HEIGHT }), [signature])
 
   // The view belongs to one layout: a new structure starts from the full view again.
-  const [viewState, setViewState] = useState({ signature, view: FULL_VIEW })
-  const view = viewState.signature === signature ? viewState.view : FULL_VIEW
+  const fitted = useMemo(() => fitView(positions), [positions])
+  const [viewState, setViewState] = useState({ signature, view: fitted })
+  const view = viewState.signature === signature ? viewState.view : fitted
   const setView = (next) => setViewState({ signature, view: next })
 
   const hasNotes = notes.length > 0
@@ -75,13 +103,13 @@ export default function GraphView({ notes, focusId = null, onOpenNote }) {
       const factor = event.deltaY < 0 ? WHEEL_STEP : 1 / WHEEL_STEP
       const [fx, fy] = cursorFraction(event.clientX, event.clientY)
       setViewState((prev) => {
-        const current = prev.signature === signature ? prev.view : FULL_VIEW
+        const current = prev.signature === signature ? prev.view : fitted
         return { signature, view: zoomView(current, factor, fx, fy) }
       })
     }
     svg.addEventListener('wheel', onWheel, { passive: false })
     return () => svg.removeEventListener('wheel', onWheel)
-  }, [signature, hasNotes])
+  }, [signature, hasNotes, fitted])
 
   const onPointerDown = (event) => {
     if (event.button !== 0) return
@@ -153,7 +181,7 @@ export default function GraphView({ notes, focusId = null, onOpenNote }) {
           <div className="rb-graph__zoom">
             <button type="button" className="rb-button" onClick={() => zoom(BUTTON_STEP)}>Zoom in</button>
             <button type="button" className="rb-button" onClick={() => zoom(1 / BUTTON_STEP)}>Zoom out</button>
-            <button type="button" className="rb-button" onClick={() => setView(FULL_VIEW)}>Reset view</button>
+            <button type="button" className="rb-button" onClick={() => setView(fitted)}>Reset view</button>
           </div>
         </div>
         {capped && (
@@ -235,7 +263,7 @@ export default function GraphView({ notes, focusId = null, onOpenNote }) {
                 className={node.id === focusId ? 'rb-graph__item is-focus' : 'rb-graph__item'}
                 onClick={() => open(node.id)}
               >
-                {`${node.title}, ${node.degree} links`}
+                {`${node.title}, ${node.degree} ${node.degree === 1 ? 'link' : 'links'}`}
               </button>
             </li>
           ))}

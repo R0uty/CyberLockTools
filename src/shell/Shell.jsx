@@ -729,7 +729,7 @@ export default function Shell({ store, storageKind }) {
               ) : null}
               {activeTab.kind === 'graph' ? (
                 <Suspense fallback={<p className="rb-main__placeholder" role="status">Loading graph…</p>}>
-                  <GraphView notes={notes} focusId={activeTab.focusId} onOpenNote={openNote} />
+                  <GraphView key={activeTab.focusId ?? 'none'} notes={notes} focusId={activeTab.focusId} onOpenNote={openNote} />
                 </Suspense>
               ) : null}
               {activeTab.kind !== 'note' && activeTab.kind !== 'report' && activeTab.kind !== 'graph' ? (

@@ -59,7 +59,7 @@ describe('GraphView list', () => {
   it('sorts by degree then title and labels with the link count', () => {
     render(<GraphView notes={chain()} focusId={null} onOpenNote={() => {}} />)
     expect(listButtons().map((b) => b.textContent)).toEqual([
-      'B, 2 links', 'C, 2 links', 'A, 1 links', 'D, 1 links', 'E, 0 links',
+      'B, 2 links', 'C, 2 links', 'A, 1 link', 'D, 1 link', 'E, 0 links',
     ])
   })
 
@@ -69,7 +69,7 @@ describe('GraphView list', () => {
     fireEvent.click(screen.getByRole('button', { name: 'E, 0 links' }))
     expect(onOpenNote).toHaveBeenLastCalledWith('E')
     // Native buttons: the browser turns Enter into a click, and they are reachable by Tab.
-    const button = screen.getByRole('button', { name: 'D, 1 links' })
+    const button = screen.getByRole('button', { name: 'D, 1 link' })
     expect(button.tagName).toBe('BUTTON')
     expect(button.tabIndex).toBe(0)
     fireEvent.click(button)
@@ -141,5 +141,17 @@ describe('GraphView zoom', () => {
     expect(graphSvg().getAttribute('viewBox')).not.toMatch(/NaN/)
     fireEvent.click(screen.getByRole('button', { name: 'Reset view' }))
     expect(graphSvg().getAttribute('viewBox')).toBe(first)
+  })
+
+  it('fits a small graph: the initial viewBox is narrower than the layout space', () => {
+    render(<GraphView notes={[mk('A', '[[B]]'), mk('B')]} focusId={null} onOpenNote={() => {}} />)
+    const [x, y, w, h] = graphSvg().getAttribute('viewBox').split(' ').map(Number)
+    expect(w).toBeLessThan(1000)
+    expect(w).toBeGreaterThanOrEqual(300)
+    expect(h).toBeCloseTo(w * 0.7)
+    expect(x).toBeGreaterThanOrEqual(0)
+    expect(y).toBeGreaterThanOrEqual(0)
+    expect(x + w).toBeLessThanOrEqual(1000)
+    expect(y + h).toBeLessThanOrEqual(700)
   })
 })

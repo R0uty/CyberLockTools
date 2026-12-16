@@ -75,9 +75,10 @@
 }
 
 .rb-shell .rb-graph__svg {
-  flex: 1 1 0;
+  flex: 0 0 auto;
   width: 100%;
-  min-height: 18rem;
+  aspect-ratio: 10 / 7;
+  max-height: 100%;
   background: var(--plate);
   border: 1px solid var(--rule);
   border-radius: 2px;

@@ -209,6 +209,21 @@ describe('Shell', () => {
       expect(await screen.findByText('Around this note')).toBeTruthy()
     })
 
+    it('re-centres on the current note when reopened from Whole vault', async () => {
+      const store = createMemoryStore()
+      const v = await store.createVault({ name: 'acme', kind: 'engagement' })
+      await store.putNote(createNote({ vaultId: v.id, path: 'Alpha.md', body: '# Alpha\n[[Beta]]' }))
+      await store.putNote(createNote({ vaultId: v.id, path: 'Beta.md', body: '# Beta' }))
+      render(<Shell store={store} storageKind="indexeddb" />)
+      fireEvent.click(await screen.findByRole('button', { name: 'Graph' }))
+      await screen.findByText('Around this note')
+      expect(screen.getByRole('radio', { name: 'Whole vault' }).checked).toBe(true)
+      fireEvent.click(await screen.findByRole('treeitem', { name: 'Alpha' }))
+      await screen.findByRole('tab', { name: /Alpha/, selected: true })
+      fireEvent.click(screen.getByRole('button', { name: 'Graph' }))
+      await waitFor(() => expect(screen.getByRole('radio', { name: 'Around this note' }).checked).toBe(true))
+    })
+
     it('opens a note from the graph list', async () => {
       await setupGraph()
       fireEvent.click(screen.getByRole('button', { name: 'Graph' }))
