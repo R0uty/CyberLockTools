@@ -2,12 +2,67 @@
 
 const ACTIVITY = ['pointerdown', 'keydown', 'focus']
 const CHANNEL = 'rootbook-lock'
-const MESSAGE = 'lock-change'
+const LOCK_CHANGE = 'lock-change'
+const ACTIVITY_MESSAGE = 'activity'
+// Activity is shared with other tabs at most this often.
+const SHARE_EVERY_MS = 10000
+
+// One channel per tab, shared by lock-change and activity listeners. A channel never receives
+// its own messages, so what this tab posts reaches only other tabs.
+let channel = null
+const lockListeners = new Set()
+const activityListeners = new Set()
+
+function channelClass() {
+  return typeof globalThis.BroadcastChannel === 'function' ? globalThis.BroadcastChannel : null
+}
+
+function openChannel() {
+  if (channel) return channel
+  const Channel = channelClass()
+  if (!Channel) return null
+  channel = new Channel(CHANNEL)
+  channel.onmessage = (event) => {
+    const type = event?.data?.type
+    const listeners = type === LOCK_CHANGE ? lockListeners : type === ACTIVITY_MESSAGE ? activityListeners : null
+    if (listeners) for (const listener of [...listeners]) listener()
+  }
+  return channel
+}
+
+function releaseChannel() {
+  if (channel && lockListeners.size === 0 && activityListeners.size === 0) {
+    channel.close()
+    channel = null
+  }
+}
+
+function subscribe(listeners, callback) {
+  if (!openChannel()) return () => {}
+  listeners.add(callback)
+  return () => {
+    listeners.delete(callback)
+    releaseChannel()
+  }
+}
+
+function post(message) {
+  if (channel) {
+    channel.postMessage(message)
+    return
+  }
+  const Channel = channelClass()
+  if (!Channel) return
+  const once = new Channel(CHANNEL)
+  once.postMessage(message)
+  once.close()
+}
 
 /**
- * Calls `onIdle` once after `minutes` with no pointer, key or focus activity. Elapsed time is
- * read from `now()`, on an interval and whenever the page becomes visible again, so a laptop
- * that slept past the limit locks as soon as it wakes. 0 minutes means never.
+ * Calls `onIdle` once after `minutes` with no pointer, key or focus activity in any Rootbook tab,
+ * so an idle background tab never locks the one in use. Elapsed time is read from `now()`, on an
+ * interval and whenever the page becomes visible again, so a laptop that slept past the limit
+ * locks as soon as it wakes. 0 minutes means never.
  *
  * @returns {() => void} stop
  */
@@ -16,6 +71,7 @@ export function startAutoLock({ minutes, onIdle, target = window, now = Date.now
   const limit = minutes * 60000
   const doc = target.document ?? target
   let last = now()
+  let lastShared = -Infinity
   let stopped = false
 
   const expired = () => now() - last >= limit
@@ -29,8 +85,15 @@ export function startAutoLock({ minutes, onIdle, target = window, now = Date.now
   // The first event after a long sleep (often focus) must lock, not reset the clock.
   const onActivity = () => {
     if (stopped) return
-    if (expired()) fire()
-    else last = now()
+    if (expired()) {
+      fire()
+      return
+    }
+    last = now()
+    if (last - lastShared >= SHARE_EVERY_MS) {
+      lastShared = last
+      post({ type: ACTIVITY_MESSAGE })
+    }
   }
   const onVisibility = () => {
     if (doc.visibilityState !== 'hidden') check()
@@ -39,6 +102,9 @@ export function startAutoLock({ minutes, onIdle, target = window, now = Date.now
   // Capture, so focus on any element counts (it does not bubble).
   for (const type of ACTIVITY) target.addEventListener(type, onActivity, true)
   doc.addEventListener('visibilitychange', onVisibility)
+  const unsubscribe = subscribe(activityListeners, () => {
+    if (!stopped) last = now()
+  })
   const timer = setInterval(check, checkEveryMs)
 
   function stop() {
@@ -47,51 +113,19 @@ export function startAutoLock({ minutes, onIdle, target = window, now = Date.now
     clearInterval(timer)
     for (const type of ACTIVITY) target.removeEventListener(type, onActivity, true)
     doc.removeEventListener('visibilitychange', onVisibility)
+    unsubscribe()
   }
   return stop
 }
 
-// One channel per tab for listening; a channel never receives its own messages, so this tab's
-// announcements reach only other tabs.
-let channel = null
-const listeners = new Set()
-
-function channelClass() {
-  return typeof globalThis.BroadcastChannel === 'function' ? globalThis.BroadcastChannel : null
-}
-
 /** Tells every other Rootbook tab that the lock changed (locked, turned on or off, rekeyed). */
 export function announceLockChange() {
-  if (channel) {
-    channel.postMessage({ type: MESSAGE })
-    return
-  }
-  const Channel = channelClass()
-  if (!Channel) return
-  const once = new Channel(CHANNEL)
-  once.postMessage({ type: MESSAGE })
-  once.close()
+  post({ type: LOCK_CHANGE })
 }
 
 /** Calls back when another tab announces a lock change. Returns unsubscribe. */
 export function onLockChange(callback) {
-  const Channel = channelClass()
-  if (!Channel) return () => {}
-  if (!channel) {
-    channel = new Channel(CHANNEL)
-    channel.onmessage = (event) => {
-      if (event?.data?.type !== MESSAGE) return
-      for (const listener of [...listeners]) listener()
-    }
-  }
-  listeners.add(callback)
-  return () => {
-    listeners.delete(callback)
-    if (listeners.size === 0 && channel) {
-      channel.close()
-      channel = null
-    }
-  }
+  return subscribe(lockListeners, callback)
 }
 
 // Set once the open store is encrypted, so pages outside the vault (Lab Notes) stop writing plain text.

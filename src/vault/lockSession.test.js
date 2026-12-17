@@ -26,9 +26,13 @@ describe('startAutoLock', () => {
   let target
   beforeEach(() => {
     vi.useFakeTimers()
+    vi.stubGlobal('BroadcastChannel', fakeChannels().FakeChannel)
     target = new EventTarget()
   })
-  afterEach(() => vi.useRealTimers())
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+  })
 
   it('calls onIdle once after the given minutes without activity', () => {
     const onIdle = vi.fn()
@@ -157,6 +161,62 @@ describe('lock change channel', () => {
     const unsubscribe = onLockChange(vi.fn())
     expect(() => announceLockChange()).not.toThrow()
     expect(() => unsubscribe()).not.toThrow()
+  })
+})
+
+describe('auto-lock across tabs', () => {
+  let channels
+  beforeEach(() => {
+    vi.useFakeTimers()
+    channels = fakeChannels()
+    vi.stubGlobal('BroadcastChannel', channels.FakeChannel)
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+  })
+
+  it('counts activity in another tab, so an idle background tab does not lock the busy one', () => {
+    const target = new EventTarget()
+    const onIdle = vi.fn()
+    const stop = startAutoLock({ minutes: 1, onIdle, target, checkEveryMs: 1000 })
+    const otherTab = new channels.FakeChannel('rootbook-lock')
+    vi.advanceTimersByTime(50000)
+    otherTab.postMessage({ type: 'activity' })
+    vi.advanceTimersByTime(50000)
+    expect(onIdle).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(10000)
+    expect(onIdle).toHaveBeenCalledTimes(1)
+    stop()
+    otherTab.close()
+    expect(channels.open.size).toBe(0)
+  })
+
+  it('tells other tabs about activity here, at most every 10 seconds', () => {
+    const target = new EventTarget()
+    const stop = startAutoLock({ minutes: 5, onIdle: vi.fn(), target, checkEveryMs: 1000 })
+    const otherTab = new channels.FakeChannel('rootbook-lock')
+    const heard = vi.fn()
+    otherTab.onmessage = heard
+    target.dispatchEvent(new Event('keydown'))
+    target.dispatchEvent(new Event('keydown'))
+    expect(heard).toHaveBeenCalledTimes(1)
+    expect(heard.mock.calls[0][0].data).toEqual({ type: 'activity' })
+    vi.advanceTimersByTime(10000)
+    target.dispatchEvent(new Event('pointerdown'))
+    expect(heard).toHaveBeenCalledTimes(2)
+    stop()
+    otherTab.close()
+  })
+
+  it('does not treat activity as a lock change', () => {
+    const callback = vi.fn()
+    const unsubscribe = onLockChange(callback)
+    const otherTab = new channels.FakeChannel('rootbook-lock')
+    otherTab.postMessage({ type: 'activity' })
+    expect(callback).not.toHaveBeenCalled()
+    unsubscribe()
+    otherTab.close()
   })
 })
 
