@@ -182,6 +182,20 @@ describe('LockDialog, setup', () => {
     expect((await reopen(ctx)).locked).toBe(true)
   })
 
+  it('names the note that would not save when turning on is stopped', async () => {
+    const ctx = await plainStore()
+    const { reload } = renderDialog({ mode: 'setup', store: ctx.store, beforeChange: async () => ({ unsaved: ['F-03'] }) })
+    fill('Passphrase', PW)
+    fill('Repeat passphrase', PW)
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    await screen.findByLabelText('Recovery key')
+    fireEvent.click(screen.getByLabelText('I have saved my recovery key somewhere safe'))
+    fireEvent.click(screen.getByRole('button', { name: 'Turn on lock' }))
+    expect((await screen.findByRole('alert')).textContent).toBe('Could not save “F-03”, so Rootbook did not turn on the lock. Try again.')
+    expect(reload).not.toHaveBeenCalled()
+    expect((await reopen(ctx)).kind).toBe('indexeddb')
+  })
+
   it('Copy writes the key to the clipboard and says Copied.', async () => {
     const { store } = await plainStore()
     const writeText = vi.fn(async () => {})
@@ -232,6 +246,17 @@ describe('LockDialog, manage', () => {
     fill('Passphrase', PW)
     fireEvent.click(screen.getByRole('button', { name: 'Turn off lock' }))
     expect((await screen.findByRole('alert')).textContent).toBe('Could not save your changes, so Rootbook did not turn off the lock. Try again.')
+    expect(reload).not.toHaveBeenCalled()
+    expect((await reopen(ctx)).locked).toBe(true)
+  })
+
+  it('names the notes that would not save when turning off is stopped', async () => {
+    const ctx = await lockedStore()
+    const { reload } = renderDialog({ mode: 'manage', store: ctx.store, beforeChange: async () => ({ unsaved: ['F-03', 'Plan'] }) })
+    fireEvent.click(screen.getByRole('button', { name: 'Turn off lock' }))
+    fill('Passphrase', PW)
+    fireEvent.click(screen.getByRole('button', { name: 'Turn off lock' }))
+    expect((await screen.findByRole('alert')).textContent).toBe('Could not save “F-03” and “Plan”, so Rootbook did not turn off the lock. Try again.')
     expect(reload).not.toHaveBeenCalled()
     expect((await reopen(ctx)).locked).toBe(true)
   })

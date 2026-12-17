@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { announceLockChange, announceLockSettings, isNotesLocked, onLockChange, onLockSettings, setNotesLocked, startAutoLock } from './lockSession.js'
+import { announceLockChange, announceLockSettings, isNotesLocked, notSavedMessage, onLockChange, onLockSettings, setNotesLocked, startAutoLock } from './lockSession.js'
 
 // An in-memory BroadcastChannel, so tests never reach other test workers.
 function fakeChannels() {
@@ -262,5 +262,13 @@ describe('notes locked flag', () => {
     expect(isNotesLocked()).toBe(true)
     setNotesLocked(false)
     expect(isNotesLocked()).toBe(false)
+  })
+})
+
+describe('notSavedMessage', () => {
+  it('names one, two or more notes', () => {
+    expect(notSavedMessage(['A'], 'lock')).toBe('Could not save “A”, so Rootbook did not lock. Try again.')
+    expect(notSavedMessage(['A', 'B'], 'lock')).toBe('Could not save “A” and “B”, so Rootbook did not lock. Try again.')
+    expect(notSavedMessage(['A', 'B', 'C'], 'turn off the lock')).toBe('Could not save “A”, “B” and “C”, so Rootbook did not turn off the lock. Try again.')
   })
 })

@@ -1010,6 +1010,58 @@ describe('Shell lock', () => {
     }
   })
 
+  // F-03's save fails after it is closed (F-04 opened), leaving a draft in Shell.
+  async function closedNoteWithFailedDraft(store, reload) {
+    const v = await store.createVault({ name: 'acme', kind: 'engagement' })
+    const note = await store.putNote(createNote({ vaultId: v.id, path: 'F-03.md', body: '# F-03' }))
+    await store.putNote(createNote({ vaultId: v.id, path: 'F-04.md', body: '# F-04' }))
+    const putNote = store.putNote
+    const control = { failing: true }
+    store.putNote = (n) => (control.failing ? Promise.reject(new Error('disk full')) : putNote(n))
+    render(<Shell store={store} storageKind="indexeddb" reload={reload} />)
+    fireEvent.click(await screen.findByRole('treeitem', { name: 'F-03' }))
+    await screen.findByLabelText('Note text')
+    setEditorText('Note text', 'closed draft text')
+    fireEvent.click(screen.getByRole('treeitem', { name: 'F-04' }))
+    await waitFor(() => expect(getEditorText('Note text')).toBe('# F-04'))
+    // Let the failed save of F-03 land as a draft.
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    return { note, control }
+  }
+
+  it('Lock now refuses and names a closed note whose draft will not save, then saves it once it can', async () => {
+    const store = encryptedStore()
+    const reload = vi.fn()
+    const feedback = listenFeedback()
+    try {
+      const { note, control } = await closedNoteWithFailedDraft(store, reload)
+      fireEvent.click(screen.getByRole('button', { name: 'Lock now' }))
+      await waitFor(() => expect(feedback.seen).toEqual([
+        expect.objectContaining({ message: 'Could not save “F-03”, so Rootbook did not lock. Try again.', type: 'error' }),
+      ]))
+      expect(reload).not.toHaveBeenCalled()
+      control.failing = false
+      fireEvent.click(screen.getByRole('button', { name: 'Lock now' }))
+      await waitFor(() => expect(reload).toHaveBeenCalledTimes(1))
+      expect((await store.getNote(note.id)).body).toBe('closed draft text')
+    } finally {
+      feedback.stop()
+    }
+  })
+
+  it('auto-lock still locks when a closed note’s draft will not save', async () => {
+    const store = encryptedStore(1)
+    const reload = vi.fn()
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      await closedNoteWithFailedDraft(store, reload)
+      await act(async () => { await vi.advanceTimersByTimeAsync(2 * 60000) })
+      await waitFor(() => expect(reload).toHaveBeenCalledTimes(1))
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('Lock now gives up after 5 seconds on a save that never settles, without locking', async () => {
     const store = encryptedStore()
     const v = await store.createVault({ name: 'acme', kind: 'engagement' })

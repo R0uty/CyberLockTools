@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react'
 import { passphraseProblem } from '../backup/backupFile.js'
 import { AUTO_LOCK_CHOICES, changePassphrase, disableLock, newRecoveryKey, prepareLock, setAutoLock } from './lockLifecycle.js'
-import { announceLockChange, announceLockSettings } from './lockSession.js'
+import { announceLockChange, announceLockSettings, notSavedMessage } from './lockSession.js'
 import '../styles/shell/shell.css'
 import '../styles/shell/lock.css'
 
@@ -15,12 +15,22 @@ const TITLES = { setup: 'Lock notes with a passphrase', manage: 'Lock settings',
 const FIRST_VIEW = { setup: 'passphrase', manage: 'main', change: 'passphrase' }
 const FOCUSABLE = 'input, button, select, textarea, [tabindex]:not([tabindex="-1"])'
 
+// `beforeChange` resolves true (or nothing) to go on, false when saves failed, or
+// `{ unsaved: [titles] }` naming closed notes whose text would not save.
+async function savesProblem(beforeChange, action, generic) {
+  const result = beforeChange ? await beforeChange() : true
+  if (result === false) return generic
+  if (result?.unsaved?.length) return notSavedMessage(result.unsaved, action)
+  return null
+}
+
 const autoLockLabel = (minutes) => (minutes === 0 ? 'Never' : `${minutes} minutes`)
 const autoLockStatus = (minutes) => (minutes === 0 ? 'Auto-lock is off.' : `Auto-lock set to ${minutes} minutes.`)
 
 /**
  * `beforeChange` (Shell's settle-saves) runs before turn on and turn off: once either lands, the
- * store in this tab refuses writes, so pending text must be saved first. Resolving false stops.
+ * store in this tab refuses writes, so pending text must be saved first. Resolving false, or
+ * `{ unsaved: [titles] }`, stops.
  *
  * Turns the vault lock on (`setup`), manages it (`manage`), or sets a new passphrase after a
  * recovery-key unlock (`change`). Passphrases and recovery keys live only in this component's
@@ -205,8 +215,9 @@ export default function LockDialog({ mode, store, onClose, onBackup, reload, onL
     event.preventDefault()
     if (!saved || !commitRef.current) return
     return attempt('Encrypting your notes…', async () => {
-      if (beforeChange && (await beforeChange()) === false) {
-        if (!cancelledRef.current) setError(NOT_TURNED_ON)
+      const problem = await savesProblem(beforeChange, 'turn on the lock', NOT_TURNED_ON)
+      if (problem) {
+        if (!cancelledRef.current) setError(problem)
         return
       }
       await commitRef.current()
@@ -252,8 +263,9 @@ export default function LockDialog({ mode, store, onClose, onBackup, reload, onL
   const turnOff = (event) => {
     event.preventDefault()
     return attempt('Decrypting your notes…', async () => {
-      if (beforeChange && (await beforeChange()) === false) {
-        if (!cancelledRef.current) fail(NOT_TURNED_OFF)
+      const problem = await savesProblem(beforeChange, 'turn off the lock', NOT_TURNED_OFF)
+      if (problem) {
+        if (!cancelledRef.current) fail(problem)
         return
       }
       await disableLock(store, passphrase)

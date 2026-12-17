@@ -149,6 +149,16 @@ export function onLockSettings(callback) {
   return subscribe(settingsListeners, callback)
 }
 
+/**
+ * The message for a lock step stopped by notes that would not save, naming them:
+ * "Could not save “A” and “B”, so Rootbook did not <action>. Try again."
+ */
+export function notSavedMessage(titles, action) {
+  const quoted = titles.map((title) => `“${title}”`)
+  const list = quoted.length > 1 ? `${quoted.slice(0, -1).join(', ')} and ${quoted.at(-1)}` : quoted.join('')
+  return `Could not save ${list}, so Rootbook did not ${action}. Try again.`
+}
+
 // Set once the open store is encrypted, so pages outside the vault (Lab Notes) stop writing plain text.
 let notesLocked = false
 

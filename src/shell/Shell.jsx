@@ -19,7 +19,7 @@ import { parseFrontmatter, sanitizeFileName, titleFromPath } from '../vault/note
 import { resolveLink } from '../vault/links.js'
 import { engagementFolderName, engagementFor, engagementTemplate, findEngagements, findingTemplate } from '../vault/engagement.js'
 import { titleForSlug } from '../blocks/toolSlugs.js'
-import { announceLockChange, onLockChange, onLockSettings, startAutoLock } from '../vault/lockSession.js'
+import { announceLockChange, notSavedMessage, onLockChange, onLockSettings, startAutoLock } from '../vault/lockSession.js'
 import { showFeedback } from '../utils/feedback'
 import '../styles/shell/shell.css'
 
@@ -139,8 +139,10 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
     showFeedback(DAMAGED, 'error')
   }, [store, vaults, notes])
 
-  // Saves pending text and waits for every save in flight, for at most LOCK_WAIT_MS.
-  // Resolves true only when everything saved.
+  // Saves pending text, waits for every save in flight, then tries once more to save the
+  // drafts of closed notes whose save failed (a reload would drop them), all within
+  // LOCK_WAIT_MS. Resolves true when everything saved, `{ unsaved: [titles] }` when only
+  // closed-note drafts would not save, else false.
   const settleSaves = async () => {
     const earlier = [...writesRef.current]
     let timer
@@ -155,13 +157,43 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
         flushed = false
       }
       const results = await Promise.allSettled([...earlier, ...writesRef.current])
-      return flushed && results.every((result) => result.status === 'fulfilled')
+      if (!flushed) return false
+      // A save that failed just now hands its text over as a draft a moment later.
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      const unsaved = await saveDrafts()
+      if (unsaved.length > 0) return { unsaved }
+      return results.every((result) => result.status === 'fulfilled')
     })()
     try {
       return await Promise.race([work, timeout])
     } finally {
       clearTimeout(timer)
     }
+  }
+
+  // Saves each closed note's draft once; resolves to the titles of those that would not save.
+  // The open note's draft is left to its pane, whose text may be newer.
+  const saveDrafts = async () => {
+    const openId = flushRef.current ? activeNoteIdRef.current : null
+    const ids = Object.keys(draftsRef.current).filter((id) => id !== openId)
+    const titles = await Promise.all(ids.map(async (id) => {
+      const body = draftsRef.current[id]
+      if (body === undefined) return null
+      let note = null
+      try {
+        note = await store.getNote(id)
+        if (!note) {
+          // Deleted meanwhile: there is nothing left to restore the draft into.
+          updateDrafts(withoutDraft(id))
+          return null
+        }
+        await saveNote({ ...note, body })
+        return null
+      } catch {
+        return note ? titleFromPath(note.path) : 'Note'
+      }
+    }))
+    return titles.filter((title) => title !== null)
   }
 
   // Saves what was just typed, tells other tabs, then reloads into the unlock screen.
@@ -171,9 +203,9 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
     if (lockingRef.current) return
     lockingRef.current = true
     const saved = await settleSaves()
-    if (!saved && !force) {
+    if (saved !== true && !force) {
       lockingRef.current = false
-      showFeedback(NOT_LOCKED, 'error')
+      showFeedback(saved?.unsaved ? notSavedMessage(saved.unsaved, 'lock') : NOT_LOCKED, 'error')
       return
     }
     announceLockChange()
@@ -243,6 +275,10 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
 
   const activeTab = workspace.tabs.find((tab) => tabKey(tab) === workspace.activeKey) ?? null
   const activeNote = activeTab?.kind === 'note' ? notesById.get(activeTab.noteId) ?? null : null
+  const activeNoteIdRef = useRef(null)
+  useEffect(() => {
+    activeNoteIdRef.current = activeNote?.id ?? null
+  })
 
   const openTab = useCallback((tab) => {
     dispatch({ type: 'open', tab })
