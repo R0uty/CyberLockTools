@@ -149,6 +149,19 @@ function makeStore(db, session) {
   // The lock this session belongs to; every encrypted write checks it is still the stored one.
   const lockId = session?.lockId ?? null
   const getMeta = (key) => run(db, 'meta', 'readonly', (tx) => tx.objectStore('meta').get(key))
+  // Ids of sealed records that would not open, so listings skip them instead of failing whole.
+  const damaged = new Set()
+
+  // Opens each record; one that fails is left out and remembered, the rest are returned.
+  async function openEach(kind, records, openOne) {
+    const results = await Promise.allSettled(records.map((rec) => openOne(session, rec)))
+    const opened = []
+    results.forEach((result, i) => {
+      if (result.status === 'fulfilled') opened.push(result.value)
+      else damaged.add(`${kind}:${records[i]?.id}`)
+    })
+    return opened
+  }
 
   const common = {
     kind: 'indexeddb',
@@ -163,6 +176,11 @@ function makeStore(db, session) {
     },
 
     getMeta,
+
+    /** How many sealed records listings have skipped because they would not open. */
+    damagedCount() {
+      return damaged.size
+    },
 
     async setMeta(key, value) {
       await run(db, 'meta', 'readwrite', (tx) => tx.objectStore('meta').put(value, key))
@@ -233,7 +251,7 @@ function makeStore(db, session) {
 
     async listVaults() {
       const all = await run(db, 'vaults', 'readonly', (tx) => tx.objectStore('vaults').getAll())
-      const vaults = await Promise.all(all.map((rec) => openVault(session, rec)))
+      const vaults = await openEach('vault', all, openVault)
       return vaults.sort(byCreatedAt)
     },
 
@@ -248,7 +266,7 @@ function makeStore(db, session) {
       const all = await run(db, 'notes', 'readonly', (tx) =>
         tx.objectStore('notes').index('vaultId').getAll(vaultId),
       )
-      const notes = await Promise.all(all.map((rec) => openNote(session, rec)))
+      const notes = await openEach('note', all, openNote)
       return notes.sort(byPath)
     },
 

@@ -201,6 +201,40 @@ describe('vault lock', () => {
     expect(await rawAll(store._db, 'vaults')).toEqual(vaultsBefore)
   })
 
+  it('skips records that will not open and counts them, without hiding the rest', async () => {
+    const { store, factory, dbName } = await encryptedStore()
+    const v1 = await store.createVault({ name: 'one', kind: 'personal' })
+    const v2 = await store.createVault({ name: 'two', kind: 'personal' })
+    const good = await store.putNote(createNote({ vaultId: v1.id, path: 'good.md', body: 'fine' }))
+    const bad = await store.putNote(createNote({ vaultId: v1.id, path: 'bad.md', body: 'gone' }))
+    expect(store.damagedCount()).toBe(0)
+    // Corrupt one note and one vault record.
+    const db = await rawOpen(factory, dbName)
+    const notes = await rawAll(db, 'notes')
+    const vaults = await rawAll(db, 'vaults')
+    await new Promise((resolve) => {
+      const tx = db.transaction(['notes', 'vaults'], 'readwrite')
+      const flip = (rec) => ({ ...rec, blob: rec.blob.slice(0, -4) + (rec.blob.endsWith('AAAA') ? 'BBBB' : 'AAAA') })
+      tx.objectStore('notes').put(flip(notes.find((n) => n.id === bad.id)))
+      tx.objectStore('vaults').put(flip(vaults.find((v) => v.id === v2.id)))
+      tx.oncomplete = resolve
+    })
+    db.close()
+
+    expect((await store.listVaults()).map((v) => v.id)).toEqual([v1.id])
+    expect((await store.listNotes(v1.id)).map((n) => n.id)).toEqual([good.id])
+    expect(store.damagedCount()).toBe(2)
+    // Listing again does not count the same records twice.
+    await store.listNotes(v1.id)
+    await store.listVaults()
+    expect(store.damagedCount()).toBe(2)
+  })
+
+  it('a plain store reports no damaged records', async () => {
+    const store = await createIndexedDbStore({ dbName: `t-${crypto.randomUUID()}`, indexedDB: new IDBFactory() })
+    expect(store.damagedCount()).toBe(0)
+  })
+
   it('an encrypted rename onto a taken path rejects PATH_TAKEN and keeps the note', async () => {
     const { store } = await encryptedStore()
     const vault = await store.createVault({ name: 'a', kind: 'personal' })

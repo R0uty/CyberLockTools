@@ -58,6 +58,8 @@ Every note, path and vault name sits in IndexedDB as plain text. Anyone who copi
 - AES-GCM additional data for a blob: `rootbook:v1:vault:<id>` or `rootbook:v1:note:<id>:<vaultId>`, so a blob cannot be moved to another record.
 - `meta` values other than `lock` stay in the clear and must never hold user content (today they hold only the Lab Notes migration marker).
 - `listVaults` and `listNotes` decrypt and sort in JavaScript. All encryption and hashing happens before an IndexedDB transaction opens (an await on WebCrypto would auto-commit it).
+- A record that will not open is skipped, not fatal: listings return the readable ones and the store counts the rest (`damagedCount()`); the shell says once "Some notes could not be decrypted and are hidden." Turning the lock off refuses ("The lock data is damaged.") while any record will not open, so nothing is dropped.
+- Every encrypted write checks, in its own transaction and with a plain read, that the stored lock's `check` is the one the session unlocked (`session.lockId`); else it aborts with `LOCKED_ELSEWHERE`. So a tab that missed the reload after the lock was turned off and on again with a new secret cannot write records sealed under the old one. Rewraps keep `check`.
 
 ### Turn on, turn off, change
 

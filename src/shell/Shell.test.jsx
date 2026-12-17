@@ -954,6 +954,34 @@ describe('Shell lock', () => {
     return { seen, stop: () => window.removeEventListener('app-feedback', onFeedback) }
   }
 
+  it('says once that some notes are hidden when the store skipped damaged records', async () => {
+    const store = encryptedStore()
+    const v = await store.createVault({ name: 'acme', kind: 'engagement' })
+    await store.putNote(createNote({ vaultId: v.id, path: 'F-03.md', body: '# F-03' }))
+    let damaged = 0
+    store.damagedCount = () => damaged
+    const listNotes = store.listNotes
+    store.listNotes = async (id) => {
+      damaged = 1
+      return listNotes(id)
+    }
+    const feedback = listenFeedback()
+    try {
+      render(<Shell store={store} storageKind="indexeddb" reload={vi.fn()} />)
+      await screen.findByRole('treeitem', { name: 'F-03' })
+      await waitFor(() => expect(feedback.seen).toEqual([
+        expect.objectContaining({ message: 'Some notes could not be decrypted and are hidden.', type: 'error' }),
+      ]))
+      // A later listing does not say it again.
+      await store.createVault({ name: 'second', kind: 'personal' })
+      fireEvent.click(screen.getByRole('treeitem', { name: 'F-03' }))
+      await screen.findByLabelText('Note text')
+      expect(feedback.seen).toHaveLength(1)
+    } finally {
+      feedback.stop()
+    }
+  })
+
   it('Lock now keeps the vault open and says so when a pending save fails', async () => {
     const store = encryptedStore()
     const v = await store.createVault({ name: 'acme', kind: 'engagement' })

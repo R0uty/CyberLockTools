@@ -228,6 +228,20 @@ describe('disableLock', () => {
     expect((await reopen(ctx)).locked).toBe(true)
   })
 
+  it('refuses with LOCK_DAMAGED while any record will not open, so turning off drops nothing', async () => {
+    const ctx = await lockedStore()
+    const [rec] = await rawAll(ctx.store._db, 'notes')
+    await new Promise((resolve) => {
+      const tx = ctx.store._db.transaction('notes', 'readwrite')
+      tx.objectStore('notes').put({ ...rec, blob: rec.blob.slice(0, -4) + (rec.blob.endsWith('AAAA') ? 'BBBB' : 'AAAA') })
+      tx.oncomplete = resolve
+    })
+    const notesBefore = await rawAll(ctx.store._db, 'notes')
+    expect(await code(disableLock(ctx.store, PW))).toBe('LOCK_DAMAGED')
+    expect(await rawMeta(ctx.store._db, 'lock')).toBeDefined()
+    expect(await rawAll(ctx.store._db, 'notes')).toEqual(notesBefore)
+  })
+
   it('rejects NOT_LOCKED on a plain or memory store', async () => {
     const { store } = await seeded()
     expect(await code(disableLock(store, PW))).toBe('NOT_LOCKED')

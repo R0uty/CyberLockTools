@@ -43,6 +43,7 @@ const reloadPage = () => window.location.reload()
 // How long locking waits for saves before it gives up.
 const LOCK_WAIT_MS = 5000
 const NOT_LOCKED = 'Could not save your changes, so Rootbook did not lock. Try again.'
+const DAMAGED = 'Some notes could not be decrypted and are hidden.'
 
 export default function Shell({ store, storageKind, reload = reloadPage, initialLockMode = null }) {
   const encrypted = Boolean(store.encrypted)
@@ -129,6 +130,14 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
   useEffect(() => {
     saveWorkspace(workspace)
   }, [workspace])
+
+  // An encrypted store skips records that will not open; say so once per page.
+  const damagedShownRef = useRef(false)
+  useEffect(() => {
+    if (damagedShownRef.current || typeof store.damagedCount !== 'function' || !(store.damagedCount() > 0)) return
+    damagedShownRef.current = true
+    showFeedback(DAMAGED, 'error')
+  }, [store, vaults, notes])
 
   // Saves pending text and waits for every save in flight, for at most LOCK_WAIT_MS.
   // Resolves true only when everything saved.
