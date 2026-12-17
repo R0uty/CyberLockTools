@@ -102,8 +102,10 @@ export default function App({ openStore = openVaultStore, readCases = readWorksp
       )
   }, [openStore, finishBoot])
 
-  // While the unlock screen shows, a lock change in another tab (new passphrase, new recovery key,
-  // lock turned off) reloads this tab so it starts again from the current lock.
+  // While the unlock screen shows, a lock change in another tab (lock turned off, or off and on
+  // again) reloads this tab so it starts again from the current lock. A new passphrase, recovery
+  // key or auto-lock time is announced as lock-settings, which this screen ignores: unlock() reads
+  // the lock again on every try, so only the current secrets work.
   const reloadRef = useRef(reload)
   useEffect(() => {
     reloadRef.current = reload
