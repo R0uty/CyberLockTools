@@ -114,7 +114,7 @@ B is easiest to build, but it trades away the one property that sets the product
 1. [x] Pick the name: **Rootbook** (chosen 2026-12-08).
 2. [ ] Check domain and trademark availability for Rootbook (still unverified).
 3. [x] Phase 0: new shell (three panes, file tree, tabs), the vault storage interface, and migration of existing Lab Notes.
-4. [x] Phase 1: CodeMirror editor, `tool:*` blocks for the 40 tools, command palette. Note: phase 1 ships 6 saved adapters; the other 34 are embedded until phase 1b.
+4. [x] Phase 1: CodeMirror editor, `tool:*` blocks for the 40 tools, command palette. Phase 1b gave all 40 tools saved adapters (done 2026-12-12).
 5. [x] Phase 2: backlinks, graph view, flow templates, report export (Markdown, PDF), search. All done by 2026-12-17.
 6. [ ] Phase 3: accounts (passkeys) and E2EE sync. The threat model is in `docs/security/threat-model.md`. Phase 3a, an encrypted vault backup file, comes first (`docs/superpowers/specs/2026-12-17-rootbook-encrypted-backup-design.md`), then an opt-in lock that encrypts the vault at rest (`docs/superpowers/specs/2026-12-17-rootbook-vault-lock-design.md`); phase 3b, accounts and the sync server, waits on a hosting decision.
 7. [ ] Phase 4: shared team vaults, which need an ADR on key sharing.
