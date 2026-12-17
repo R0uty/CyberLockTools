@@ -1,29 +1,68 @@
 import { normalizePath } from './note.js'
 import { createMemoryStore } from './store.js'
+import { openNote, openVault, sealNote, sealVault, unlock as unlockLock } from './lockCrypto.js'
 
 /** @typedef {import('./store.js').VaultStore} VaultStore */
 
-const DB_VERSION = 1
+const DB_VERSION = 2
+
+const BLOCKED_MESSAGE = 'Rootbook is open in another tab with an older version. Close it and reload.'
+
+function coded(code, message) {
+  const err = new Error(message)
+  err.code = code
+  return err
+}
+
+const pathTaken = (path) => coded('PATH_TAKEN', `Path already exists: ${path}`)
+const lockedElsewhere = () =>
+  coded('LOCKED_ELSEWHERE', 'The vault lock was turned on in another tab. Reload to continue.')
 
 function openDb(factory, dbName) {
   return new Promise((resolve, reject) => {
+    let settled = false
     const request = factory.open(dbName, DB_VERSION)
-    request.onupgradeneeded = () => {
+    request.onupgradeneeded = (event) => {
       const db = request.result
-      db.createObjectStore('vaults', { keyPath: 'id' })
-      const notes = db.createObjectStore('notes', { keyPath: 'id' })
-      notes.createIndex('vault_path', ['vaultId', 'path'], { unique: true })
-      notes.createIndex('vaultId', 'vaultId')
-      db.createObjectStore('meta')
+      if (event.oldVersion < 1) {
+        db.createObjectStore('vaults', { keyPath: 'id' })
+        const notes = db.createObjectStore('notes', { keyPath: 'id' })
+        notes.createIndex('vault_path', ['vaultId', 'path'], { unique: true })
+        notes.createIndex('vaultId', 'vaultId')
+        db.createObjectStore('meta')
+      }
+      if (event.oldVersion < 2) {
+        // Encrypted notes carry pathMac instead of path; each unique index skips the other kind.
+        request.transaction.objectStore('notes').createIndex('vault_pathMac', ['vaultId', 'pathMac'], { unique: true })
+      }
     }
-    request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(request.error)
-    request.onblocked = () => reject(new Error('IndexedDB open blocked'))
+    request.onsuccess = () => {
+      const db = request.result
+      if (settled) {
+        // Already rejected as blocked: do not keep a connection nobody uses.
+        db.close()
+        return
+      }
+      settled = true
+      // Let a newer version in another tab upgrade.
+      db.onversionchange = () => db.close()
+      resolve(db)
+    }
+    request.onerror = () => {
+      if (settled) return
+      settled = true
+      reject(request.error)
+    }
+    request.onblocked = () => {
+      if (settled) return
+      settled = true
+      reject(coded('DB_BLOCKED', BLOCKED_MESSAGE))
+    }
   })
 }
 
 /**
- * Runs `work(stores)` in one transaction and resolves with its return value
+ * Runs `work(tx)` in one transaction and resolves with its return value
  * once the transaction has committed. `work` may return a request, whose
  * result is used, or a plain value.
  */
@@ -43,28 +82,146 @@ function run(db, storeNames, mode, work) {
 }
 
 /**
- * @param {{ dbName?: string, indexedDB?: IDBFactory }} [options]
- * @returns {Promise<VaultStore>}
+ * Plain-mode write: a readwrite transaction over `storeNames` plus `meta` that first reads
+ * `meta['lock']`; its presence aborts the write with LOCKED_ELSEWHERE, so a tab still in plain mode never writes plaintext after
+ * another tab turned the lock on. `write(tx, flags)` may set `flags.taken` on a path clash.
  */
-export async function createIndexedDbStore({ dbName = 'rootbook', indexedDB = globalThis.indexedDB } = {}) {
-  const db = await openDb(indexedDB, dbName)
+async function guardedWrite(db, storeNames, write) {
+  const flags = { locked: false, taken: false }
+  try {
+    await run(db, [...storeNames, 'meta'], 'readwrite', (tx) => {
+      const check = tx.objectStore('meta').get('lock')
+      check.onsuccess = () => {
+        if (check.result !== undefined) {
+          flags.locked = true
+          tx.abort()
+          return
+        }
+        write(tx, flags)
+      }
+    })
+  } catch (err) {
+    if (flags.locked) throw lockedElsewhere()
+    throw err
+  }
+  return flags
+}
 
-  return {
+// A put whose unique-index clash marks the write as taken instead of aborting it.
+function putOrFlag(store, record, flags) {
+  const write = store.put(record)
+  write.onerror = (event) => {
+    if (write.error?.name === 'ConstraintError') {
+      event.preventDefault()
+      flags.taken = true
+    }
+  }
+  return write
+}
+
+const byCreatedAt = (a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0)
+const byPath = (a, b) => a.path.localeCompare(b.path)
+
+/**
+ * @param {IDBDatabase} db
+ * @param {object | null} session vault-lock session from lockCrypto.unlock / createLock
+ * @returns {VaultStore}
+ */
+function makeStore(db, session) {
+  const encrypted = Boolean(session)
+  const getMeta = (key) => run(db, 'meta', 'readonly', (tx) => tx.objectStore('meta').get(key))
+
+  const common = {
     kind: 'indexeddb',
+    encrypted,
+    _db: db,
+    _session: session ?? null,
+
+    async lockInfo() {
+      if (!encrypted) return null
+      const lock = await getMeta('lock')
+      return { autoLockMinutes: lock?.autoLockMinutes, unlockedBy: session.unlockedBy }
+    },
+
+    getMeta,
+
+    async setMeta(key, value) {
+      await run(db, 'meta', 'readwrite', (tx) => tx.objectStore('meta').put(value, key))
+    },
+  }
+
+  if (!encrypted) {
+    return {
+      ...common,
+
+      async listVaults() {
+        const all = await run(db, 'vaults', 'readonly', (tx) => tx.objectStore('vaults').getAll())
+        return all.sort(byCreatedAt)
+      },
+
+      async createVault({ name, kind, id }) {
+        const vault = { id: id ?? crypto.randomUUID(), name, kind, createdAt: new Date().toISOString() }
+        await guardedWrite(db, ['vaults'], (tx) => tx.objectStore('vaults').put(vault))
+        return structuredClone(vault)
+      },
+
+      async listNotes(vaultId) {
+        const all = await run(db, 'notes', 'readonly', (tx) =>
+          tx.objectStore('notes').index('vaultId').getAll(vaultId),
+        )
+        return all.sort(byPath)
+      },
+
+      async getNote(id) {
+        const note = await run(db, 'notes', 'readonly', (tx) => tx.objectStore('notes').get(id))
+        return note ?? null
+      },
+
+      async putNote(note) {
+        const path = normalizePath(note.path)
+        let stored
+        const flags = await guardedWrite(db, ['notes'], (tx, flags) => {
+          const store = tx.objectStore('notes')
+          const read = store.get(note.id)
+          read.onsuccess = () => {
+            const existing = read.result
+            const candidate = {
+              ...structuredClone(note),
+              path,
+              createdAt: existing ? existing.createdAt : note.createdAt,
+              updatedAt: new Date().toISOString(),
+            }
+            // Unique vault_path index: a clash means a different note owns this path.
+            putOrFlag(store, candidate, flags).onsuccess = () => {
+              stored = candidate
+            }
+          }
+        })
+        if (flags.taken) throw pathTaken(path)
+        return stored
+      },
+
+      async deleteNote(id) {
+        await guardedWrite(db, ['notes'], (tx) => tx.objectStore('notes').delete(id))
+      },
+    }
+  }
+
+  // Encrypted: every seal, open and pathMac happens outside a transaction, since awaiting
+  // WebCrypto inside one would let it auto-commit.
+  return {
+    ...common,
 
     async listVaults() {
       const all = await run(db, 'vaults', 'readonly', (tx) => tx.objectStore('vaults').getAll())
-      return all.sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0))
+      const vaults = await Promise.all(all.map((rec) => openVault(session, rec)))
+      return vaults.sort(byCreatedAt)
     },
 
     async createVault({ name, kind, id }) {
-      const vault = {
-        id: id ?? crypto.randomUUID(),
-        name,
-        kind,
-        createdAt: new Date().toISOString(),
-      }
-      await run(db, 'vaults', 'readwrite', (tx) => tx.objectStore('vaults').put(vault))
+      const vault = { id: id ?? crypto.randomUUID(), name, kind, createdAt: new Date().toISOString() }
+      const sealed = await sealVault(session, vault)
+      await run(db, 'vaults', 'readwrite', (tx) => tx.objectStore('vaults').put(sealed))
       return structuredClone(vault)
     },
 
@@ -72,77 +229,80 @@ export async function createIndexedDbStore({ dbName = 'rootbook', indexedDB = gl
       const all = await run(db, 'notes', 'readonly', (tx) =>
         tx.objectStore('notes').index('vaultId').getAll(vaultId),
       )
-      return all.sort((a, b) => a.path.localeCompare(b.path))
+      const notes = await Promise.all(all.map((rec) => openNote(session, rec)))
+      return notes.sort(byPath)
     },
 
     async getNote(id) {
-      const note = await run(db, 'notes', 'readonly', (tx) => tx.objectStore('notes').get(id))
-      return note ?? null
+      const rec = await run(db, 'notes', 'readonly', (tx) => tx.objectStore('notes').get(id))
+      return rec ? openNote(session, rec) : null
     },
 
     async putNote(note) {
       const path = normalizePath(note.path)
-      let stored
-      let taken = false
-      await run(db, 'notes', 'readwrite', (tx) => {
-        const store = tx.objectStore('notes')
-        const read = store.get(note.id)
-        read.onsuccess = () => {
-          const existing = read.result
-          const candidate = {
-            ...structuredClone(note),
-            path,
-            createdAt: existing ? existing.createdAt : note.createdAt,
-            updatedAt: new Date().toISOString(),
-          }
-          const write = store.put(candidate)
-          write.onsuccess = () => {
-            stored = candidate
-          }
-          write.onerror = (event) => {
-            if (write.error?.name === 'ConstraintError') {
-              // Unique vault_path index: a different note owns this path.
-              event.preventDefault()
-              taken = true
-            }
-          }
-        }
-      })
-      if (taken) {
-        const err = new Error(`Path already exists: ${path}`)
-        err.code = 'PATH_TAKEN'
-        throw err
+      const existingRec = await run(db, 'notes', 'readonly', (tx) => tx.objectStore('notes').get(note.id))
+      const existing = existingRec ? await openNote(session, existingRec) : null
+      const candidate = {
+        ...structuredClone(note),
+        path,
+        createdAt: existing ? existing.createdAt : note.createdAt,
+        updatedAt: new Date().toISOString(),
       }
-      return stored
+      const sealed = await sealNote(session, candidate)
+      const flags = { taken: false }
+      // Unique vault_pathMac index: a clash means a different note owns this path.
+      await run(db, 'notes', 'readwrite', (tx) => putOrFlag(tx.objectStore('notes'), sealed, flags))
+      if (flags.taken) throw pathTaken(path)
+      return candidate
     },
 
     async deleteNote(id) {
       await run(db, 'notes', 'readwrite', (tx) => tx.objectStore('notes').delete(id))
     },
-
-    async getMeta(key) {
-      return run(db, 'meta', 'readonly', (tx) => tx.objectStore('meta').get(key))
-    },
-
-    async setMeta(key, value) {
-      await run(db, 'meta', 'readwrite', (tx) => tx.objectStore('meta').put(value, key))
-    },
   }
 }
 
 /**
- * Opens the IndexedDB store, falling back to the in-memory store when
- * IndexedDB is unavailable or fails to open. Never rejects.
+ * Opens the IndexedDB store. With `session`, every record is read and written sealed.
+ *
+ * @param {{ dbName?: string, indexedDB?: IDBFactory, session?: object }} [options]
+ * @returns {Promise<VaultStore & { encrypted: boolean, lockInfo: () => Promise<null | { autoLockMinutes: number, unlockedBy: string }> }>}
+ */
+export async function createIndexedDbStore({ dbName = 'rootbook', indexedDB = globalThis.indexedDB, session } = {}) {
+  const db = await openDb(indexedDB, dbName)
+  return makeStore(db, session ?? null)
+}
+
+/**
+ * Opens the vault store. Resolves to a plain store, or to a locked handle
+ * `{ kind: 'locked', locked: true, unlock(text, method) }` when the vault lock is on;
+ * `unlock` resolves to an encrypted store on the same connection.
+ *
+ * Falls back to the in-memory store when IndexedDB is missing or fails to open, except
+ * that a blocked open (an older tab holds the database) rejects with code DB_BLOCKED.
  *
  * @param {{ dbName?: string, indexedDB?: IDBFactory }} [options]
- * @returns {Promise<VaultStore>}
  */
 export async function openVaultStore(options) {
   const factory = options && 'indexedDB' in options ? options.indexedDB : globalThis.indexedDB
   if (!factory) return createMemoryStore()
+  let db
+  let lock
   try {
-    return await createIndexedDbStore({ ...options, indexedDB: factory })
-  } catch {
+    db = await openDb(factory, options?.dbName ?? 'rootbook')
+    lock = await run(db, 'meta', 'readonly', (tx) => tx.objectStore('meta').get('lock'))
+  } catch (err) {
+    if (err?.code === 'DB_BLOCKED') throw err
+    db?.close()
     return createMemoryStore()
+  }
+  if (lock === undefined) return makeStore(db, null)
+  return {
+    kind: 'locked',
+    locked: true,
+    async unlock(text, method) {
+      const session = await unlockLock(lock, text, method)
+      return makeStore(db, session)
+    },
   }
 }

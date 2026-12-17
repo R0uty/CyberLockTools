@@ -192,6 +192,32 @@ describe('sealing', () => {
   })
 })
 
+describe('damage and bad input', () => {
+  it('openVault and openNote reject altered or malformed records with LOCK_DAMAGED', async () => {
+    const { session } = await fresh()
+    const sn = await sealNote(session, note)
+    const sv = await sealVault(session, { id: 'v1', name: 'N', kind: 'k', createdAt: 1 })
+    const flip = (b64) => {
+      const bytes = fromBase64(b64)
+      bytes[0] ^= 1
+      return toBase64(bytes)
+    }
+    expect(await code(openNote(session, { ...sn, blob: flip(sn.blob) }))).toBe('LOCK_DAMAGED')
+    expect(await code(openNote(session, { ...sn, id: 'other' }))).toBe('LOCK_DAMAGED')
+    expect(await code(openNote(session, { id: 'n1', vaultId: 'v1' }))).toBe('LOCK_DAMAGED')
+    expect(await code(openNote(session, null))).toBe('LOCK_DAMAGED')
+    expect(await code(openVault(session, { ...sv, iv: flip(sv.iv) }))).toBe('LOCK_DAMAGED')
+    expect(await code(openVault(session, { ...sv, blob: 'not base64!' }))).toBe('LOCK_DAMAGED')
+    await expect(openVault(session, { ...sv, id: 'x' })).rejects.toThrow('The lock data is damaged.')
+  })
+
+  it('unlock throws a TypeError for an unknown method', async () => {
+    const { record } = await fresh()
+    await expect(unlock(record, PW, 'pin')).rejects.toBeInstanceOf(TypeError)
+    await expect(unlock(record, PW)).rejects.toBeInstanceOf(TypeError)
+  })
+})
+
 describe('rewrap', () => {
   it('rewrapPassphrase swaps the passphrase and keeps the recovery wrap', async () => {
     const { record, session, recoveryKey } = await fresh()

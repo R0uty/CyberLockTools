@@ -191,6 +191,9 @@ function parseRecord(record) {
 }
 
 export async function unlock(record, text, method) {
+  if (method !== 'passphrase' && method !== 'recovery') {
+    throw new TypeError("method must be 'passphrase' or 'recovery'")
+  }
   const parts = parseRecord(record)
   const wrongCode = method === 'recovery' ? 'WRONG_RECOVERY' : 'WRONG_PASSPHRASE'
   const wrap = method === 'recovery' ? parts.recovery : parts.passphrase
@@ -245,12 +248,19 @@ async function seal(session, value, aad) {
   return { iv: toBase64(iv), blob: toBase64(data) }
 }
 
+// Any failure (bad base64, wrong key or additional data, bad UTF-8 or JSON) means damage.
 async function open(session, rec, aad) {
-  const iv = fromBase64(rec.iv)
-  const blob = fromBase64(rec.blob)
-  if (!iv || !blob) throw fail('LOCK_DAMAGED')
-  const plain = await aesDecrypt(session.dataKey, iv, blob, aad)
-  return JSON.parse(decoder.decode(plain))
+  let value
+  try {
+    const iv = fromBase64(rec.iv)
+    const blob = fromBase64(rec.blob)
+    if (!iv || iv.length !== IV_BYTES || !blob) throw new Error('bad fields')
+    value = JSON.parse(decoder.decode(await aesDecrypt(session.dataKey, iv, blob, aad)))
+  } catch {
+    throw fail('LOCK_DAMAGED')
+  }
+  if (!isObject(value)) throw fail('LOCK_DAMAGED')
+  return value
 }
 
 const vaultAad = (id) => `rootbook:v1:vault:${id}`
@@ -261,6 +271,7 @@ export async function sealVault(session, { id, name, kind, createdAt }) {
 }
 
 export async function openVault(session, rec) {
+  if (!isObject(rec)) throw fail('LOCK_DAMAGED')
   return { id: rec.id, ...(await open(session, rec, vaultAad(rec.id))) }
 }
 
@@ -281,5 +292,6 @@ export async function sealNote(session, note) {
 }
 
 export async function openNote(session, rec) {
+  if (!isObject(rec)) throw fail('LOCK_DAMAGED')
   return { id: rec.id, vaultId: rec.vaultId, ...(await open(session, rec, noteAad(rec.id, rec.vaultId))) }
 }
