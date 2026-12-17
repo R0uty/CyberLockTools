@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { announceLockChange, isNotesLocked, onLockChange, setNotesLocked, startAutoLock } from './lockSession.js'
+import { announceLockChange, announceLockSettings, isNotesLocked, onLockChange, onLockSettings, setNotesLocked, startAutoLock } from './lockSession.js'
 
 // An in-memory BroadcastChannel, so tests never reach other test workers.
 function fakeChannels() {
@@ -161,6 +161,41 @@ describe('lock change channel', () => {
     const unsubscribe = onLockChange(vi.fn())
     expect(() => announceLockChange()).not.toThrow()
     expect(() => unsubscribe()).not.toThrow()
+  })
+})
+
+describe('lock settings channel', () => {
+  let channels
+  beforeEach(() => {
+    channels = fakeChannels()
+    vi.stubGlobal('BroadcastChannel', channels.FakeChannel)
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('tells other tabs about a settings change, which is not a lock change', () => {
+    const settings = vi.fn()
+    const change = vi.fn()
+    const offSettings = onLockSettings(settings)
+    const offChange = onLockChange(change)
+    const otherTab = new channels.FakeChannel('rootbook-lock')
+    const heard = vi.fn()
+    otherTab.onmessage = heard
+    announceLockSettings()
+    expect(heard.mock.calls[0][0].data).toEqual({ type: 'lock-settings' })
+    // This tab never hears itself.
+    expect(settings).not.toHaveBeenCalled()
+    otherTab.postMessage({ type: 'lock-settings' })
+    expect(settings).toHaveBeenCalledTimes(1)
+    expect(change).not.toHaveBeenCalled()
+    otherTab.postMessage({ type: 'lock-change' })
+    expect(settings).toHaveBeenCalledTimes(1)
+    expect(change).toHaveBeenCalledTimes(1)
+    offSettings()
+    offChange()
+    otherTab.postMessage({ type: 'lock-settings' })
+    expect(settings).toHaveBeenCalledTimes(1)
+    otherTab.close()
+    expect(channels.open.size).toBe(0)
   })
 })
 

@@ -118,7 +118,7 @@ describe('LockDialog, setup', () => {
       expect(turnOn.disabled).toBe(false)
       fireEvent.click(turnOn)
       await waitFor(() => expect(reload).toHaveBeenCalledTimes(1))
-      await waitFor(() => expect(tab.heard).toHaveBeenCalled())
+      await waitFor(() => expect(tab.heard).toHaveBeenCalledWith({ type: 'lock-change' }))
       const handle = await reopen(ctx)
       expect(handle.locked).toBe(true)
       const byKey = await handle.unlock(key.value, 'recovery')
@@ -245,7 +245,7 @@ describe('LockDialog, manage', () => {
       fill('Passphrase', PW)
       fireEvent.click(screen.getByRole('button', { name: 'Turn off lock' }))
       await waitFor(() => expect(reload).toHaveBeenCalledTimes(1))
-      await waitFor(() => expect(tab.heard).toHaveBeenCalled())
+      await waitFor(() => expect(tab.heard).toHaveBeenCalledWith({ type: 'lock-change' }))
       expect((await reopen(ctx)).kind).toBe('indexeddb')
     } finally {
       tab.close()
@@ -268,7 +268,7 @@ describe('LockDialog, manage', () => {
       expect(await screen.findByText('Auto-lock is off.')).toBeTruthy()
       expect((await ctx.store.lockInfo()).autoLockMinutes).toBe(0)
       expect(onLockInfoChange).toHaveBeenCalledTimes(2)
-      await waitFor(() => expect(tab.heard).toHaveBeenCalledTimes(2))
+      await waitFor(() => expect(tab.heard.mock.calls).toEqual([[{ type: 'lock-settings' }], [{ type: 'lock-settings' }]]))
     } finally {
       tab.close()
     }
@@ -295,6 +295,59 @@ describe('LockDialog, manage', () => {
     const handle = await reopen(ctx)
     await expect(handle.unlock(PW, 'passphrase')).rejects.toMatchObject({ message: 'Wrong passphrase.' })
     expect((await handle.unlock(PW2, 'passphrase')).encrypted).toBe(true)
+  })
+
+  it('cannot be dismissed with Escape or the backdrop until the new recovery key is saved', async () => {
+    const ctx = await lockedStore()
+    const tab = listen()
+    try {
+      const { onClose } = renderDialog({ mode: 'manage', store: ctx.store })
+      await waitFor(() => expect(screen.getByRole('button', { name: 'New recovery key' }).disabled).toBe(false))
+      fireEvent.click(screen.getByRole('button', { name: 'New recovery key' }))
+      fill('Current passphrase', PW)
+      fireEvent.click(screen.getByRole('button', { name: 'Make new recovery key' }))
+      const key = await screen.findByLabelText('Recovery key')
+      // Focus stays in the dialog when the key replaces the form, so Escape and Tab still reach it.
+      const dialog = screen.getByRole('dialog', { name: 'Lock settings' })
+      await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true))
+      expect(tab.heard.mock.calls).toEqual([[{ type: 'lock-settings' }]])
+      fireEvent.keyDown(dialog, { key: 'Escape' })
+      fireEvent.mouseDown(dialog.parentElement)
+      expect(onClose).not.toHaveBeenCalled()
+      expect(screen.getByLabelText('Recovery key').value).toBe(key.value)
+      fireEvent.click(screen.getByLabelText('I have saved my recovery key somewhere safe'))
+      fireEvent.keyDown(dialog, { key: 'Escape' })
+      expect(onClose).toHaveBeenCalledTimes(1)
+    } finally {
+      tab.close()
+    }
+  })
+
+  it('brings focus back into the dialog when the busy step ends', async () => {
+    const ctx = await lockedStore()
+    renderDialog({ mode: 'manage', store: ctx.store })
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Change passphrase' }).disabled).toBe(false))
+    fireEvent.click(screen.getByRole('button', { name: 'Turn off lock' }))
+    fill('Passphrase', PW2)
+    const dialog = screen.getByRole('dialog', { name: 'Lock settings' })
+    // A browser drops focus to the body when the focused button is disabled while busy; jsdom
+    // keeps it there, so report the body as focused from the click on.
+    const realActive = Object.getOwnPropertyDescriptor(Document.prototype, 'activeElement').get
+    let dropped = false
+    const active = vi.spyOn(document, 'activeElement', 'get').mockImplementation(function () {
+      return dropped ? document.body : realActive.call(this)
+    })
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus')
+    try {
+      fireEvent.click(screen.getByRole('button', { name: 'Turn off lock' }))
+      dropped = true
+      focus.mockClear()
+      expect((await screen.findByRole('alert')).textContent).toBe('Wrong passphrase.')
+      await waitFor(() => expect(focus.mock.contexts.some((el) => dialog.contains(el))).toBe(true))
+    } finally {
+      active.mockRestore()
+      focus.mockRestore()
+    }
   })
 
   it('shows a new recovery key once; Done needs the checkbox', async () => {
@@ -343,7 +396,7 @@ describe('LockDialog, change after a recovery unlock', () => {
       fill('Repeat new passphrase', PW2)
       fireEvent.click(screen.getByRole('button', { name: 'Set passphrase' }))
       expect(await screen.findByText('Passphrase changed.')).toBeTruthy()
-      await waitFor(() => expect(tab.heard).toHaveBeenCalled())
+      await waitFor(() => expect(tab.heard.mock.calls).toEqual([[{ type: 'lock-settings' }]]))
       expect((await (await reopen(ctx)).unlock(PW2, 'passphrase')).encrypted).toBe(true)
     } finally {
       tab.close()

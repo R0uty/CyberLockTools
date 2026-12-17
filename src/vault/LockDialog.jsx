@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react'
 import { passphraseProblem } from '../backup/backupFile.js'
 import { AUTO_LOCK_CHOICES, changePassphrase, disableLock, newRecoveryKey, prepareLock, setAutoLock } from './lockLifecycle.js'
-import { announceLockChange } from './lockSession.js'
+import { announceLockChange, announceLockSettings } from './lockSession.js'
 import '../styles/shell/shell.css'
 import '../styles/shell/lock.css'
 
@@ -63,11 +63,25 @@ export default function LockDialog({ mode, store, onClose, onBackup, reload, onL
     }
   }, [])
 
-  useEffect(() => {
+  // The preferred control of the current step, else its first enabled one.
+  const focusStep = () => {
     const root = dialogRef.current
-    const target = root?.querySelector('[data-autofocus]') ?? root?.querySelector(FOCUSABLE)
+    if (!root) return
+    const enabled = (el) => !el.disabled
+    const target = [...root.querySelectorAll('[data-autofocus]')].find(enabled) ?? [...root.querySelectorAll(FOCUSABLE)].find(enabled)
     target?.focus()
-  }, [view])
+  }
+
+  // A new step, or the new recovery key replacing its form: move focus into it.
+  useEffect(focusStep, [view, recoveryKey])
+
+  // A browser drops focus to the body when the focused button is disabled while busy, or when
+  // it unmounts: bring it back once the work ends, so Escape and the Tab trap keep working.
+  useEffect(() => {
+    if (busy) return
+    const root = dialogRef.current
+    if (root && !root.contains(document.activeElement)) focusStep()
+  }, [busy])
 
   useEffect(() => {
     if (mode === 'setup' || typeof store?.lockInfo !== 'function') return
@@ -100,8 +114,11 @@ export default function LockDialog({ mode, store, onClose, onBackup, reload, onL
     setError(message)
   }
 
+  // A new recovery key has already replaced the old one, so it cannot be dismissed unsaved.
+  const keyUnsaved = mode === 'manage' && view === 'recovery' && Boolean(recoveryKey) && !saved
+
   const close = () => {
-    if (busy) return
+    if (busy || keyUnsaved) return
     clearSecrets()
     clearKey()
     onClose()
@@ -211,7 +228,7 @@ export default function LockDialog({ mode, store, onClose, onBackup, reload, onL
     if (problem) return fail(problem)
     return attempt('Changing…', async () => {
       await changePassphrase(store, { current: needsCurrent ? current : undefined, next: passphrase })
-      announceLockChange()
+      announceLockSettings()
       if (cancelledRef.current) return
       clearSecrets()
       setView(mode === 'change' ? 'done' : 'main')
@@ -223,7 +240,7 @@ export default function LockDialog({ mode, store, onClose, onBackup, reload, onL
     event.preventDefault()
     return attempt('Making a new key…', async () => {
       const key = await newRecoveryKey(store, needsCurrent ? current : undefined)
-      announceLockChange()
+      announceLockSettings()
       if (cancelledRef.current) return
       clearSecrets()
       setSaved(false)
@@ -253,7 +270,7 @@ export default function LockDialog({ mode, store, onClose, onBackup, reload, onL
     const minutes = Number(event.target.value)
     return attempt('Saving…', async () => {
       await setAutoLock(store, minutes)
-      announceLockChange()
+      announceLockSettings()
       onLockInfoChange?.(minutes)
       if (cancelledRef.current) return
       setAutoLockValue(minutes)

@@ -1054,6 +1054,30 @@ describe('Shell lock', () => {
     otherTab.close()
   })
 
+  it('re-reads the auto-lock time, without reloading, when another tab changes a lock setting', async () => {
+    let minutes = 60
+    const store = { ...encryptedStore(), lockInfo: vi.fn(async () => ({ autoLockMinutes: minutes, unlockedBy: 'passphrase' })) }
+    await store.createVault({ name: 'acme', kind: 'engagement' })
+    const reload = vi.fn()
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      render(<Shell store={store} storageKind="indexeddb" reload={reload} />)
+      await screen.findByRole('option', { name: 'acme' })
+      await waitFor(() => expect(store.lockInfo).toHaveBeenCalledTimes(1))
+      const otherTab = new BroadcastChannel('rootbook-lock')
+      minutes = 5
+      otherTab.postMessage({ type: 'lock-settings' })
+      await waitFor(() => expect(store.lockInfo).toHaveBeenCalledTimes(2))
+      expect(reload).not.toHaveBeenCalled()
+      // The new 5-minute timer runs, not the old 60-minute one.
+      await act(async () => { await vi.advanceTimersByTimeAsync(6 * 60000) })
+      await waitFor(() => expect(reload).toHaveBeenCalledTimes(1))
+      otherTab.close()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('locks itself after the auto-lock time with no activity', async () => {
     const store = encryptedStore(5)
     await store.createVault({ name: 'acme', kind: 'engagement' })

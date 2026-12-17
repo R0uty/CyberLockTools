@@ -19,7 +19,7 @@ import { parseFrontmatter, sanitizeFileName, titleFromPath } from '../vault/note
 import { resolveLink } from '../vault/links.js'
 import { engagementFolderName, engagementFor, engagementTemplate, findEngagements, findingTemplate } from '../vault/engagement.js'
 import { titleForSlug } from '../blocks/toolSlugs.js'
-import { announceLockChange, onLockChange, startAutoLock } from '../vault/lockSession.js'
+import { announceLockChange, onLockChange, onLockSettings, startAutoLock } from '../vault/lockSession.js'
 import { showFeedback } from '../utils/feedback'
 import '../styles/shell/shell.css'
 
@@ -54,7 +54,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
   // Which lock dialog is open: null, 'setup', 'manage', or 'change' (after a recovery-key
   // unlock, so the dialog opens at once and asks for a new passphrase).
   const [lockMode, setLockMode] = useState(canLock ? initialLockMode : null)
-  // Bumped when this tab changes the auto-lock time, so its own timer restarts with it.
+  // Bumped when this tab or another changes a lock setting, so the auto-lock timer restarts with it.
   const [lockInfoNonce, setLockInfoNonce] = useState(0)
   // Set by the open note: saves pending text and waits for the save in flight.
   const flushRef = useRef(null)
@@ -186,6 +186,9 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
 
   // Another tab locked, or turned the lock on or off: reload so this tab never writes in the old mode.
   useEffect(() => onLockChange(() => reloadRef.current()), [])
+  // Another tab changed the passphrase, recovery key or auto-lock time: the vault secret is the
+  // same, so keep running and only restart the auto-lock timer with the stored time.
+  useEffect(() => onLockSettings(() => setLockInfoNonce((n) => n + 1)), [])
 
   useEffect(() => {
     if (!encrypted || typeof store.lockInfo !== 'function') return undefined

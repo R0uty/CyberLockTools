@@ -3,6 +3,8 @@
 const ACTIVITY = ['pointerdown', 'keydown', 'focus']
 const CHANNEL = 'rootbook-lock'
 const LOCK_CHANGE = 'lock-change'
+// Passphrase, recovery key or auto-lock time changed: other tabs keep running, no reload.
+const LOCK_SETTINGS = 'lock-settings'
 const ACTIVITY_MESSAGE = 'activity'
 // Activity is shared with other tabs at most this often.
 const SHARE_EVERY_MS = 10000
@@ -12,6 +14,12 @@ const SHARE_EVERY_MS = 10000
 let channel = null
 const lockListeners = new Set()
 const activityListeners = new Set()
+const settingsListeners = new Set()
+const LISTENERS = new Map([
+  [LOCK_CHANGE, lockListeners],
+  [ACTIVITY_MESSAGE, activityListeners],
+  [LOCK_SETTINGS, settingsListeners],
+])
 
 function channelClass() {
   return typeof globalThis.BroadcastChannel === 'function' ? globalThis.BroadcastChannel : null
@@ -24,14 +32,14 @@ function openChannel() {
   channel = new Channel(CHANNEL)
   channel.onmessage = (event) => {
     const type = event?.data?.type
-    const listeners = type === LOCK_CHANGE ? lockListeners : type === ACTIVITY_MESSAGE ? activityListeners : null
+    const listeners = LISTENERS.get(type)
     if (listeners) for (const listener of [...listeners]) listener()
   }
   return channel
 }
 
 function releaseChannel() {
-  if (channel && lockListeners.size === 0 && activityListeners.size === 0) {
+  if (channel && lockListeners.size === 0 && activityListeners.size === 0 && settingsListeners.size === 0) {
     channel.close()
     channel = null
   }
@@ -118,7 +126,7 @@ export function startAutoLock({ minutes, onIdle, target = window, now = Date.now
   return stop
 }
 
-/** Tells every other Rootbook tab that the lock changed (locked, turned on or off, rekeyed). */
+/** Tells every other Rootbook tab that the lock changed (locked, turned on or off): they reload. */
 export function announceLockChange() {
   post({ type: LOCK_CHANGE })
 }
@@ -126,6 +134,19 @@ export function announceLockChange() {
 /** Calls back when another tab announces a lock change. Returns unsubscribe. */
 export function onLockChange(callback) {
   return subscribe(lockListeners, callback)
+}
+
+/**
+ * Tells every other Rootbook tab that a lock setting changed (passphrase, recovery key, auto-lock
+ * time). The vault secret is unchanged, so they keep running and only re-read the auto-lock time.
+ */
+export function announceLockSettings() {
+  post({ type: LOCK_SETTINGS })
+}
+
+/** Calls back when another tab announces a lock settings change. Returns unsubscribe. */
+export function onLockSettings(callback) {
+  return subscribe(settingsListeners, callback)
 }
 
 // Set once the open store is encrypted, so pages outside the vault (Lab Notes) stop writing plain text.
