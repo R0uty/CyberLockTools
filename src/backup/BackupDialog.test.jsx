@@ -164,6 +164,45 @@ describe('BackupDialog, restore mode', () => {
   })
 })
 
+describe('BackupDialog, closing mid-way', () => {
+  it('does not download when closed while encrypting', async () => {
+    const ctx = await setupVault()
+    const download = vi.fn()
+    const { unmount } = render(<BackupDialog mode="backup" vault={ctx.vault} notes={ctx.notes} store={ctx.store} onClose={vi.fn()} onRestored={vi.fn()} download={download} iterations={ITER} />)
+    fill('Passphrase', PASS)
+    fill('Repeat passphrase', PASS)
+    fireEvent.submit(screen.getByLabelText('Passphrase').closest('form'))
+    unmount()
+    await new Promise((r) => setTimeout(r, 200))
+    expect(download).not.toHaveBeenCalled()
+  })
+
+  it('creates no vault and does not call onRestored when closed while decrypting', async () => {
+    const ctx = await setupVault()
+    const onRestored = vi.fn()
+    const text = await encryptBackup(buildBackupPayload(ctx.vault, ctx.notes), PASS, { iterations: ITER })
+    const { unmount } = render(<BackupDialog mode="restore" vault={ctx.vault} notes={ctx.notes} store={ctx.store} onClose={vi.fn()} onRestored={onRestored} />)
+    fireEvent.change(screen.getByLabelText('Backup file'), { target: { files: [backupFileOf(text)] } })
+    fill('Passphrase', PASS)
+    fireEvent.submit(screen.getByLabelText('Passphrase').closest('form'))
+    unmount()
+    await new Promise((r) => setTimeout(r, 200))
+    expect(await ctx.store.listVaults()).toHaveLength(1)
+    expect(onRestored).not.toHaveBeenCalled()
+  })
+
+  it('calls onClose from the Close button on the done screen', async () => {
+    const ctx = await setupVault()
+    const onClose = vi.fn()
+    render(<BackupDialog mode="backup" vault={ctx.vault} notes={ctx.notes} store={ctx.store} onClose={onClose} onRestored={vi.fn()} download={vi.fn()} iterations={ITER} />)
+    fill('Passphrase', PASS)
+    fill('Repeat passphrase', PASS)
+    fireEvent.submit(screen.getByLabelText('Passphrase').closest('form'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Close' }))
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('BackupDialog, focus and closing', () => {
   it('closes on Escape and the Close button, moves focus in and returns it', async () => {
     const ctx = await setupVault()

@@ -45,13 +45,17 @@ export default function BackupDialog({
   const dialogRef = useRef(null)
   const firstRef = useRef(null)
   const closeRef = useRef(null)
+  // Set when the dialog unmounts, so work that finishes later does nothing.
+  const cancelledRef = useRef(false)
   const openerRef = useRef(null)
   const headingId = useId()
 
   useEffect(() => {
+    cancelledRef.current = false
     openerRef.current = document.activeElement
     firstRef.current?.focus()
     return () => {
+      cancelledRef.current = true
       const opener = openerRef.current
       if (opener?.isConnected) opener.focus()
     }
@@ -97,6 +101,7 @@ export default function BackupDialog({
     const problem = passphraseProblem(passphrase, repeat)
     if (problem) return fail(problem)
     const text = await encryptBackup(buildBackupPayload(vault, notes), passphrase, { iterations })
+    if (cancelledRef.current) return
     download(backupFileName(vault.name), text)
     finish(`Backed up ${noteCount(notes.length)}.`)
   }
@@ -106,6 +111,8 @@ export default function BackupDialog({
     if (file.size > MAX_BACKUP_BYTES) return fail(TOO_LARGE)
     const text = await file.text()
     const payload = await decryptBackup(text, passphrase)
+    // Once restoreBackup starts writing it finishes, so no half-made vault is left behind.
+    if (cancelledRef.current) return
     const { vault: created, restored, skipped } = await restoreBackup(store, payload)
     onRestored(created.id)
     finish(`Restored ${noteCount(restored)}.${skipped > 0 ? ` Skipped ${skipped}.` : ''}`)
