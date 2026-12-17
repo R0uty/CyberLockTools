@@ -44,6 +44,7 @@ const reloadPage = () => window.location.reload()
 const LOCK_WAIT_MS = 5000
 const NOT_LOCKED = 'Could not save your changes, so Rootbook did not lock. Try again.'
 const DAMAGED = 'Some notes could not be decrypted and are hidden.'
+const KEY_UNSAVED = 'Save your new recovery key first, so Rootbook did not lock.'
 
 export default function Shell({ store, storageKind, reload = reloadPage, initialLockMode = null }) {
   const encrypted = Boolean(store.encrypted)
@@ -62,6 +63,10 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
   // Saves and renames still running, including those of notes already closed.
   const writesRef = useRef(new Set())
   const lockingRef = useRef(false)
+  // True while the lock dialog shows a new recovery key not yet marked saved (the old key no
+  // longer works): auto-lock pauses and Lock now refuses, so a reload cannot lose it.
+  const [lockHeld, setLockHeld] = useState(false)
+  const lockHeldRef = useRef(false)
   // null, 'backup' or 'restore': which backup dialog is open.
   const [backupMode, setBackupMode] = useState(null)
   const [newVaultOpen, setNewVaultOpen] = useState(false)
@@ -79,6 +84,8 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
   // `{ canInsert }` while the command palette is open, else null.
   const [palette, setPalette] = useState(null)
   const paletteOpenRef = useRef(false)
+  // True while the lock or backup dialog is open.
+  const modalOpenRef = useRef(false)
   const returnFocusRef = useRef(null)
   // Set by the open note's editor: `{ insertText, focus }`.
   const editorApiRef = useRef(null)
@@ -201,6 +208,10 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
   // auto-lock (`force`) locks after the bounded wait whatever happened.
   const lockNow = async ({ force = false } = {}) => {
     if (lockingRef.current) return
+    if (lockHeldRef.current) {
+      if (!force) showFeedback(KEY_UNSAVED, 'error')
+      return
+    }
     lockingRef.current = true
     const saved = await settleSaves()
     if (saved !== true && !force) {
@@ -223,6 +234,8 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
   useEffect(() => {
     reloadRef.current = reload
     lockNowRef.current = lockNow
+    lockHeldRef.current = lockHeld
+    modalOpenRef.current = Boolean(lockMode || backupMode)
   })
 
   // Another tab locked, or turned the lock on or off: reload so this tab never writes in the old mode.
@@ -232,13 +245,19 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
   useEffect(() => onLockSettings(() => setLockInfoNonce((n) => n + 1)), [])
 
   useEffect(() => {
-    if (!encrypted || typeof store.lockInfo !== 'function') return undefined
+    // Paused while a new recovery key is unsaved; a fresh timer starts once it is released.
+    if (!encrypted || typeof store.lockInfo !== 'function' || lockHeld) return undefined
     let live = true
     let stop = () => {}
     store.lockInfo().then(
       (info) => {
         if (!live) return
-        stop = startAutoLock({ minutes: info?.autoLockMinutes ?? 0, onIdle: () => lockNowRef.current?.({ force: true }) })
+        stop = startAutoLock({
+          minutes: info?.autoLockMinutes ?? 0,
+          onIdle: () => {
+            if (!lockHeldRef.current) lockNowRef.current?.({ force: true })
+          },
+        })
       },
       () => {},
     )
@@ -246,7 +265,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
       live = false
       stop()
     }
-  }, [store, encrypted, lockInfoNonce])
+  }, [store, encrypted, lockInfoNonce, lockHeld])
 
   const notesById = useMemo(() => new Map(notes.map((note) => [note.id, note])), [notes])
 
@@ -355,6 +374,8 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
       // Ctrl+Shift+K and Ctrl+Alt+K belong to the editor and the browser.
       if (event.shiftKey || event.altKey) return
       if (!(event.ctrlKey || event.metaKey) || String(event.key ?? '').toLowerCase() !== 'k') return
+      // Never over a modal dialog: its own steps must finish first (e.g. saving a recovery key).
+      if (modalOpenRef.current && !paletteOpenRef.current) return
       event.preventDefault()
       if (paletteOpenRef.current) {
         closePalette()
@@ -980,6 +1001,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
             onBackup={vaultId ? openBackupFromLock : undefined}
             onLockInfoChange={() => setLockInfoNonce((n) => n + 1)}
             beforeChange={settleSaves}
+            onHoldLock={setLockHeld}
             reload={reload}
           />
         </Suspense>

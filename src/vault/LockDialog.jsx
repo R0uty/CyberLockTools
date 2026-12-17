@@ -32,11 +32,14 @@ const autoLockStatus = (minutes) => (minutes === 0 ? 'Auto-lock is off.' : `Auto
  * store in this tab refuses writes, so pending text must be saved first. Resolving false, or
  * `{ unsaved: [titles] }`, stops.
  *
+ * `onHoldLock(held)` is told true while a new recovery key is being made or shown unsaved (the old
+ * key already stopped working), and false again after, so Shell holds off locking meanwhile.
+ *
  * Turns the vault lock on (`setup`), manages it (`manage`), or sets a new passphrase after a
  * recovery-key unlock (`change`). Passphrases and recovery keys live only in this component's
  * state, are cleared as soon as the step that needed them ends, and go when it unmounts.
  */
-export default function LockDialog({ mode, store, onClose, onBackup, reload, onLockInfoChange, beforeChange, iterations, readCases }) {
+export default function LockDialog({ mode, store, onClose, onBackup, reload, onLockInfoChange, beforeChange, onHoldLock, iterations, readCases }) {
   const [view, setView] = useState(FIRST_VIEW[mode] ?? 'main')
   const [current, setCurrent] = useState('')
   const [passphrase, setPassphrase] = useState('')
@@ -126,6 +129,17 @@ export default function LockDialog({ mode, store, onClose, onBackup, reload, onL
 
   // A new recovery key has already replaced the old one, so it cannot be dismissed unsaved.
   const keyUnsaved = mode === 'manage' && view === 'recovery' && Boolean(recoveryKey) && !saved
+  const holdLock = mode === 'manage' && view === 'recovery' && (Boolean(busy) || keyUnsaved)
+
+  const onHoldLockRef = useRef(onHoldLock)
+  useEffect(() => {
+    onHoldLockRef.current = onHoldLock
+  })
+  useEffect(() => {
+    if (!holdLock) return undefined
+    onHoldLockRef.current?.(true)
+    return () => onHoldLockRef.current?.(false)
+  }, [holdLock])
 
   const close = () => {
     if (busy || keyUnsaved) return

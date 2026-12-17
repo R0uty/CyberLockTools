@@ -842,11 +842,15 @@ describe('Shell', () => {
       await waitFor(() => expect(select.value).toBe(restored.id))
     })
 
-    it('starts with an empty passphrase when the palette switches backup mode', async () => {
+    it('keeps the palette closed over the backup dialog; Restore backup then starts with an empty passphrase', async () => {
       await setup()
       fireEvent.click(await screen.findByRole('button', { name: 'Back up vault' }))
       const first = await screen.findByRole('dialog', { name: 'Back up vault' })
       fireEvent.change(within(first).getByLabelText('Passphrase'), { target: { value: PASS } })
+      fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+      expect(screen.queryByRole('combobox', { name: 'Search commands' })).toBeNull()
+      fireEvent.click(within(first).getByRole('button', { name: 'Cancel' }))
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Back up vault' })).toBeNull())
       fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
       const box = await screen.findByRole('combobox', { name: 'Search commands' })
       fireEvent.change(box, { target: { value: 'Restore backup' } })
@@ -1250,6 +1254,91 @@ describe('Shell lock', () => {
     await screen.findByText('Auto-lock is off.')
     await waitFor(() => expect(lockInfo.mock.calls.length).toBeGreaterThan(before))
     expect((await lockInfo.mock.results.at(-1).value).autoLockMinutes).toBe(0)
+  })
+
+  const LOCK_PW = 'correct horse battery staple'
+  async function realLockedStore(autoLockMinutes) {
+    const factory = new IDBFactory()
+    const dbName = `s-${crypto.randomUUID()}`
+    const plain = await createIndexedDbStore({ dbName, indexedDB: factory })
+    await plain.createVault({ name: 'acme', kind: 'engagement' })
+    const prepared = await prepareLock(plain, LOCK_PW, { iterations: 1000, autoLockMinutes, readCases: () => [] })
+    await prepared.commit()
+    return (await openVaultStore({ dbName, indexedDB: factory })).unlock(LOCK_PW, 'passphrase')
+  }
+
+  // Opens Lock settings and makes a new recovery key, which stays on screen until saved.
+  async function showNewRecoveryKey() {
+    fireEvent.click(screen.getByRole('button', { name: 'Lock settings' }))
+    const button = await screen.findByRole('button', { name: 'New recovery key' })
+    await waitFor(() => expect(button.disabled).toBe(false))
+    fireEvent.click(button)
+    fireEvent.change(screen.getByLabelText('Current passphrase'), { target: { value: LOCK_PW } })
+    fireEvent.click(screen.getByRole('button', { name: 'Make new recovery key' }))
+    await screen.findByLabelText('Recovery key')
+  }
+
+  it('auto-lock waits while a new recovery key is unsaved, then starts a fresh timer', async () => {
+    const store = await realLockedStore(1)
+    const reload = vi.fn()
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      render(<Shell store={store} storageKind="indexeddb" reload={reload} />)
+      await screen.findByRole('option', { name: 'acme' })
+      await showNewRecoveryKey()
+      await act(async () => { await vi.advanceTimersByTimeAsync(3 * 60000) })
+      expect(reload).not.toHaveBeenCalled()
+      expect(screen.getByLabelText('Recovery key').value).not.toBe('')
+      fireEvent.click(screen.getByLabelText('I have saved my recovery key somewhere safe'))
+      fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+      // A fresh timer: not locked well inside the minute, locked after it.
+      await act(async () => { await vi.advanceTimersByTimeAsync(30000) })
+      expect(reload).not.toHaveBeenCalled()
+      await act(async () => { await vi.advanceTimersByTimeAsync(2 * 60000) })
+      await waitFor(() => expect(reload).toHaveBeenCalledTimes(1))
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('Lock now refuses while a new recovery key is unsaved', async () => {
+    const store = await realLockedStore(0)
+    const reload = vi.fn()
+    const feedback = listenFeedback()
+    try {
+      render(<Shell store={store} storageKind="indexeddb" reload={reload} />)
+      await screen.findByRole('option', { name: 'acme' })
+      await showNewRecoveryKey()
+      fireEvent.click(screen.getByRole('button', { name: 'Lock now', hidden: true }))
+      await waitFor(() => expect(feedback.seen).toEqual([
+        expect.objectContaining({ message: 'Save your new recovery key first, so Rootbook did not lock.', type: 'error' }),
+      ]))
+      expect(reload).not.toHaveBeenCalled()
+      expect(screen.getByLabelText('Recovery key').value).not.toBe('')
+    } finally {
+      feedback.stop()
+    }
+  })
+
+  it('Ctrl/Cmd+K does not open the palette over the lock or backup dialog', async () => {
+    const store = await realLockedStore(0)
+    const reload = vi.fn()
+    render(<Shell store={store} storageKind="indexeddb" reload={reload} />)
+    await screen.findByRole('option', { name: 'acme' })
+    await showNewRecoveryKey()
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+    fireEvent.keyDown(window, { key: 'k', metaKey: true })
+    expect(screen.queryByRole('combobox', { name: /command/i })).toBeNull()
+    fireEvent.click(screen.getByLabelText('I have saved my recovery key somewhere safe'))
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back up vault' }))
+    await screen.findByRole('dialog', { name: 'Back up vault' })
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+    expect(screen.queryByRole('combobox', { name: /command/i })).toBeNull()
+    expect(reload).not.toHaveBeenCalled()
   })
 
   it('does not turn the lock off while a pending save fails', async () => {

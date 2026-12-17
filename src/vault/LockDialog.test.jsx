@@ -375,6 +375,21 @@ describe('LockDialog, manage', () => {
     }
   })
 
+  it('holds the lock while a new recovery key is made and shown unsaved', async () => {
+    const ctx = await lockedStore()
+    const onHoldLock = vi.fn()
+    renderDialog({ mode: 'manage', store: ctx.store, onHoldLock })
+    await waitFor(() => expect(screen.getByRole('button', { name: 'New recovery key' }).disabled).toBe(false))
+    fireEvent.click(screen.getByRole('button', { name: 'New recovery key' }))
+    fill('Current passphrase', PW)
+    expect(onHoldLock).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Make new recovery key' }))
+    await screen.findByLabelText('Recovery key')
+    expect(onHoldLock.mock.calls).toEqual([[true]])
+    fireEvent.click(screen.getByLabelText('I have saved my recovery key somewhere safe'))
+    await waitFor(() => expect(onHoldLock.mock.calls).toEqual([[true], [false]]))
+  })
+
   it('shows a new recovery key once; Done needs the checkbox', async () => {
     const ctx = await lockedStore()
     const { onClose } = renderDialog({ mode: 'manage', store: ctx.store })
