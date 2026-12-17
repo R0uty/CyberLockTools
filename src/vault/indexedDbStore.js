@@ -308,8 +308,12 @@ export async function openVaultStore(options) {
   return {
     kind: 'locked',
     locked: true,
+    // Reads the lock again on every try: another tab may have changed the passphrase, made a new
+    // recovery key (the old ones must stop working), or turned the lock off (open plain).
     async unlock(text, method) {
-      const session = await unlockLock(lock, text, method)
+      const current = await run(db, 'meta', 'readonly', (tx) => tx.objectStore('meta').get('lock'))
+      if (current === undefined) return makeStore(db, null)
+      const session = await unlockLock(current, text, method)
       return makeStore(db, session)
     },
   }

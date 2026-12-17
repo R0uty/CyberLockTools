@@ -943,6 +943,86 @@ describe('Shell lock', () => {
     otherTab.close()
   })
 
+  const NOT_LOCKED = 'Could not save your changes, so Rootbook did not lock. Try again.'
+  const listenFeedback = () => {
+    const seen = []
+    const onFeedback = (event) => seen.push(event.detail)
+    window.addEventListener('app-feedback', onFeedback)
+    return { seen, stop: () => window.removeEventListener('app-feedback', onFeedback) }
+  }
+
+  it('Lock now keeps the vault open and says so when a pending save fails', async () => {
+    const store = encryptedStore()
+    const v = await store.createVault({ name: 'acme', kind: 'engagement' })
+    const note = await store.putNote(createNote({ vaultId: v.id, path: 'F-03.md', body: '# F-03' }))
+    const putNote = store.putNote
+    let failing = true
+    store.putNote = (n) => (failing ? Promise.reject(new Error('disk full')) : putNote(n))
+    const reload = vi.fn()
+    const feedback = listenFeedback()
+    try {
+      render(<Shell store={store} storageKind="indexeddb" reload={reload} />)
+      fireEvent.click(await screen.findByRole('treeitem', { name: 'F-03' }))
+      await screen.findByLabelText('Note text')
+      setEditorText('Note text', 'must not be lost')
+      fireEvent.click(screen.getByRole('button', { name: 'Lock now' }))
+      await waitFor(() => expect(feedback.seen).toEqual([expect.objectContaining({ message: NOT_LOCKED, type: 'error' })]))
+      expect(reload).not.toHaveBeenCalled()
+      expect(getEditorText('Note text')).toBe('must not be lost')
+      // Once saving works again, Lock now saves the text and locks.
+      failing = false
+      fireEvent.click(screen.getByRole('button', { name: 'Lock now' }))
+      await waitFor(() => expect(reload).toHaveBeenCalledTimes(1))
+      expect((await store.getNote(note.id)).body).toBe('must not be lost')
+    } finally {
+      feedback.stop()
+    }
+  })
+
+  it('Lock now gives up after 5 seconds on a save that never settles, without locking', async () => {
+    const store = encryptedStore()
+    const v = await store.createVault({ name: 'acme', kind: 'engagement' })
+    await store.putNote(createNote({ vaultId: v.id, path: 'F-03.md', body: '# F-03' }))
+    store.putNote = () => new Promise(() => {})
+    const reload = vi.fn()
+    const feedback = listenFeedback()
+    render(<Shell store={store} storageKind="indexeddb" reload={reload} />)
+    fireEvent.click(await screen.findByRole('treeitem', { name: 'F-03' }))
+    await screen.findByLabelText('Note text')
+    setEditorText('Note text', 'stuck')
+    vi.useFakeTimers()
+    try {
+      fireEvent.click(screen.getByRole('button', { name: 'Lock now' }))
+      await act(async () => { await vi.advanceTimersByTimeAsync(4900) })
+      expect(feedback.seen).toEqual([])
+      await act(async () => { await vi.advanceTimersByTimeAsync(200) })
+      expect(feedback.seen).toEqual([expect.objectContaining({ message: NOT_LOCKED, type: 'error' })])
+      expect(reload).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+      feedback.stop()
+    }
+  })
+
+  it('auto-lock still locks when the pending save fails', async () => {
+    const store = encryptedStore(1)
+    const v = await store.createVault({ name: 'acme', kind: 'engagement' })
+    await store.putNote(createNote({ vaultId: v.id, path: 'F-03.md', body: '# F-03' }))
+    store.putNote = () => Promise.reject(new Error('disk full'))
+    const reload = vi.fn()
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      render(<Shell store={store} storageKind="indexeddb" reload={reload} />)
+      fireEvent.click(await screen.findByRole('treeitem', { name: 'F-03' }))
+      await screen.findByLabelText('Note text')
+      setEditorText('Note text', 'unsaved at idle')
+      await act(async () => { await vi.advanceTimersByTimeAsync(2 * 60000) })
+      await waitFor(() => expect(reload).toHaveBeenCalledTimes(1))
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('locks from the palette', async () => {
     const store = encryptedStore()
     await store.createVault({ name: 'acme', kind: 'engagement' })

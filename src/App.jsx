@@ -7,7 +7,7 @@ import { LAB_NOTES_VAULT_ID, migrateLabNotes } from './vault/migrateLabNotes.js'
 import { createNote } from './vault/note.js'
 import { readWorkspaceCases } from './utils/labWorkspace'
 import { showFeedback } from './utils/feedback'
-import { setNotesLocked } from './vault/lockSession.js'
+import { onLockChange, setNotesLocked } from './vault/lockSession.js'
 
 const WELCOME_INTRO = `# Welcome to Rootbook
 
@@ -59,7 +59,9 @@ async function bootVault(store, readCases) {
   return { store, migrated, migrationError, lockMode }
 }
 
-export default function App({ openStore = openVaultStore, readCases = readWorkspaceCases }) {
+const reloadPage = () => window.location.reload()
+
+export default function App({ openStore = openVaultStore, readCases = readWorkspaceCases, reload = reloadPage }) {
   const [boot, setBoot] = useState(null)
   const [bootError, setBootError] = useState(null)
   // The locked handle while the unlock screen shows; dropped once unlocked.
@@ -99,6 +101,17 @@ export default function App({ openStore = openVaultStore, readCases = readWorksp
         (err) => setBootError(err?.message || 'Could not open your vault.')
       )
   }, [openStore, finishBoot])
+
+  // While the unlock screen shows, a lock change in another tab (new passphrase, new recovery key,
+  // lock turned off) reloads this tab so it starts again from the current lock.
+  const reloadRef = useRef(reload)
+  useEffect(() => {
+    reloadRef.current = reload
+  })
+  useEffect(() => {
+    if (!locked) return undefined
+    return onLockChange(() => reloadRef.current())
+  }, [locked])
 
   const onUnlocked = useCallback((store) => {
     setLocked(null)

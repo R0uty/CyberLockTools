@@ -214,10 +214,12 @@ export default function NotePane({
   }, [opened])
 
   // Before a lock reloads the page: save any pending text and wait for the save in flight.
-  // Resolves even when the save fails (the note stays marked unsaved), so locking never hangs.
+  // Resolves true when nothing is left unsaved, false when a save failed (the text stays pending
+  // and the note stays marked unsaved). Never rejects.
   useEffect(() => {
     if (!lockFlushRef) return undefined
     const flushForLock = async () => {
+      const session = sessionRef.current
       const earlier = savingRef.current
       // A rename holds saves back and decides the path the text lands under.
       if (renamingRef.current) await renamingRef.current
@@ -227,6 +229,8 @@ export default function NotePane({
       }
       await earlier
       await savingRef.current
+      // A note closed meanwhile handed its text to Shell, which tracks that save itself.
+      return sessionRef.current !== session || !pendingRef.current
     }
     lockFlushRef.current = flushForLock
     return () => {

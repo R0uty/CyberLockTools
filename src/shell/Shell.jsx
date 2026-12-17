@@ -20,6 +20,7 @@ import { resolveLink } from '../vault/links.js'
 import { engagementFolderName, engagementFor, engagementTemplate, findEngagements, findingTemplate } from '../vault/engagement.js'
 import { titleForSlug } from '../blocks/toolSlugs.js'
 import { announceLockChange, onLockChange, startAutoLock } from '../vault/lockSession.js'
+import { showFeedback } from '../utils/feedback'
 import '../styles/shell/shell.css'
 
 const ReportView = lazy(() => import('../report/ReportView.jsx'))
@@ -37,6 +38,10 @@ function errorText(err, fallback) {
 
 // Reloading drops every decrypted copy: React state, the editor, search and graph caches.
 const reloadPage = () => window.location.reload()
+
+// How long locking waits for saves before it gives up.
+const LOCK_WAIT_MS = 5000
+const NOT_LOCKED = 'Could not save your changes, so Rootbook did not lock. Try again.'
 
 export default function Shell({ store, storageKind, reload = reloadPage, initialLockMode = null }) {
   const encrypted = Boolean(store.encrypted)
@@ -119,17 +124,43 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
     saveWorkspace(workspace)
   }, [workspace])
 
+  // Saves pending text and waits for every save in flight, for at most LOCK_WAIT_MS.
+  // Resolves true only when everything saved.
+  const settleSaves = async () => {
+    const earlier = [...writesRef.current]
+    let timer
+    const timeout = new Promise((resolve) => {
+      timer = setTimeout(() => resolve(false), LOCK_WAIT_MS)
+    })
+    const work = (async () => {
+      let flushed
+      try {
+        flushed = (await flushRef.current?.()) !== false
+      } catch {
+        flushed = false
+      }
+      const results = await Promise.allSettled([...earlier, ...writesRef.current])
+      return flushed && results.every((result) => result.status === 'fulfilled')
+    })()
+    try {
+      return await Promise.race([work, timeout])
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+
   // Saves what was just typed, tells other tabs, then reloads into the unlock screen.
-  // A failed save still locks: the attempt is awaited, but locking never waits forever.
-  const lockNow = async () => {
+  // Lock now stays open when a save fails or takes too long, so no text is dropped;
+  // auto-lock (`force`) locks after the bounded wait whatever happened.
+  const lockNow = async ({ force = false } = {}) => {
     if (lockingRef.current) return
     lockingRef.current = true
-    try {
-      await flushRef.current?.()
-    } catch {
-      // flushRef never rejects; a stray error must not keep the vault open.
+    const saved = await settleSaves()
+    if (!saved && !force) {
+      lockingRef.current = false
+      showFeedback(NOT_LOCKED, 'error')
+      return
     }
-    await Promise.allSettled([...writesRef.current])
     announceLockChange()
     reload()
   }
@@ -151,7 +182,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
     store.lockInfo().then(
       (info) => {
         if (!live) return
-        stop = startAutoLock({ minutes: info?.autoLockMinutes ?? 0, onIdle: () => lockNowRef.current?.() })
+        stop = startAutoLock({ minutes: info?.autoLockMinutes ?? 0, onIdle: () => lockNowRef.current?.({ force: true }) })
       },
       () => {},
     )

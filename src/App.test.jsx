@@ -182,6 +182,40 @@ describe('App boot', () => {
     setNotesLocked(false)
   })
 
+  it('reloads the unlock screen when another tab changes the lock', async () => {
+    const open = new Set()
+    class FakeChannel {
+      constructor(name) {
+        this.name = name
+        this.onmessage = null
+        open.add(this)
+      }
+      postMessage(data) {
+        for (const other of open) if (other !== this && other.name === this.name) other.onmessage?.({ data })
+      }
+      close() {
+        open.delete(this)
+      }
+    }
+    vi.stubGlobal('BroadcastChannel', FakeChannel)
+    try {
+      const handle = { kind: 'locked', locked: true, unlock: vi.fn() }
+      const reload = vi.fn()
+      render(<App openStore={async () => handle} readCases={() => []} reload={reload} />)
+      await screen.findByLabelText('Passphrase')
+      // The subscription is made in an effect after the screen renders.
+      await waitFor(() => expect(open.size).toBe(1))
+      const otherTab = new FakeChannel('rootbook-lock')
+      otherTab.postMessage({ type: 'lock-change' })
+      expect(reload).toHaveBeenCalledTimes(1)
+      otherTab.close()
+      cleanup()
+      expect(open.size).toBe(0)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('asks for a new passphrase after a recovery-key unlock', async () => {
     const store = { ...createMemoryStoreAs('indexeddb'), encrypted: true, lockInfo: async () => ({ autoLockMinutes: 0, unlockedBy: 'recovery' }) }
     const handle = { kind: 'locked', locked: true, unlock: vi.fn(async () => store) }

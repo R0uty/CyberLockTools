@@ -4,6 +4,7 @@ import { createIndexedDbStore, openVaultStore } from './indexedDbStore.js'
 import { runStoreContract } from './storeContract.js'
 import { createLock } from './lockCrypto.js'
 import { createNote } from './note.js'
+import { changePassphrase, newRecoveryKey } from './lockLifecycle.js'
 
 runStoreContract('indexeddb', () =>
   createIndexedDbStore({ dbName: `t-${crypto.randomUUID()}`, indexedDB: new IDBFactory() }),
@@ -133,6 +134,37 @@ describe('vault lock', () => {
     expect((await unlocked.listVaults()).map((v) => v.name)).toEqual(['Acme Corp'])
     const byRecovery = await (await openVaultStore({ dbName, indexedDB: factory })).unlock(recoveryKey, 'recovery')
     expect(await byRecovery.lockInfo()).toEqual({ autoLockMinutes: 7, unlockedBy: 'recovery' })
+  })
+
+  it('a locked handle reads the lock again on unlock, so a secret changed in another tab is the only one that works', async () => {
+    const { store, factory, dbName, recoveryKey } = await encryptedStore()
+    await store.createVault({ name: 'Acme Corp', kind: 'engagement' })
+    const handle = await openVaultStore({ dbName, indexedDB: factory })
+    // Another tab changes the passphrase and makes a new recovery key while this one shows the unlock screen.
+    const NEXT = 'a brand new passphrase here'
+    await changePassphrase(store, { current: PW, next: NEXT })
+    const newKey = await newRecoveryKey(store, NEXT)
+    expect(await code(handle.unlock(PW, 'passphrase'))).toBe('WRONG_PASSPHRASE')
+    expect(await code(handle.unlock(recoveryKey, 'recovery'))).toBe('WRONG_RECOVERY')
+    expect((await (await handle.unlock(newKey, 'recovery')).listVaults()).map((v) => v.name)).toEqual(['Acme Corp'])
+    const unlocked = await handle.unlock(NEXT, 'passphrase')
+    expect(unlocked.encrypted).toBe(true)
+  })
+
+  it('a locked handle opens a plain store when another tab turned the lock off', async () => {
+    const { factory, dbName } = await encryptedStore()
+    const handle = await openVaultStore({ dbName, indexedDB: factory })
+    const db = await rawOpen(factory, dbName)
+    await new Promise((resolve) => {
+      const tx = db.transaction('meta', 'readwrite')
+      tx.objectStore('meta').delete('lock')
+      tx.oncomplete = resolve
+    })
+    db.close()
+    const store = await handle.unlock('anything at all', 'passphrase')
+    expect(store.encrypted).toBe(false)
+    const vault = await store.createVault({ name: 'plain again', kind: 'personal' })
+    expect((await store.listVaults()).map((v) => v.id)).toContain(vault.id)
   })
 
   it('a plain store refuses writes once a lock exists', async () => {
