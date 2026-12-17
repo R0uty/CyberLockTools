@@ -931,6 +931,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
             onClose={() => setLockMode(null)}
             onBackup={vaultId ? openBackupFromLock : undefined}
             onLockInfoChange={() => setLockInfoNonce((n) => n + 1)}
+            beforeChange={settleSaves}
             reload={reload}
           />
         </Suspense>

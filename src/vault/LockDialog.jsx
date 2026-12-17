@@ -9,6 +9,8 @@ const HINT = 'Use four or more random words. Longer is stronger.'
 const WARNING = 'If you lose both your passphrase and your recovery key, every note in this browser is gone for good. Rootbook cannot recover it.'
 const SAVED = 'I have saved my recovery key somewhere safe'
 const KEY_NOTE = 'This key is shown once. It opens your notes if you forget your passphrase.'
+const NOT_TURNED_ON = 'Could not save your changes, so Rootbook did not turn on the lock. Try again.'
+const NOT_TURNED_OFF = 'Could not save your changes, so Rootbook did not turn off the lock. Try again.'
 const TITLES = { setup: 'Lock notes with a passphrase', manage: 'Lock settings', change: 'Set a new passphrase' }
 const FIRST_VIEW = { setup: 'passphrase', manage: 'main', change: 'passphrase' }
 const FOCUSABLE = 'input, button, select, textarea, [tabindex]:not([tabindex="-1"])'
@@ -17,11 +19,14 @@ const autoLockLabel = (minutes) => (minutes === 0 ? 'Never' : `${minutes} minute
 const autoLockStatus = (minutes) => (minutes === 0 ? 'Auto-lock is off.' : `Auto-lock set to ${minutes} minutes.`)
 
 /**
+ * `beforeChange` (Shell's settle-saves) runs before turn on and turn off: once either lands, the
+ * store in this tab refuses writes, so pending text must be saved first. Resolving false stops.
+ *
  * Turns the vault lock on (`setup`), manages it (`manage`), or sets a new passphrase after a
  * recovery-key unlock (`change`). Passphrases and recovery keys live only in this component's
  * state, are cleared as soon as the step that needed them ends, and go when it unmounts.
  */
-export default function LockDialog({ mode, store, onClose, onBackup, reload, onLockInfoChange, iterations, readCases }) {
+export default function LockDialog({ mode, store, onClose, onBackup, reload, onLockInfoChange, beforeChange, iterations, readCases }) {
   const [view, setView] = useState(FIRST_VIEW[mode] ?? 'main')
   const [current, setCurrent] = useState('')
   const [passphrase, setPassphrase] = useState('')
@@ -183,6 +188,10 @@ export default function LockDialog({ mode, store, onClose, onBackup, reload, onL
     event.preventDefault()
     if (!saved || !commitRef.current) return
     return attempt('Encrypting your notes…', async () => {
+      if (beforeChange && (await beforeChange()) === false) {
+        if (!cancelledRef.current) setError(NOT_TURNED_ON)
+        return
+      }
       await commitRef.current()
       commitRef.current = null
       announceLockChange()
@@ -226,6 +235,10 @@ export default function LockDialog({ mode, store, onClose, onBackup, reload, onL
   const turnOff = (event) => {
     event.preventDefault()
     return attempt('Decrypting your notes…', async () => {
+      if (beforeChange && (await beforeChange()) === false) {
+        if (!cancelledRef.current) fail(NOT_TURNED_OFF)
+        return
+      }
       await disableLock(store, passphrase)
       announceLockChange()
       reload()
@@ -404,8 +417,9 @@ export default function LockDialog({ mode, store, onClose, onBackup, reload, onL
       <div className="rb-lock-dialog__form">
         <p className="rb-lock-dialog__intro">Your notes in this browser are encrypted at rest.</p>
         <div className="rb-lock-dialog__actions">
-          <button type="button" className="rb-button" onClick={() => goTo('passphrase')} disabled={Boolean(busy)}>Change passphrase</button>
-          <button type="button" className="rb-button" onClick={() => goTo('recovery')} disabled={Boolean(busy)}>New recovery key</button>
+          {/* Wait for lockInfo(): after a recovery unlock these ask for no current passphrase. */}
+          <button type="button" className="rb-button" onClick={() => goTo('passphrase')} disabled={autoLock === null || Boolean(busy)}>Change passphrase</button>
+          <button type="button" className="rb-button" onClick={() => goTo('recovery')} disabled={autoLock === null || Boolean(busy)}>New recovery key</button>
         </div>
         <label className="rb-lock-dialog__field">
           <span>Auto-lock</span>

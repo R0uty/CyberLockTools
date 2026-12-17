@@ -162,6 +162,26 @@ describe('LockDialog, setup', () => {
     expect((await unlocked.listNotes(ctx.vault.id)).map((n) => n.body).sort()).toEqual(['alpha body', 'late edit'])
   })
 
+  it('does not turn on while a save is unsettled, and keeps the key to retry', async () => {
+    const ctx = await plainStore()
+    const beforeChange = vi.fn(async () => false)
+    const { reload } = renderDialog({ mode: 'setup', store: ctx.store, beforeChange })
+    fill('Passphrase', PW)
+    fill('Repeat passphrase', PW)
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    const key = (await screen.findByLabelText('Recovery key')).value
+    fireEvent.click(screen.getByLabelText('I have saved my recovery key somewhere safe'))
+    fireEvent.click(screen.getByRole('button', { name: 'Turn on lock' }))
+    expect((await screen.findByRole('alert')).textContent).toBe('Could not save your changes, so Rootbook did not turn on the lock. Try again.')
+    expect(reload).not.toHaveBeenCalled()
+    expect((await reopen(ctx)).kind).toBe('indexeddb')
+    expect(screen.getByLabelText('Recovery key').value).toBe(key)
+    beforeChange.mockResolvedValue(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Turn on lock' }))
+    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1))
+    expect((await reopen(ctx)).locked).toBe(true)
+  })
+
   it('Copy writes the key to the clipboard and says Copied.', async () => {
     const { store } = await plainStore()
     const writeText = vi.fn(async () => {})
@@ -201,6 +221,17 @@ describe('LockDialog, manage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Turn off lock' }))
     expect((await screen.findByRole('alert')).textContent).toBe('Wrong passphrase.')
     expect(screen.getByLabelText('Passphrase').value).toBe('')
+    expect(reload).not.toHaveBeenCalled()
+    expect((await reopen(ctx)).locked).toBe(true)
+  })
+
+  it('does not turn off while a save is unsettled', async () => {
+    const ctx = await lockedStore()
+    const { reload } = renderDialog({ mode: 'manage', store: ctx.store, beforeChange: async () => false })
+    fireEvent.click(screen.getByRole('button', { name: 'Turn off lock' }))
+    fill('Passphrase', PW)
+    fireEvent.click(screen.getByRole('button', { name: 'Turn off lock' }))
+    expect((await screen.findByRole('alert')).textContent).toBe('Could not save your changes, so Rootbook did not turn off the lock. Try again.')
     expect(reload).not.toHaveBeenCalled()
     expect((await reopen(ctx)).locked).toBe(true)
   })
@@ -246,6 +277,7 @@ describe('LockDialog, manage', () => {
   it('changes the passphrase and stays open', async () => {
     const ctx = await lockedStore()
     const { reload, onClose } = renderDialog({ mode: 'manage', store: ctx.store })
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Change passphrase' }).disabled).toBe(false))
     fireEvent.click(screen.getByRole('button', { name: 'Change passphrase' }))
     fill('Current passphrase', PW2)
     fill('New passphrase', PW2)
@@ -268,6 +300,7 @@ describe('LockDialog, manage', () => {
   it('shows a new recovery key once; Done needs the checkbox', async () => {
     const ctx = await lockedStore()
     const { onClose } = renderDialog({ mode: 'manage', store: ctx.store })
+    await waitFor(() => expect(screen.getByRole('button', { name: 'New recovery key' }).disabled).toBe(false))
     fireEvent.click(screen.getByRole('button', { name: 'New recovery key' }))
     fill('Current passphrase', PW)
     fireEvent.click(screen.getByRole('button', { name: 'Make new recovery key' }))
@@ -286,6 +319,9 @@ describe('LockDialog, manage', () => {
   it('after a recovery unlock asks for no current passphrase', async () => {
     const ctx = await lockedStore('recovery')
     renderDialog({ mode: 'manage', store: ctx.store })
+    // Until lockInfo() says how the store was unlocked, the change buttons wait.
+    expect(screen.getByRole('button', { name: 'Change passphrase' }).disabled).toBe(true)
+    expect(screen.getByRole('button', { name: 'New recovery key' }).disabled).toBe(true)
     await waitFor(() => expect(screen.getByLabelText('Auto-lock').disabled).toBe(false))
     fireEvent.click(screen.getByRole('button', { name: 'Change passphrase' }))
     expect(screen.queryByLabelText('Current passphrase')).toBeNull()
