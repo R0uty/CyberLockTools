@@ -1,0 +1,47 @@
+# Rootbook threat model
+
+Status: first version, 2026-12-17. Written before phase 3, as ADR-0001 asks. Covers what ships today (a vault in the browser), phase 3a (encrypted backup files) and, in outline, phase 3b (accounts and a sync server). Revisit it before phase 3b is built.
+
+## What we protect
+
+1. **Note contents.** Pentest notes: client names, hosts, credentials found, findings, evidence. The worst thing that can happen is a client's data leaking.
+2. **Vault and note names and paths.** They often name the client ("Acme Corp/Findings/SQLi on login.md"), so they are as sensitive as the contents.
+3. **The shape of the vault:** how many notes, how big, when they changed. This is less sensitive, but still says "this person is working on something large right now".
+
+The tools themselves, the flows and the reference library are public and need no protection.
+
+## Who we defend against
+
+| Who | Can do | Today | Phase 3a (backup file) | Phase 3b (sync) |
+|---|---|---|---|---|
+| Someone who gets a copy of a backup file: from a cloud folder, a USB stick, an email or a shared drive | Read the file offline, try passphrases at their own pace | n/a | Must learn nothing beyond the file's size and format version. Guessing is slowed by a key derivation function. | Same, for every object on the server |
+| The sync server, its host or anyone who breaches it | Read and change everything stored on it, and see who connects and when | n/a | n/a | Must learn no note contents, names or paths. Can see sizes, counts and timing. Can delete or roll back data, and must not be able to forge it without detection. |
+| Someone on the network | Watch and change traffic | The app is static files; HTTPS covers it | Nothing goes over the network | HTTPS plus end-to-end encryption |
+| Malicious content arriving in a note: a pasted payload, an imported Lab Notes case, a restored backup from someone else | Get HTML or script into the page | Preview HTML goes through DOMPurify; tool blocks are data, not code | A restored backup is treated exactly like typed notes: same sanitiser, nothing runs on import | Same |
+| Someone with the user's unlocked computer and browser | Everything the user can do | **Not defended.** The vault in IndexedDB is not encrypted at rest. | Not defended | Not defended; passkeys help only against a locked device |
+| The user forgetting their passphrase | | n/a | **Not defended, by design.** No recovery: the data in that file is gone. The app says this before the first backup. | Needs a recovery design (recovery key or second device) before 3b ships |
+
+## Decisions that follow
+
+- **Encryption happens in the browser, with WebCrypto only.** No home-grown ciphers, and not `crypto-js` (already a dependency for the hash tools, but it is not a vetted AEAD and not constant-time). AES-256-GCM with a fresh random 96-bit IV for every encryption.
+- **Passphrase to key: PBKDF2-SHA256, 600,000 iterations, 16-byte random salt.** ADR-0001 names Argon2id, which resists GPU guessing far better, but WebCrypto has no Argon2 and it would be the app's first crypto dependency (a WASM module). PBKDF2 at OWASP's 2023 figure is the native option; the iteration count is stored in the file so it can be raised, or Argon2id added as format version 2, without breaking old files.
+- **Minimum passphrase length: 12 characters.** With PBKDF2, the passphrase carries most of the strength. The app suggests a few random words.
+- **Only what decryption needs is in the clear:** the format name, the version, the KDF settings, the salt and the IV. The vault name, note paths, note count and timestamps are all inside the ciphertext. The clear header is bound to the ciphertext as AES-GCM additional data, so changing any of it makes decryption fail.
+- **A wrong passphrase and a damaged file give the same message.** AES-GCM cannot tell them apart, and we do not try.
+- **Restoring never overwrites.** A backup always restores as a new vault with new ids, so a bad or hostile file cannot replace work the user already has.
+- **Keys are not stored.** Neither the passphrase nor the derived key is written to IndexedDB, localStorage or the file; both are dropped when the dialog closes.
+
+## Known gaps, accepted for now
+
+- The vault in the browser is plain text at rest (IndexedDB). Anyone with the unlocked machine can read it, and so can malware running as the user. Encrypting the local vault behind a passphrase or passkey is a candidate for phase 3b.
+- PBKDF2 is weaker than Argon2id against an attacker with GPUs. A 12-character minimum and the advice to use several random words are the mitigation.
+- The backup file reveals its approximate size, so roughly how much is in the vault.
+- A browser extension with access to the page can read everything. Out of scope.
+
+## Phase 3b, to settle before it is built
+
+- Who runs the server, where, and who pays (a hosting decision for the owner, not a code decision).
+- Account recovery when the only passkey is lost, without giving the server a way in.
+- Rollback and deletion by the server: signed, versioned manifests so the client notices.
+- Metadata the server sees (object sizes, timing, IP addresses) and whether to pad or batch.
+- Shared team vaults are phase 4 and need their own ADR on key sharing.
