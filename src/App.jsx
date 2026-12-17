@@ -1,11 +1,13 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import Shell from './shell/Shell.jsx'
+import UnlockScreen from './shell/UnlockScreen.jsx'
 import FeedbackToast from './components/FeedbackToast'
 import { openVaultStore } from './vault/indexedDbStore.js'
 import { LAB_NOTES_VAULT_ID, migrateLabNotes } from './vault/migrateLabNotes.js'
 import { createNote } from './vault/note.js'
 import { readWorkspaceCases } from './utils/labWorkspace'
 import { showFeedback } from './utils/feedback'
+import { setNotesLocked } from './vault/lockSession.js'
 
 const WELCOME_INTRO = `# Welcome to Rootbook
 
@@ -22,8 +24,9 @@ function welcomeBody(includeImport) {
   return includeImport ? WELCOME_INTRO + WELCOME_IMPORT : WELCOME_INTRO
 }
 
-async function bootVault(openStore, readCases) {
-  const store = await openStore()
+// The rest of boot, once the store is open (and unlocked when the vault lock is on).
+async function bootVault(store, readCases) {
+  setNotesLocked(Boolean(store.encrypted))
 
   // The Lab Notes import vault is not the user's own: every user gets a personal vault to start in.
   // Create it before migrating so it sorts first and a new user opens on Welcome.
@@ -49,20 +52,22 @@ async function bootVault(openStore, readCases) {
     await store.putNote(createNote({ vaultId: myVault.id, path: 'Welcome.md', body }))
   }
 
-  return { store, migrated, migrationError }
+  // After a recovery-key unlock the user is asked to choose a new passphrase.
+  const info = typeof store.lockInfo === 'function' ? await store.lockInfo().catch(() => null) : null
+  const lockMode = info?.unlockedBy === 'recovery' ? 'change' : null
+
+  return { store, migrated, migrationError, lockMode }
 }
 
 export default function App({ openStore = openVaultStore, readCases = readWorkspaceCases }) {
   const [boot, setBoot] = useState(null)
   const [bootError, setBootError] = useState(null)
+  // The locked handle while the unlock screen shows; dropped once unlocked.
+  const [locked, setLocked] = useState(null)
   const startedRef = useRef(false)
 
-  useEffect(() => {
-    // StrictMode runs effects twice; boot only once so we never create two vaults.
-    if (startedRef.current) return
-    startedRef.current = true
-
-    bootVault(openStore, readCases).then(
+  const finishBoot = useCallback((store) => {
+    bootVault(store, readCases).then(
       (result) => {
         setBoot(result)
         if (result.migrationError) {
@@ -76,11 +81,35 @@ export default function App({ openStore = openVaultStore, readCases = readWorksp
       },
       (err) => setBootError(err?.message || 'Could not open your vault.')
     )
-  }, [openStore, readCases])
+  }, [readCases])
+
+  useEffect(() => {
+    // StrictMode runs effects twice; boot only once so we never create two vaults.
+    if (startedRef.current) return
+    startedRef.current = true
+
+    Promise.resolve()
+      .then(() => openStore())
+      .then(
+        (opened) => {
+          if (opened?.kind === 'locked') setLocked(opened)
+          else finishBoot(opened)
+        },
+        // DB_BLOCKED carries the message to show.
+        (err) => setBootError(err?.message || 'Could not open your vault.')
+      )
+  }, [openStore, finishBoot])
+
+  const onUnlocked = useCallback((store) => {
+    setLocked(null)
+    finishBoot(store)
+  }, [finishBoot])
 
   let content
   if (bootError) {
     content = <p role="alert" className="rb-boot">{bootError}</p>
+  } else if (locked) {
+    content = <UnlockScreen handle={locked} onUnlocked={onUnlocked} />
   } else if (!boot) {
     content = <p role="status" className="rb-boot">Opening your vault…</p>
   } else {
@@ -91,7 +120,7 @@ export default function App({ openStore = openVaultStore, readCases = readWorksp
             Not saved: storage unavailable in this browser. Notes will be lost when you close the tab.
           </p>
         ) : null}
-        <Shell store={boot.store} storageKind={boot.store.kind} />
+        <Shell store={boot.store} storageKind={boot.store.kind} initialLockMode={boot.lockMode} />
       </>
     )
   }

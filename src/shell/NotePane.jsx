@@ -34,6 +34,8 @@ function notSaved(err) {
 
 export default function NotePane({
   note, draft, onSave, onRename, onDelete, onUnsaved, editorApiRef, onOpenTool, onOpenLink, onOpenReport, linkExists, linkNotes, autosaveMs = 400, reveal, onRevealed,
+  // Shell's handle to save now before locking: set to `() => Promise<void>` while mounted.
+  flushRef: lockFlushRef,
 }) {
   const title = titleFromPath(note.path)
   const [opened, setOpened] = useState(() => openNote(note, draft))
@@ -210,6 +212,27 @@ export default function NotePane({
       else write(noteRef.current)
     }
   }, [opened])
+
+  // Before a lock reloads the page: save any pending text and wait for the save in flight.
+  // Resolves even when the save fails (the note stays marked unsaved), so locking never hangs.
+  useEffect(() => {
+    if (!lockFlushRef) return undefined
+    const flushForLock = async () => {
+      const earlier = savingRef.current
+      // A rename holds saves back and decides the path the text lands under.
+      if (renamingRef.current) await renamingRef.current
+      if (pendingRef.current) {
+        clearTimeout(timerRef.current)
+        flushRef.current()
+      }
+      await earlier
+      await savingRef.current
+    }
+    lockFlushRef.current = flushForLock
+    return () => {
+      if (lockFlushRef.current === flushForLock) lockFlushRef.current = null
+    }
+  }, [lockFlushRef])
 
   // React does not unmount on reload or tab close, so save the pending body as the page goes away.
   useEffect(() => {

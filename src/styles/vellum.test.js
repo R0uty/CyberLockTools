@@ -334,6 +334,7 @@ const FLOOR_FILES = [
   'src/styles/shell/shell.css',
   'src/styles/shell/graph.css',
   'src/styles/shell/backup.css',
+  'src/styles/shell/lock.css',
   ...walk('src/styles/pages', (p) => p.endsWith('.css')),
 ]
 // { 'file | selector': 'reason' } for small sizes that are deliberately not mono.

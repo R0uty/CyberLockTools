@@ -1,0 +1,112 @@
+/* Unlock screen: one plate under a rubric rule on the binding, like the backup dialog. */
+.rb-lock {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 14vh 16px 16px;
+  margin: 0;
+  background: var(--binding);
+}
+
+.rb-lock__plate {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(420px, 100%);
+  margin: 0;
+  padding: 20px 22px 22px;
+  font: 400 var(--text-base)/1.4 var(--font-body);
+  color: var(--ink);
+  background: var(--plate);
+  border: 1px solid var(--rule-strong);
+  border-top: 3px solid var(--rubric);
+  border-radius: 2px;
+  box-shadow: 0 18px 40px color-mix(in srgb, var(--binding-deep) 35%, transparent);
+}
+
+.rb-lock .rb-lock__title {
+  margin: 0;
+  padding: 0;
+  font: 400 26px/1.2 var(--font-display);
+  color: var(--ink);
+  background: none;
+  border: 0;
+}
+
+.rb-lock__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--ink-soft);
+}
+
+.rb-lock__field input {
+  min-height: 34px;
+  padding: 4px 8px;
+  font: inherit;
+  font-size: 16px;
+  color: var(--ink);
+  background: var(--field);
+  border: 1px solid var(--rule-control);
+  border-radius: 2px;
+}
+
+.rb-lock .rb-lock__error {
+  margin: 0;
+  color: var(--rubric);
+}
+
+.rb-lock__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rb-lock__button {
+  min-height: 32px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: var(--text-small);
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--rule-control);
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.rb-lock__button--primary {
+  color: var(--page);
+  background: var(--rubric);
+  border-color: var(--rubric);
+}
+
+.rb-lock__button:disabled {
+  color: var(--ink-faint);
+  background: transparent;
+  border-color: var(--rule-control);
+  cursor: default;
+}
+
+.rb-lock__field input:focus-visible,
+.rb-lock__button:focus-visible {
+  outline: 2px solid var(--lapis);
+  outline-offset: 2px;
+}
+
+/* Forced colours drop backgrounds and shadows, so the plate and field keep a visible edge. */
+@media (forced-colors: active) {
+  .rb-lock__plate {
+    border: 2px solid CanvasText;
+  }
+
+  .rb-lock__field input,
+  .rb-lock__button {
+    border: 1px solid CanvasText;
+  }
+
+  .rb-lock__field input:focus-visible,
+  .rb-lock__button:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}

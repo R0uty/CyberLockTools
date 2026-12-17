@@ -12,6 +12,7 @@ import {
   saveWorkspaceCase
 } from '../utils/labWorkspace'
 import { showFeedback } from '../utils/feedback'
+import { isNotesLocked } from '../vault/lockSession.js'
 import '../styles/pages/LabNotes.css'
 
 const CATEGORY_NOTES = {
@@ -76,6 +77,8 @@ export default function LabNotes({ tools, onToolClick, onOpenWorkspaceCase }) {
   const [caseTitle, setCaseTitle] = useState('')
   const [caseTags, setCaseTags] = useState('')
   const [currentDraft, setCurrentDraft] = useState(() => getCurrentWorkspaceDraft())
+  // Case files live in localStorage as plain text, so they are not written while the vault lock is on.
+  const [notesLocked] = useState(() => isNotesLocked())
   const normalizedQuery = searchQuery.trim().toLowerCase()
 
   const filteredTools = useMemo(() => {
@@ -177,11 +180,18 @@ export default function LabNotes({ tools, onToolClick, onOpenWorkspaceCase }) {
                 </div>
               </div>
 
+              {notesLocked ? (
+                <p className="lab-workspace-locked">
+                  Saving snapshots here is off while notes are locked, because they would be stored unencrypted. Copy what you need into a note.
+                </p>
+              ) : null}
               <div className="button-group lab-workspace-actions">
                 <button
                   type="button"
                   className="action-btn encode-btn"
+                  disabled={notesLocked}
                   onClick={() => {
+                    if (isNotesLocked()) return
                     try {
                       const caseFile = createWorkspaceCaseFromSession({
                         title: caseTitle,

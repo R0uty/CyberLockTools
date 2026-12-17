@@ -19,6 +19,7 @@ import { parseFrontmatter, sanitizeFileName, titleFromPath } from '../vault/note
 import { resolveLink } from '../vault/links.js'
 import { engagementFolderName, engagementFor, engagementTemplate, findEngagements, findingTemplate } from '../vault/engagement.js'
 import { titleForSlug } from '../blocks/toolSlugs.js'
+import { announceLockChange, onLockChange, startAutoLock } from '../vault/lockSession.js'
 import '../styles/shell/shell.css'
 
 const ReportView = lazy(() => import('../report/ReportView.jsx'))
@@ -34,10 +35,21 @@ function errorText(err, fallback) {
   return err?.message || fallback
 }
 
-export default function Shell({ store, storageKind }) {
+// Reloading drops every decrypted copy: React state, the editor, search and graph caches.
+const reloadPage = () => window.location.reload()
+
+export default function Shell({ store, storageKind, reload = reloadPage, initialLockMode = null }) {
+  const encrypted = Boolean(store.encrypted)
   const [workspace, dispatch] = useReducer(workspaceReducer, undefined, () => loadWorkspace())
   const [vaults, setVaults] = useState(null)
   const [vaultsError, setVaultsError] = useState(null)
+  // 'change' after a recovery-key unlock: the lock dialog asks for a new passphrase (Task 5 renders it).
+  const [lockMode] = useState(initialLockMode)
+  // Set by the open note: saves pending text and waits for the save in flight.
+  const flushRef = useRef(null)
+  // Saves and renames still running, including those of notes already closed.
+  const writesRef = useRef(new Set())
+  const lockingRef = useRef(false)
   // null, 'backup' or 'restore': which backup dialog is open.
   const [backupMode, setBackupMode] = useState(null)
   const [newVaultOpen, setNewVaultOpen] = useState(false)
@@ -106,6 +118,48 @@ export default function Shell({ store, storageKind }) {
   useEffect(() => {
     saveWorkspace(workspace)
   }, [workspace])
+
+  // Saves what was just typed, tells other tabs, then reloads into the unlock screen.
+  // A failed save still locks: the attempt is awaited, but locking never waits forever.
+  const lockNow = async () => {
+    if (lockingRef.current) return
+    lockingRef.current = true
+    try {
+      await flushRef.current?.()
+    } catch {
+      // flushRef never rejects; a stray error must not keep the vault open.
+    }
+    await Promise.allSettled([...writesRef.current])
+    announceLockChange()
+    reload()
+  }
+
+  const reloadRef = useRef(reload)
+  const lockNowRef = useRef(null)
+  useEffect(() => {
+    reloadRef.current = reload
+    lockNowRef.current = lockNow
+  })
+
+  // Another tab locked, or turned the lock on or off: reload so this tab never writes in the old mode.
+  useEffect(() => onLockChange(() => reloadRef.current()), [])
+
+  useEffect(() => {
+    if (!encrypted || typeof store.lockInfo !== 'function') return undefined
+    let live = true
+    let stop = () => {}
+    store.lockInfo().then(
+      (info) => {
+        if (!live) return
+        stop = startAutoLock({ minutes: info?.autoLockMinutes ?? 0, onIdle: () => lockNowRef.current?.() })
+      },
+      () => {},
+    )
+    return () => {
+      live = false
+      stop()
+    }
+  }, [store, encrypted])
 
   const notesById = useMemo(() => new Map(notes.map((note) => [note.id, note])), [notes])
 
@@ -435,11 +489,12 @@ export default function Shell({ store, storageKind }) {
     else if (run.type === 'graph') openGraph()
     else if (run.type === 'backup') setBackupMode('backup')
     else if (run.type === 'restore') setBackupMode('restore')
+    else if (run.type === 'lockNow') lockNow()
   }
 
   const paletteCommands = useMemo(
-    () => (palette ? buildCommands({ notes, canInsert: palette.canInsert, hasVault: Boolean(vaultId) }) : []),
-    [palette, notes, vaultId],
+    () => (palette ? buildCommands({ notes, canInsert: palette.canInsert, hasVault: Boolean(vaultId), encrypted }) : []),
+    [palette, notes, vaultId, encrypted],
   )
 
   const updateDrafts = (change) => {
@@ -457,10 +512,19 @@ export default function Shell({ store, storageKind }) {
     updateDrafts((current) => ({ ...current, [note.id]: body }))
   }
 
+  // Lock now waits for these before it reloads.
+  const track = (promise) => {
+    const writes = writesRef.current
+    writes.add(promise)
+    const done = () => writes.delete(promise)
+    promise.then(done, done)
+    return promise
+  }
+
   // A save clears the draft only if no newer draft was kept while it ran.
   const saveNote = async (note) => {
     const draftAtStart = draftsRef.current[note.id]
-    const saved = await vault.saveNote(note)
+    const saved = await track(Promise.resolve().then(() => vault.saveNote(note)))
     if (draftAtStart !== undefined && draftsRef.current[note.id] === draftAtStart) {
       updateDrafts(withoutDraft(note.id))
     }
@@ -469,7 +533,9 @@ export default function Shell({ store, storageKind }) {
 
   const renameNote = async (note, path) => {
     setShellError(null)
-    const { saved, failed } = await vault.renameNote(note, path, new Set(Object.keys(draftsRef.current)))
+    const { saved, failed } = await track(
+      Promise.resolve().then(() => vault.renameNote(note, path, new Set(Object.keys(draftsRef.current)))),
+    )
     if (failed > 0) setShellError(`Renamed, but links in ${failed} notes could not be updated`)
     return saved
   }
@@ -519,7 +585,7 @@ export default function Shell({ store, storageKind }) {
   ].filter(Boolean).join(' ')
 
   return (
-    <div className={shellClass}>
+    <div className={shellClass} data-lock-mode={lockMode ?? undefined}>
       <nav className="rb-left" id="rb-left-pane" ref={leftRef} aria-label="Files and library">
         <div className="rb-left__brand">
           Rootbook
@@ -564,6 +630,9 @@ export default function Shell({ store, storageKind }) {
               <button type="button" className="rb-button" onClick={() => setBackupMode('backup')}>Back up vault</button>
             )}
             <button type="button" className="rb-button" onClick={() => setBackupMode('restore')}>Restore backup</button>
+            {encrypted && (
+              <button type="button" className="rb-button" onClick={() => lockNow()}>Lock now</button>
+            )}
           </div>
           {vaultsError && <p className="rb-error" role="alert">{vaultsError}</p>}
         </div>
@@ -726,6 +795,7 @@ export default function Shell({ store, storageKind }) {
                   onDelete={deleteNote}
                   onUnsaved={keepUnsaved}
                   editorApiRef={editorApiRef}
+                  flushRef={flushRef}
                   onOpenTool={openToolBySlug}
                   onOpenLink={openLink}
                   onOpenReport={(id) => openTab({ kind: 'report', engagementId: id })}

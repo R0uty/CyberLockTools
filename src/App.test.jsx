@@ -1,10 +1,11 @@
 /* @vitest-environment jsdom */
 import React from 'react'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import App from './App.jsx'
 import { createMemoryStore } from './vault/store.js'
 import { LAB_NOTES_VAULT_ID, MIGRATION_KEY } from './vault/migrateLabNotes.js'
+import { isNotesLocked, setNotesLocked } from './vault/lockSession.js'
 
 const createMemoryStoreAs = (kind) => ({ ...createMemoryStore(), kind })
 
@@ -146,5 +147,72 @@ describe('App boot', () => {
     )
     await screen.findByRole('treeitem', { name: 'Welcome' })
     expect((await store.listVaults()).length).toBe(1)
+  })
+  it('shows the unlock screen for a locked store and reads no vault before unlock', async () => {
+    const store = { ...createMemoryStoreAs('indexeddb'), encrypted: true, lockInfo: async () => ({ autoLockMinutes: 0, unlockedBy: 'passphrase' }) }
+    const listVaults = vi.spyOn(store, 'listVaults')
+    await store.createVault({ name: 'acme', kind: 'engagement' })
+    listVaults.mockClear()
+    const coded = (code, message) => Object.assign(new Error(message), { code })
+    const handle = {
+      kind: 'locked',
+      locked: true,
+      unlock: vi.fn(async (text) => {
+        if (text !== 'right passphrase here') throw coded('WRONG_PASSPHRASE', 'Wrong passphrase.')
+        return store
+      }),
+    }
+    setNotesLocked(false)
+    render(<App openStore={async () => handle} readCases={() => []} />)
+    const field = await screen.findByLabelText('Passphrase')
+    expect(screen.getByRole('heading', { name: 'Rootbook is locked' })).toBeTruthy()
+    expect(listVaults).not.toHaveBeenCalled()
+
+    fireEvent.change(field, { target: { value: 'nope' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Unlock' }))
+    expect((await screen.findByRole('alert')).textContent).toBe('Wrong passphrase.')
+    expect(listVaults).not.toHaveBeenCalled()
+
+    fireEvent.change(field, { target: { value: 'right passphrase here' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Unlock' }))
+    expect(await screen.findByRole('option', { name: 'acme' })).toBeTruthy()
+    expect(screen.queryByLabelText('Passphrase')).toBeNull()
+    expect(isNotesLocked()).toBe(true)
+    expect(await screen.findByRole('button', { name: 'Lock now' })).toBeTruthy()
+    setNotesLocked(false)
+  })
+
+  it('asks for a new passphrase after a recovery-key unlock', async () => {
+    const store = { ...createMemoryStoreAs('indexeddb'), encrypted: true, lockInfo: async () => ({ autoLockMinutes: 0, unlockedBy: 'recovery' }) }
+    const handle = { kind: 'locked', locked: true, unlock: vi.fn(async () => store) }
+    const { container } = render(<App openStore={async () => handle} readCases={() => []} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Use recovery key instead' }))
+    fireEvent.change(screen.getByLabelText('Recovery key'), { target: { value: 'KEY' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Unlock' }))
+    await screen.findByRole('treeitem', { name: 'Welcome' })
+    expect(handle.unlock).toHaveBeenCalledWith('KEY', 'recovery')
+    expect(container.querySelector('.rb-shell').getAttribute('data-lock-mode')).toBe('change')
+    setNotesLocked(false)
+  })
+
+  it('marks notes unlocked for a plain store', async () => {
+    setNotesLocked(true)
+    render(<App openStore={async () => createMemoryStoreAs('indexeddb')} readCases={() => []} />)
+    await screen.findByRole('treeitem', { name: 'Welcome' })
+    await waitFor(() => expect(isNotesLocked()).toBe(false))
+    expect(screen.queryByRole('button', { name: 'Lock now' })).toBeNull()
+  })
+
+  it('shows the blocked message when another tab blocks the upgrade', async () => {
+    const message = 'Rootbook is open in another tab with an older version. Close it and reload.'
+    render(
+      <App
+        openStore={async () => {
+          throw Object.assign(new Error(message), { code: 'DB_BLOCKED' })
+        }}
+        readCases={() => []}
+      />
+    )
+    expect((await screen.findByRole('alert')).textContent).toBe(message)
   })
 })

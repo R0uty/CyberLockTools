@@ -863,3 +863,128 @@ describe('Shell', () => {
     })
   })
 })
+
+describe('Shell lock', () => {
+  // An in-memory BroadcastChannel, so a test never reaches Shells in other test workers.
+  let channels
+  beforeEach(() => {
+    Object.defineProperty(window, 'localStorage', { value: createStorageMock(), configurable: true })
+    window.sessionStorage.clear()
+    channels = new Set()
+    class FakeChannel {
+      constructor(name) {
+        this.name = name
+        this.onmessage = null
+        channels.add(this)
+      }
+      postMessage(data) {
+        for (const other of channels) if (other !== this && other.name === this.name) other.onmessage?.({ data })
+      }
+      close() {
+        channels.delete(this)
+      }
+    }
+    vi.stubGlobal('BroadcastChannel', FakeChannel)
+  })
+  afterEach(() => {
+    cleanup()
+    vi.unstubAllGlobals()
+  })
+
+  const encryptedStore = (autoLockMinutes = 0) => ({
+    ...createMemoryStore(),
+    kind: 'indexeddb',
+    encrypted: true,
+    lockInfo: async () => ({ autoLockMinutes, unlockedBy: 'passphrase' }),
+  })
+
+  it('shows Lock now only for an encrypted store', async () => {
+    const plain = createMemoryStore()
+    await plain.createVault({ name: 'acme', kind: 'engagement' })
+    render(<Shell store={plain} storageKind="indexeddb" reload={vi.fn()} />)
+    await screen.findByRole('option', { name: 'acme' })
+    expect(screen.queryByRole('button', { name: 'Lock now' })).toBeNull()
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+    fireEvent.change(await screen.findByRole('combobox', { name: /command/i }), { target: { value: 'Lock now' } })
+    expect(screen.queryByRole('option', { name: /Lock now/ })).toBeNull()
+  })
+
+  it('lockNow awaits pending saves', async () => {
+    const store = encryptedStore()
+    const v = await store.createVault({ name: 'acme', kind: 'engagement' })
+    const note = await store.putNote(createNote({ vaultId: v.id, path: 'F-03.md', body: '# F-03' }))
+    const putNote = store.putNote
+    const saves = []
+    let release
+    const gate = new Promise((resolve) => { release = resolve })
+    store.putNote = async (n) => {
+      await gate
+      const saved = await putNote(n)
+      saves.push(saved.body)
+      return saved
+    }
+    const reload = vi.fn()
+    const otherTab = new BroadcastChannel('rootbook-lock')
+    const heard = vi.fn()
+    otherTab.onmessage = heard
+    render(<Shell store={store} storageKind="indexeddb" reload={reload} />)
+    fireEvent.click(await screen.findByRole('treeitem', { name: 'F-03' }))
+    await screen.findByLabelText('Note text')
+    setEditorText('Note text', 'typed just before locking')
+    // Well inside the 400 ms autosave window.
+    fireEvent.click(screen.getByRole('button', { name: 'Lock now' }))
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(reload).not.toHaveBeenCalled()
+    release()
+    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1))
+    expect(saves).toEqual(['typed just before locking'])
+    expect((await store.getNote(note.id)).body).toBe('typed just before locking')
+    expect(heard).toHaveBeenCalledTimes(1)
+    otherTab.close()
+  })
+
+  it('locks from the palette', async () => {
+    const store = encryptedStore()
+    await store.createVault({ name: 'acme', kind: 'engagement' })
+    const reload = vi.fn()
+    render(<Shell store={store} storageKind="indexeddb" reload={reload} />)
+    await screen.findByRole('option', { name: 'acme' })
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+    const box = await screen.findByRole('combobox', { name: /command/i })
+    fireEvent.change(box, { target: { value: 'Lock now' } })
+    fireEvent.keyDown(box, { key: 'Enter' })
+    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1))
+  })
+
+  it('reloads when another tab changes the lock, without announcing again', async () => {
+    const store = createMemoryStore()
+    await store.createVault({ name: 'acme', kind: 'engagement' })
+    const reload = vi.fn()
+    render(<Shell store={store} storageKind="indexeddb" reload={reload} />)
+    await screen.findByRole('option', { name: 'acme' })
+    const otherTab = new BroadcastChannel('rootbook-lock')
+    const heard = vi.fn()
+    otherTab.onmessage = heard
+    otherTab.postMessage({ type: 'lock-change' })
+    expect(reload).toHaveBeenCalledTimes(1)
+    expect(heard).not.toHaveBeenCalled()
+    otherTab.close()
+  })
+
+  it('locks itself after the auto-lock time with no activity', async () => {
+    const store = encryptedStore(5)
+    await store.createVault({ name: 'acme', kind: 'engagement' })
+    const reload = vi.fn()
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      render(<Shell store={store} storageKind="indexeddb" reload={reload} />)
+      await screen.findByRole('option', { name: 'acme' })
+      await act(async () => { await vi.advanceTimersByTimeAsync(4 * 60000) })
+      expect(reload).not.toHaveBeenCalled()
+      await act(async () => { await vi.advanceTimersByTimeAsync(2 * 60000) })
+      await waitFor(() => expect(reload).toHaveBeenCalledTimes(1))
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})

@@ -114,6 +114,14 @@
   flex: 1 1 260px;
 }
 
+/* Shown in place of saving while the vault lock is on. */
+.lab-workspace-locked {
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+  color: var(--ink);
+  border-left: 3px solid var(--rubric);
+}
+
 .lab-workspace-cases {
   display: grid;
   gap: 1rem;

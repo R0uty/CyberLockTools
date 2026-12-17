@@ -48,6 +48,15 @@ describe('buildCommands', () => {
     expect(found('action:restore', { hasVault: false })).toEqual(restore)
   })
 
+  it('lists Lock now only when the notes are encrypted', () => {
+    const found = (opts) => buildCommands({ notes, canInsert: false, ...opts }).filter((c) => c.id === 'action:lock-now')
+    const lockNow = [{ id: 'action:lock-now', label: 'Lock now', group: 'Vault', run: { type: 'lockNow' } }]
+    expect(found({ encrypted: true })).toEqual(lockNow)
+    expect(found({ encrypted: true, hasVault: true })).toEqual(lockNow)
+    expect(found({ encrypted: false, hasVault: true })).toEqual([])
+    expect(found({ hasVault: true })).toEqual([])
+  })
+
   it('lists Open graph only when a vault is open', () => {
     const found = (opts) => buildCommands({ notes, canInsert: false, ...opts }).filter((c) => c.id === 'action:graph')
     expect(found({ hasVault: true })).toEqual([{ id: 'action:graph', label: 'Open graph', group: 'Navigate', run: { type: 'graph' } }])

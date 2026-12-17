@@ -18,7 +18,7 @@ export const LIBRARY = Object.keys(VIEW_LABELS)
 const MAX_RESULTS = 50
 
 // A command's `run` is plain data; the Shell decides what it does.
-export function buildCommands({ notes, canInsert, hasVault = false }) {
+export function buildCommands({ notes, canInsert, hasVault = false, encrypted = false }) {
   const commands = []
   for (const note of notes) {
     commands.push({ id: `note:${note.id}`, label: titleFromPath(note.path), group: 'Notes', run: { type: 'note', noteId: note.id } })
@@ -55,6 +55,9 @@ export function buildCommands({ notes, canInsert, hasVault = false }) {
     commands.push({ id: 'action:backup', label: 'Back up vault', group: 'Vault', run: { type: 'backup' } })
   }
   commands.push({ id: 'action:restore', label: 'Restore backup', group: 'Vault', run: { type: 'restore' } })
+  if (encrypted) {
+    commands.push({ id: 'action:lock-now', label: 'Lock now', group: 'Vault', run: { type: 'lockNow' } })
+  }
   commands.push({ id: 'action:new-note', label: 'New note', group: 'Actions', run: { type: 'newNote' } })
   for (const theme of THEMES) {
     commands.push({ id: `theme:${theme}`, label: `Theme: ${THEME_LABELS[theme]}`, group: 'Settings', run: { type: 'theme', theme } })
