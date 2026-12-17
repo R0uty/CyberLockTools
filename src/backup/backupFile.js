@@ -1,6 +1,8 @@
 // Encrypted backup file format, version 1. WebCrypto only (no crypto-js).
 // See docs/superpowers/specs/2026-12-17-rootbook-encrypted-backup-design.md.
 
+import { toBase64, fromBase64 } from '../utils/bytes.js'
+
 export const BACKUP_FORMAT = 'rootbook-backup'
 export const BACKUP_VERSION = 1
 export const DEFAULT_ITERATIONS = 600000
@@ -27,30 +29,6 @@ function fail(code) {
 
 const encoder = new TextEncoder()
 const decoder = new TextDecoder('utf-8', { fatal: true })
-
-const BASE64_RE = /^[A-Za-z0-9+/]*={0,2}$/
-const CHUNK = 0x8000
-
-function toBase64(bytes) {
-  let binary = ''
-  for (let i = 0; i < bytes.length; i += CHUNK) {
-    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + CHUNK))
-  }
-  return btoa(binary)
-}
-
-// Returns a Uint8Array, or null when the text is not valid base64.
-function fromBase64(text) {
-  if (typeof text !== 'string' || text.length % 4 !== 0 || !BASE64_RE.test(text)) return null
-  try {
-    const binary = atob(text)
-    const bytes = new Uint8Array(binary.length)
-    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
-    return bytes
-  } catch {
-    return null
-  }
-}
 
 const normalise = (s) => String(s).normalize('NFC')
 
