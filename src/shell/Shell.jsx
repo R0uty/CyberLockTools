@@ -27,6 +27,7 @@ const ReportView = lazy(() => import('../report/ReportView.jsx'))
 const SearchPanel = lazy(() => import('./SearchPanel.jsx'))
 const GraphView = lazy(() => import('../graph/GraphView.jsx'))
 const BackupDialog = lazy(() => import('../backup/BackupDialog.jsx'))
+const LockDialog = lazy(() => import('../vault/LockDialog.jsx'))
 
 const NEW_VAULT = '__new_vault__'
 
@@ -45,11 +46,16 @@ const NOT_LOCKED = 'Could not save your changes, so Rootbook did not lock. Try a
 
 export default function Shell({ store, storageKind, reload = reloadPage, initialLockMode = null }) {
   const encrypted = Boolean(store.encrypted)
+  // Only the IndexedDB store can be locked; the memory store has no lockInfo.
+  const canLock = typeof store.lockInfo === 'function'
   const [workspace, dispatch] = useReducer(workspaceReducer, undefined, () => loadWorkspace())
   const [vaults, setVaults] = useState(null)
   const [vaultsError, setVaultsError] = useState(null)
-  // 'change' after a recovery-key unlock: the lock dialog asks for a new passphrase (Task 5 renders it).
-  const [lockMode] = useState(initialLockMode)
+  // Which lock dialog is open: null, 'setup', 'manage', or 'change' (after a recovery-key
+  // unlock, so the dialog opens at once and asks for a new passphrase).
+  const [lockMode, setLockMode] = useState(canLock ? initialLockMode : null)
+  // Bumped when this tab changes the auto-lock time, so its own timer restarts with it.
+  const [lockInfoNonce, setLockInfoNonce] = useState(0)
   // Set by the open note: saves pending text and waits for the save in flight.
   const flushRef = useRef(null)
   // Saves and renames still running, including those of notes already closed.
@@ -165,6 +171,12 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
     reload()
   }
 
+  // "Back up vault first" in the lock dialog: close it and open the backup dialog.
+  const openBackupFromLock = () => {
+    setLockMode(null)
+    setBackupMode('backup')
+  }
+
   const reloadRef = useRef(reload)
   const lockNowRef = useRef(null)
   useEffect(() => {
@@ -190,7 +202,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
       live = false
       stop()
     }
-  }, [store, encrypted])
+  }, [store, encrypted, lockInfoNonce])
 
   const notesById = useMemo(() => new Map(notes.map((note) => [note.id, note])), [notes])
 
@@ -521,11 +533,12 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
     else if (run.type === 'backup') setBackupMode('backup')
     else if (run.type === 'restore') setBackupMode('restore')
     else if (run.type === 'lockNow') lockNow()
+    else if (run.type === 'lock') setLockMode(encrypted ? 'manage' : 'setup')
   }
 
   const paletteCommands = useMemo(
-    () => (palette ? buildCommands({ notes, canInsert: palette.canInsert, hasVault: Boolean(vaultId), encrypted }) : []),
-    [palette, notes, vaultId, encrypted],
+    () => (palette ? buildCommands({ notes, canInsert: palette.canInsert, hasVault: Boolean(vaultId), encrypted, canLock }) : []),
+    [palette, notes, vaultId, encrypted, canLock],
   )
 
   const updateDrafts = (change) => {
@@ -661,6 +674,11 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
               <button type="button" className="rb-button" onClick={() => setBackupMode('backup')}>Back up vault</button>
             )}
             <button type="button" className="rb-button" onClick={() => setBackupMode('restore')}>Restore backup</button>
+            {canLock && (
+              <button type="button" className="rb-button" onClick={() => setLockMode(encrypted ? 'manage' : 'setup')}>
+                {encrypted ? 'Lock settings' : 'Lock notes…'}
+              </button>
+            )}
             {encrypted && (
               <button type="button" className="rb-button" onClick={() => lockNow()}>Lock now</button>
             )}
@@ -900,6 +918,20 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
             store={store}
             onClose={() => setBackupMode(null)}
             onRestored={onRestored}
+          />
+        </Suspense>
+      )}
+
+      {lockMode && (
+        <Suspense fallback={null}>
+          <LockDialog
+            key={lockMode}
+            mode={lockMode}
+            store={store}
+            onClose={() => setLockMode(null)}
+            onBackup={vaultId ? openBackupFromLock : undefined}
+            onLockInfoChange={() => setLockInfoNonce((n) => n + 1)}
+            reload={reload}
           />
         </Suspense>
       )}

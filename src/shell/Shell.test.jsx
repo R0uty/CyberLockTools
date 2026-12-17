@@ -10,6 +10,9 @@ import { setAdapters } from '../blocks/adapters.js'
 import { buildBackupPayload } from '../backup/vaultBackup.js'
 import { encryptBackup } from '../backup/backupFile.js'
 import { getEditorText, getEditorView, setEditorText } from '../editor/editorTestUtils.js'
+import { IDBFactory } from 'fake-indexeddb'
+import { createIndexedDbStore, openVaultStore } from '../vault/indexedDbStore.js'
+import { prepareLock } from '../vault/lockLifecycle.js'
 
 vi.mock('../graph/layout.js', async (importOriginal) => {
   const original = await importOriginal()
@@ -1066,5 +1069,82 @@ describe('Shell lock', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('has no lock settings for the memory store', async () => {
+    const plain = createMemoryStore()
+    await plain.createVault({ name: 'acme', kind: 'engagement' })
+    render(<Shell store={plain} storageKind="indexeddb" reload={vi.fn()} />)
+    await screen.findByRole('option', { name: 'acme' })
+    expect(screen.queryByRole('button', { name: /^Lock/ })).toBeNull()
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+    fireEvent.change(await screen.findByRole('combobox', { name: /command/i }), { target: { value: 'Lock' } })
+    expect(screen.queryByRole('option', { name: /Lock notes with a passphrase|Lock settings/ })).toBeNull()
+  })
+
+  it('opens the setup dialog from "Lock notes…" and the palette for a plain IndexedDB store', async () => {
+    const store = { ...createMemoryStore(), kind: 'indexeddb', encrypted: false, lockInfo: async () => null }
+    await store.createVault({ name: 'acme', kind: 'engagement' })
+    render(<Shell store={store} storageKind="indexeddb" reload={vi.fn()} />)
+    await screen.findByRole('option', { name: 'acme' })
+    fireEvent.click(screen.getByRole('button', { name: 'Lock notes…' }))
+    expect(await screen.findByRole('dialog', { name: 'Lock notes with a passphrase' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Lock notes with a passphrase' })).toBeNull())
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+    fireEvent.change(await screen.findByRole('combobox', { name: /command/i }), { target: { value: 'Lock notes with' } })
+    fireEvent.click(await screen.findByRole('option', { name: /Lock notes with a passphrase/ }))
+    expect(await screen.findByRole('dialog', { name: 'Lock notes with a passphrase' })).toBeTruthy()
+  })
+
+  it('"Back up vault first" closes the lock dialog and opens the backup dialog', async () => {
+    const store = { ...createMemoryStore(), kind: 'indexeddb', encrypted: false, lockInfo: async () => null }
+    await store.createVault({ name: 'acme', kind: 'engagement' })
+    render(<Shell store={store} storageKind="indexeddb" reload={vi.fn()} />)
+    await screen.findByRole('option', { name: 'acme' })
+    fireEvent.click(screen.getByRole('button', { name: 'Lock notes…' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Back up vault first' }))
+    expect(await screen.findByRole('dialog', { name: 'Back up vault' })).toBeTruthy()
+    expect(screen.queryByRole('dialog', { name: 'Lock notes with a passphrase' })).toBeNull()
+  })
+
+  it('shows Lock settings for an encrypted store', async () => {
+    const store = encryptedStore()
+    await store.createVault({ name: 'acme', kind: 'engagement' })
+    render(<Shell store={store} storageKind="indexeddb" reload={vi.fn()} />)
+    await screen.findByRole('option', { name: 'acme' })
+    fireEvent.click(screen.getByRole('button', { name: 'Lock settings' }))
+    expect(await screen.findByRole('dialog', { name: 'Lock settings' })).toBeTruthy()
+  })
+
+  it('opens the new-passphrase dialog at once after a recovery-key unlock', async () => {
+    const store = { ...encryptedStore(), lockInfo: async () => ({ autoLockMinutes: 0, unlockedBy: 'recovery' }) }
+    await store.createVault({ name: 'acme', kind: 'engagement' })
+    render(<Shell store={store} storageKind="indexeddb" reload={vi.fn()} initialLockMode="change" />)
+    expect(await screen.findByRole('dialog', { name: 'Set a new passphrase' })).toBeTruthy()
+    expect(screen.getByLabelText('New passphrase')).toBeTruthy()
+  })
+
+  it('restarts its own auto-lock timer when the dialog changes the time', async () => {
+    const factory = new IDBFactory()
+    const dbName = `s-${crypto.randomUUID()}`
+    const plain = await createIndexedDbStore({ dbName, indexedDB: factory })
+    await plain.createVault({ name: 'acme', kind: 'engagement' })
+    const prepared = await prepareLock(plain, 'correct horse battery staple', { iterations: 1000, readCases: () => [] })
+    await prepared.commit()
+    const handle = await openVaultStore({ dbName, indexedDB: factory })
+    const store = await handle.unlock('correct horse battery staple', 'passphrase')
+    const lockInfo = vi.spyOn(store, 'lockInfo')
+    render(<Shell store={store} storageKind="indexeddb" reload={vi.fn()} />)
+    await screen.findByRole('option', { name: 'acme' })
+    await waitFor(() => expect(lockInfo).toHaveBeenCalled())
+    fireEvent.click(screen.getByRole('button', { name: 'Lock settings' }))
+    const select = await screen.findByLabelText('Auto-lock')
+    await waitFor(() => expect(select.disabled).toBe(false))
+    const before = lockInfo.mock.calls.length
+    fireEvent.change(select, { target: { value: '0' } })
+    await screen.findByText('Auto-lock is off.')
+    await waitFor(() => expect(lockInfo.mock.calls.length).toBeGreaterThan(before))
+    expect((await lockInfo.mock.results.at(-1).value).autoLockMinutes).toBe(0)
   })
 })

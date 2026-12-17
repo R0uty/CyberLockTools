@@ -18,7 +18,8 @@ The tools themselves, the flows and the reference library are public and need no
 | The sync server, its host or anyone who breaches it | Read and change everything stored on it, and see who connects and when | n/a | n/a | Must learn no note contents, names or paths. Can see sizes, counts and timing. Can delete or roll back data, and must not be able to forge it without detection. |
 | Someone on the network | Watch and change traffic | The app is static files; HTTPS covers it | Nothing goes over the network | HTTPS plus end-to-end encryption |
 | Malicious content arriving in a note: a pasted payload, an imported Lab Notes case, a restored backup from someone else | Get HTML or script into the page | Preview HTML goes through DOMPurify; tool blocks are data, not code | A restored backup is treated exactly like typed notes: same sanitiser, nothing runs on import | Same |
-| Someone with the user's unlocked computer and browser | Everything the user can do | **Not defended.** The vault in IndexedDB is not encrypted at rest. | Not defended | Not defended; passkeys help only against a locked device |
+| Someone with the user's unlocked computer and browser | Everything the user can do | **Not defended.** With the vault lock off, the vault in IndexedDB is plain text. With it on, notes are encrypted at rest, but an unlocked session is still open to them. | Not defended | Not defended; passkeys help only against a locked device |
+| Someone who copies the browser profile or the disk while Rootbook is closed or locked | Read IndexedDB offline, try passphrases at their own pace | With the vault lock on, they see only ciphertext and the shape of the data. With it off, everything. | Same | Same |
 | The user forgetting their passphrase | | n/a | **Not defended, by design.** No recovery: the data in that file is gone. The app says this before the first backup. | Needs a recovery design (recovery key or second device) before 3b ships |
 
 ## Decisions that follow
@@ -33,7 +34,14 @@ The tools themselves, the flows and the reference library are public and need no
 
 ## Known gaps, accepted for now
 
-- The vault in the browser is plain text at rest (IndexedDB). Anyone with the unlocked machine can read it, and so can malware running as the user. Encrypting the local vault behind a passphrase or passkey is a candidate for phase 3b.
+- **Closed when the vault lock is on.** Without the lock, the vault in the browser is plain text at rest (IndexedDB), and anyone with a copy of the profile can read it. The lock is opt-in (`docs/superpowers/specs/2026-12-17-rootbook-vault-lock-design.md`): every vault and note is sealed with AES-256-GCM under a random secret, wrapped by keys from the passphrase and from a recovery key. With the lock on, these gaps remain:
+  - Data written before the lock was turned on can survive on disk until the browser compacts its storage.
+  - The lock does not protect an unlocked session. Anyone at the open app, malware running as the user, or an extension can read the notes.
+  - Auto-lock depends on the tab running. A tab the browser has frozen or put to sleep locks only when it wakes.
+  - Auto-lock saves pending edits first, but if that save fails it locks anyway, so an unsaved draft can be lost.
+  - Record counts, sizes, ids and which vault a note belongs to stay visible.
+  - The old Lab Notes page cannot save snapshots while the lock is on, because they would be plain text in `localStorage`.
+  - If the passphrase and the recovery key are both lost, every note in this browser is gone. Rootbook cannot recover it, by design.
 - PBKDF2 is weaker than Argon2id against an attacker with GPUs. A 12-character minimum and the advice to use several random words are the mitigation.
 - The backup file reveals its approximate size, so roughly how much is in the vault.
 - A browser extension with access to the page can read everything. Out of scope.

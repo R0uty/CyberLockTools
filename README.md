@@ -24,6 +24,10 @@ Open the **Graph** tab from the Library or with **Open graph** in the palette (C
 
 **Back up vault** (under the vault picker, or in the palette) saves every note in the open vault, with its path and dates, to one `.rootbook` file. The file is encrypted in your browser with a passphrase you choose (at least 12 characters), and nothing leaves the browser. If you lose the passphrase, nobody can open the backup, and Rootbook cannot recover it. **Restore backup** reads such a file and always creates a new vault with its notes; it never changes the vaults you already have. Changes typed in the last moment before a backup may not be included yet, so wait a second after typing.
 
+### Lock
+
+**Lock notes…** (under the vault picker, or **Lock notes with a passphrase** in the palette) encrypts every vault and note in this browser. You choose a passphrase (at least 12 characters) and save a recovery key, shown once. From then on Rootbook opens on an unlock screen; either one unlocks it. If you lose both your passphrase and your recovery key, every note in this browser is gone for good, and Rootbook cannot recover it, so make a backup first. **Lock now** locks at once, and Rootbook also locks itself after a time with no activity (15 minutes by default; 5, 60 or never in **Lock settings**). **Lock settings** also changes the passphrase, makes a new recovery key, or turns the lock off. The lock does not protect notes while Rootbook is unlocked.
+
 ### Notes and tool blocks
 
 - Notes are edited in a Markdown editor with live preview: headings, emphasis, code and links are styled in place, and their marks show only on the line with the cursor.
@@ -69,7 +73,7 @@ Press **Ctrl K** (**⌘ K** on macOS) anywhere, including inside the editor, to 
 
 All processing happens in the browser. No data is sent anywhere, and the app makes no network calls for your notes.
 
-- Notes and vaults are stored in IndexedDB on this device. If IndexedDB is unavailable, Rootbook falls back to memory and shows a "Not saved" banner, because notes are then lost when the tab closes.
+- Notes and vaults are stored in IndexedDB on this device, as plain text unless the lock is on. If IndexedDB is unavailable, Rootbook falls back to memory and shows a "Not saved" banner, because notes are then lost when the tab closes.
 - The old Lab Notes localStorage key (`lab-workspace-cases`) is left untouched. Migration only copies cases into a vault.
 - Active Flow Map progress is stored in browser session storage so a workflow can resume after navigation or refresh.
 - Clearing site data removes your notes.

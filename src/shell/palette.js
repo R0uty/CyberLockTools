@@ -18,7 +18,7 @@ export const LIBRARY = Object.keys(VIEW_LABELS)
 const MAX_RESULTS = 50
 
 // A command's `run` is plain data; the Shell decides what it does.
-export function buildCommands({ notes, canInsert, hasVault = false, encrypted = false }) {
+export function buildCommands({ notes, canInsert, hasVault = false, encrypted = false, canLock = false }) {
   const commands = []
   for (const note of notes) {
     commands.push({ id: `note:${note.id}`, label: titleFromPath(note.path), group: 'Notes', run: { type: 'note', noteId: note.id } })
@@ -55,6 +55,10 @@ export function buildCommands({ notes, canInsert, hasVault = false, encrypted = 
     commands.push({ id: 'action:backup', label: 'Back up vault', group: 'Vault', run: { type: 'backup' } })
   }
   commands.push({ id: 'action:restore', label: 'Restore backup', group: 'Vault', run: { type: 'restore' } })
+  if (canLock) {
+    const label = encrypted ? 'Lock settings' : 'Lock notes with a passphrase'
+    commands.push({ id: 'action:lock', label, group: 'Vault', run: { type: 'lock' } })
+  }
   if (encrypted) {
     commands.push({ id: 'action:lock-now', label: 'Lock now', group: 'Vault', run: { type: 'lockNow' } })
   }
