@@ -21,6 +21,7 @@ const MESSAGES = {
   NOT_LOCKED: 'The vault lock is not on.',
   ALREADY_LOCKED: 'The vault lock is already on.',
   LOCK_CHANGED: 'The vault lock was changed in another tab. Reload to continue.',
+  DATA_CHANGED: 'Your notes changed while the lock was being set up. Try again.',
 }
 
 function coded(code, message = MESSAGES[code], Kind = Error) {
@@ -52,26 +53,29 @@ function readAll(db) {
   })
 }
 
-const sameIds = (keys, records) => {
-  if (keys.length !== records.length) return false
-  const ids = new Set(records.map((r) => r.id))
-  return keys.every((k) => ids.has(k))
+// Every write changes a stored record (updatedAt for plain ones, iv and blob for sealed ones),
+// so equal serialisations mean nobody wrote it since `before` was read.
+function unchanged(now, before) {
+  if (now.length !== before.length) return false
+  const seen = new Map(before.map((r) => [r.id, JSON.stringify(r)]))
+  return now.every((r) => seen.get(r.id) === JSON.stringify(r))
 }
 
 /**
  * One readwrite transaction over vaults, notes and meta that replaces every record.
- * Before any put it checks that meta 'lock' presence is `expectLock` and that the stored ids
- * are exactly those read earlier; otherwise it aborts with `staleCode`. `failAt` (test seam)
- * aborts after that many puts have succeeded.
+ * Before any put it checks that meta 'lock' presence is `expectLock` (else `lockCode`) and
+ * that every stored record still equals the raw copy read earlier (`raw`), else DATA_CHANGED,
+ * so an edit saved in between is never overwritten. `failAt` (test seam) aborts with
+ * COMMIT_FAILED after that many puts have succeeded.
  */
-function replaceAll(db, { expectLock, vaults, notes, lock, staleCode, failAt }) {
+function replaceAll(db, { expectLock, raw, vaults, notes, lock, lockCode, failAt }) {
   return new Promise((resolve, reject) => {
-    let stale = false
+    let staleCode = null
     let failed = false
     const tx = db.transaction(['vaults', 'notes', 'meta'], 'readwrite')
     tx.oncomplete = () => resolve()
     tx.onabort = () => {
-      if (stale) reject(coded(staleCode))
+      if (staleCode) reject(coded(staleCode))
       else if (failed) reject(coded('COMMIT_FAILED', 'Nothing was changed: the write was interrupted.'))
       else reject(tx.error ?? new Error('Transaction aborted'))
     }
@@ -79,13 +83,15 @@ function replaceAll(db, { expectLock, vaults, notes, lock, staleCode, failAt }) 
     const vaultStore = tx.objectStore('vaults')
     const noteStore = tx.objectStore('notes')
     const lockRead = meta.get('lock')
-    const vaultKeys = vaultStore.getAllKeys()
-    const noteKeys = noteStore.getAllKeys()
-    noteKeys.onsuccess = () => {
+    const vaultsNow = vaultStore.getAll()
+    const notesNow = noteStore.getAll()
+    notesNow.onsuccess = () => {
       // Requests in one transaction complete in order, so the other two are done.
-      const lockOk = (lockRead.result !== undefined) === expectLock
-      if (!lockOk || !sameIds(vaultKeys.result, vaults) || !sameIds(noteKeys.result, notes)) {
-        stale = true
+      if ((lockRead.result !== undefined) !== expectLock) staleCode = lockCode
+      else if (!unchanged(vaultsNow.result, raw.vaults) || !unchanged(notesNow.result, raw.notes)) {
+        staleCode = 'DATA_CHANGED'
+      }
+      if (staleCode) {
         tx.abort()
         return
       }
@@ -142,7 +148,7 @@ function swapLock(db, previous, next) {
  * @param {object} store a plain IndexedDB store
  * @param {string} passphrase
  * @param {{ iterations?: number, autoLockMinutes?: number, readCases?: () => object[] }} [options]
- * @returns {Promise<{ recoveryKey: string, commit: (opts?: { failAt?: number }) => Promise<void> }>}
+ * @returns {Promise<{ recoveryKey: string, commit: (opts?: { failAt?: number, beforeWrite?: () => Promise<void> }) => Promise<void> }>}
  */
 export async function prepareLock(store, passphrase, { iterations, autoLockMinutes, readCases = readWorkspaceCases } = {}) {
   if (store?.encrypted) throw coded('ALREADY_LOCKED')
@@ -154,13 +160,15 @@ export async function prepareLock(store, passphrase, { iterations, autoLockMinut
   const { record, session, recoveryKey } = await createLock(passphrase, options)
   const db = store._db
 
-  async function commit({ failAt } = {}) {
+  // `beforeWrite` (test seam) runs after the records are read and sealed, before the write.
+  async function commit({ failAt, beforeWrite } = {}) {
     if ((await readLock(db)) !== undefined) throw coded('ALREADY_LOCKED')
     await importRemainingLabNotes(store, readCases)
     const raw = await readAll(db)
     const vaults = await Promise.all(raw.vaults.map((v) => sealVault(session, v)))
     const notes = await Promise.all(raw.notes.map((n) => sealNote(session, n)))
-    await replaceAll(db, { expectLock: false, vaults, notes, lock: record, staleCode: 'ALREADY_LOCKED', failAt })
+    await beforeWrite?.()
+    await replaceAll(db, { expectLock: false, raw, vaults, notes, lock: record, lockCode: 'ALREADY_LOCKED', failAt })
     clearWorkspaceCases()
   }
 
@@ -171,7 +179,7 @@ export async function prepareLock(store, passphrase, { iterations, autoLockMinut
  * Turns the lock off: checks the passphrase, opens every record in memory, then one
  * transaction writes the plain records and deletes the lock.
  */
-export async function disableLock(store, passphrase, { failAt } = {}) {
+export async function disableLock(store, passphrase, { failAt, beforeWrite } = {}) {
   requireLocked(store)
   const db = store._db
   const record = await readLock(db)
@@ -180,7 +188,8 @@ export async function disableLock(store, passphrase, { failAt } = {}) {
   const raw = await readAll(db)
   const vaults = await Promise.all(raw.vaults.map((v) => openVault(session, v)))
   const notes = await Promise.all(raw.notes.map((n) => openNote(session, n)))
-  await replaceAll(db, { expectLock: true, vaults, notes, lock: null, staleCode: 'LOCK_CHANGED', failAt })
+  await beforeWrite?.()
+  await replaceAll(db, { expectLock: true, raw, vaults, notes, lock: null, lockCode: 'LOCK_CHANGED', failAt })
 }
 
 // Reads the lock fresh and returns it with a session proven to match it: from `current`

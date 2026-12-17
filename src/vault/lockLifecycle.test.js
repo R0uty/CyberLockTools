@@ -108,7 +108,7 @@ describe('prepareLock / commit', () => {
     const { factory, dbName, store } = await seeded()
     const before = await snapshot(store)
     const prepared = await prepareLock(store, PW, { ...IT, readCases: noCases })
-    await expect(prepared.commit({ failAt: 2 })).rejects.toThrow()
+    expect(await code(prepared.commit({ failAt: 2 }))).toBe('COMMIT_FAILED')
 
     const again = await reopen({ dbName, factory })
     expect(again.kind).toBe('indexeddb')
@@ -133,6 +133,20 @@ describe('prepareLock / commit', () => {
     expect(await code(second.commit())).toBe('ALREADY_LOCKED')
     const unlocked = await (await reopen({ dbName, factory })).unlock(PW, 'passphrase')
     expect((await unlocked.listVaults()).length).toBe(2)
+  })
+
+  it('rejects DATA_CHANGED and keeps an edit saved between the read and the write', async () => {
+    const { factory, dbName, store } = await seeded()
+    const other = await createIndexedDbStore({ dbName, indexedDB: factory })
+    const [vault] = await store.listVaults()
+    const [note] = await store.listNotes(vault.id)
+    const prepared = await prepareLock(store, PW, { ...IT, readCases: noCases })
+    const beforeWrite = () => other.putNote({ ...note, body: 'edited meanwhile' })
+    expect(await code(prepared.commit({ beforeWrite }))).toBe('DATA_CHANGED')
+    const again = await reopen({ dbName, factory })
+    expect(again.encrypted).toBe(false)
+    expect((await again.getNote(note.id)).body).toBe('edited meanwhile')
+    expect(await rawMeta(store._db, 'lock')).toBeUndefined()
   })
 
   it('imports a Lab Notes case not yet in the vault and clears the old cases', async () => {
@@ -186,10 +200,32 @@ describe('disableLock', () => {
 
   it('stays locked and intact when the transaction fails part way', async () => {
     const ctx = await lockedStore()
-    await expect(disableLock(ctx.store, PW, { failAt: 1 })).rejects.toThrow()
+    expect(await code(disableLock(ctx.store, PW, { failAt: 1 }))).toBe('COMMIT_FAILED')
     const handle = await reopen(ctx)
     expect(handle.locked).toBe(true)
     expect(await snapshot(await handle.unlock(PW, 'passphrase'))).toEqual(ctx.before)
+  })
+
+  it('rejects DATA_CHANGED and keeps an edit saved between the read and the write', async () => {
+    const ctx = await lockedStore()
+    const other = await (await reopen(ctx)).unlock(PW, 'passphrase')
+    const [vault] = await ctx.store.listVaults()
+    const [note] = await ctx.store.listNotes(vault.id)
+    const beforeWrite = () => other.putNote({ ...note, body: 'edited meanwhile' })
+    expect(await code(disableLock(ctx.store, PW, { beforeWrite }))).toBe('DATA_CHANGED')
+    const handle = await reopen(ctx)
+    expect(handle.locked).toBe(true)
+    const unlocked = await handle.unlock(PW, 'passphrase')
+    expect((await unlocked.getNote(note.id)).body).toBe('edited meanwhile')
+    expect((await unlocked.listVaults()).length).toBe(2)
+  })
+
+  it('rejects DATA_CHANGED when a vault is added between the read and the write', async () => {
+    const ctx = await lockedStore()
+    const other = await (await reopen(ctx)).unlock(PW, 'passphrase')
+    const beforeWrite = () => other.createVault({ name: 'late', kind: 'personal' })
+    expect(await code(disableLock(ctx.store, PW, { beforeWrite }))).toBe('DATA_CHANGED')
+    expect((await reopen(ctx)).locked).toBe(true)
   })
 
   it('rejects NOT_LOCKED on a plain or memory store', async () => {
