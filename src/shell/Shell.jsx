@@ -241,10 +241,17 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
   // Another tab locked, or turned the lock on or off: reload so this tab never writes in the old
   // mode. Its own pending saves get the bounded wait first; it reloads whatever happened, and
   // never announces again (that would bounce between tabs).
+  // While a new recovery key is unsaved the reload waits (pendingFollowRef) until it is released:
+  // the old key no longer works, so reloading now would lose the only copy of the new one.
   const followRef = useRef(null)
   const followingRef = useRef(false)
+  const pendingFollowRef = useRef(false)
   useEffect(() => {
     followRef.current = async () => {
+      if (lockHeldRef.current) {
+        pendingFollowRef.current = true
+        return
+      }
       if (followingRef.current) return
       followingRef.current = true
       lockingRef.current = true
@@ -257,6 +264,11 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
     }
   })
   useEffect(() => onLockChange(() => followRef.current?.()), [])
+  useEffect(() => {
+    if (lockHeld || !pendingFollowRef.current) return
+    pendingFollowRef.current = false
+    followRef.current?.()
+  }, [lockHeld])
   // Another tab changed the passphrase, recovery key or auto-lock time: the vault secret is the
   // same, so keep running and only restart the auto-lock timer with the stored time.
   useEffect(() => onLockSettings(() => setLockInfoNonce((n) => n + 1)), [])

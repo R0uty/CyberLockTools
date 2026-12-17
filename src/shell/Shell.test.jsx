@@ -1365,6 +1365,22 @@ describe('Shell lock', () => {
     }
   })
 
+  it('waits to follow another tab’s lock change until a new recovery key is saved', async () => {
+    const store = await realLockedStore(0)
+    const reload = vi.fn()
+    render(<Shell store={store} storageKind="indexeddb" reload={reload} />)
+    await screen.findByRole('option', { name: 'acme' })
+    await showNewRecoveryKey()
+    const otherTab = new BroadcastChannel('rootbook-lock')
+    otherTab.postMessage({ type: 'lock-change' })
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(reload).not.toHaveBeenCalled()
+    expect(screen.getByLabelText('Recovery key').value).not.toBe('')
+    fireEvent.click(screen.getByLabelText('I have saved my recovery key somewhere safe'))
+    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1))
+    otherTab.close()
+  })
+
   it('Ctrl/Cmd+K does not open the palette over the lock or backup dialog', async () => {
     const store = await realLockedStore(0)
     const reload = vi.fn()
