@@ -20,6 +20,10 @@ Press **Ctrl/Cmd+Shift+F**, use the **Search notes** command in the palette (Ctr
 
 Open the **Graph** tab from the Library or with **Open graph** in the palette (Ctrl/Cmd+K). It starts around the current note, showing the notes within two links of it. Switch to **Whole vault** to see every note (up to the 1500 most-linked). Click a dot or an entry in the note list beside the drawing to open that note.
 
+### Backup
+
+**Back up vault** (under the vault picker, or in the palette) saves every note in the open vault, with its path and dates, to one `.rootbook` file. The file is encrypted in your browser with a passphrase you choose (at least 12 characters), and nothing leaves the browser. If you lose the passphrase, nobody can open the backup, and Rootbook cannot recover it. **Restore backup** reads such a file and always creates a new vault with its notes; it never changes the vaults you already have.
+
 ### Notes and tool blocks
 
 - Notes are edited in a Markdown editor with live preview: headings, emphasis, code and links are styled in place, and their marks show only on the line with the cursor.

@@ -1,0 +1,199 @@
+import React, { useEffect, useId, useRef, useState } from 'react'
+import { backupFileName, buildBackupPayload, restoreBackup } from './vaultBackup.js'
+import { decryptBackup, encryptBackup, MAX_BACKUP_BYTES, passphraseProblem } from './backupFile.js'
+import '../styles/shell/shell.css'
+import '../styles/shell/backup.css'
+
+const TOO_LARGE = 'This file is too large to restore (over 100 MB).'
+const WARNING = 'If you lose this passphrase, nobody can open this backup. Rootbook cannot recover it.'
+
+const noteCount = (n) => `${n} ${n === 1 ? 'note' : 'notes'}`
+
+// Saves text as a file through a temporary link; the object URL is revoked right after the click.
+function downloadText(fileName, text) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = fileName
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(url)
+}
+
+const FOCUSABLE = 'input, button, select, textarea, [tabindex]:not([tabindex="-1"])'
+
+// Passphrases live only in this component's state and are cleared when the work ends or fails.
+export default function BackupDialog({
+  mode,
+  vault,
+  notes,
+  store,
+  onClose,
+  onRestored,
+  iterations,
+  download = downloadText,
+}) {
+  const restoring = mode === 'restore'
+  const title = restoring ? 'Restore backup' : 'Back up vault'
+  const [passphrase, setPassphrase] = useState('')
+  const [repeat, setRepeat] = useState('')
+  const [file, setFile] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
+  const [done, setDone] = useState(null)
+  const dialogRef = useRef(null)
+  const firstRef = useRef(null)
+  const closeRef = useRef(null)
+  const openerRef = useRef(null)
+  const headingId = useId()
+
+  useEffect(() => {
+    openerRef.current = document.activeElement
+    firstRef.current?.focus()
+    return () => {
+      const opener = openerRef.current
+      if (opener?.isConnected) opener.focus()
+    }
+  }, [])
+
+  useEffect(() => {
+    if (done) closeRef.current?.focus()
+  }, [done])
+
+  const onKeyDown = (event) => {
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      event.stopPropagation()
+      onClose()
+    } else if (event.key === 'Tab') {
+      const items = [...dialogRef.current.querySelectorAll(FOCUSABLE)].filter((el) => !el.disabled)
+      if (items.length === 0) return
+      const first = items[0]
+      const last = items[items.length - 1]
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+  }
+
+  const finish = (message) => {
+    setPassphrase('')
+    setRepeat('')
+    setDone(message)
+  }
+
+  const fail = (message) => {
+    setPassphrase('')
+    setRepeat('')
+    setError(message)
+  }
+
+  const runBackup = async () => {
+    const problem = passphraseProblem(passphrase, repeat)
+    if (problem) return fail(problem)
+    const text = await encryptBackup(buildBackupPayload(vault, notes), passphrase, { iterations })
+    download(backupFileName(vault.name), text)
+    finish(`Backed up ${noteCount(notes.length)}.`)
+  }
+
+  const runRestore = async () => {
+    if (!file) return fail('Choose a backup file.')
+    if (file.size > MAX_BACKUP_BYTES) return fail(TOO_LARGE)
+    const text = await file.text()
+    const payload = await decryptBackup(text, passphrase)
+    const { vault: created, restored, skipped } = await restoreBackup(store, payload)
+    onRestored(created.id)
+    finish(`Restored ${noteCount(restored)}.${skipped > 0 ? ` Skipped ${skipped}.` : ''}`)
+  }
+
+  const submit = async (event) => {
+    event.preventDefault()
+    if (busy) return
+    setError(null)
+    setBusy(true)
+    try {
+      await (restoring ? runRestore() : runBackup())
+    } catch (err) {
+      fail(err?.message || 'Something went wrong.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div
+      className="rb-backup__backdrop"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose()
+      }}
+    >
+      <div
+        className="rb-backup"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={headingId}
+        ref={dialogRef}
+        onKeyDown={onKeyDown}
+      >
+        <h2 className="rb-backup__title" id={headingId}>{title}</h2>
+        {done ? (
+          <>
+            <p className="rb-backup__status" role="status">{done}</p>
+            <div className="rb-backup__actions">
+              <button type="button" className="rb-button" onClick={onClose} ref={closeRef}>Close</button>
+            </div>
+          </>
+        ) : (
+          <form className="rb-backup__form" onSubmit={submit}>
+            {restoring ? (
+              <label className="rb-backup__field">
+                <span>Backup file</span>
+                <input
+                  type="file"
+                  accept=".rootbook,application/json"
+                  onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+                  ref={firstRef}
+                />
+              </label>
+            ) : (
+              <p className="rb-backup__warning">{WARNING}</p>
+            )}
+            <label className="rb-backup__field">
+              <span>Passphrase</span>
+              <input
+                type="password"
+                value={passphrase}
+                onChange={(event) => setPassphrase(event.target.value)}
+                autoComplete={restoring ? 'current-password' : 'new-password'}
+                ref={restoring ? undefined : firstRef}
+              />
+            </label>
+            {!restoring && (
+              <label className="rb-backup__field">
+                <span>Repeat passphrase</span>
+                <input
+                  type="password"
+                  value={repeat}
+                  onChange={(event) => setRepeat(event.target.value)}
+                  autoComplete="new-password"
+                />
+              </label>
+            )}
+            {error && <p className="rb-error rb-backup__error" role="alert">{error}</p>}
+            <div className="rb-backup__actions">
+              <button type="submit" className="rb-button rb-backup__submit" disabled={busy}>
+                {busy ? (restoring ? 'Restoring…' : 'Encrypting…') : restoring ? 'Restore' : 'Encrypt and download'}
+              </button>
+              <button type="button" className="rb-button" onClick={onClose}>Cancel</button>
+            </div>
+          </form>
+        )}
+      </div>
+    </div>
+  )
+}

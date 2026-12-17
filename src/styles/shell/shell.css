@@ -783,6 +783,13 @@ body {
   border-radius: 2px;
 }
 
+.rb-shell .rb-vault__backup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
 .rb-shell .rb-vault__form {
   display: flex;
   flex-wrap: wrap;

@@ -7,6 +7,8 @@ import { layoutGraph } from '../graph/layout.js'
 import { createMemoryStore } from '../vault/store.js'
 import { createNote } from '../vault/note.js'
 import { setAdapters } from '../blocks/adapters.js'
+import { buildBackupPayload } from '../backup/vaultBackup.js'
+import { encryptBackup } from '../backup/backupFile.js'
 import { getEditorText, getEditorView, setEditorText } from '../editor/editorTestUtils.js'
 
 vi.mock('../graph/layout.js', async (importOriginal) => {
@@ -801,6 +803,50 @@ describe('Shell', () => {
       fireEvent.keyDown(window, { key: 'f', ctrlKey: true, shiftKey: true })
       await field()
       expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    })
+  })
+  describe('backup and restore', () => {
+    const PASS = 'correct horse battery'
+
+    it('offers both buttons with a vault open', async () => {
+      await setup()
+      expect((await screen.findByRole('button', { name: 'Back up vault' })).disabled).toBe(false)
+      expect(screen.getByRole('button', { name: 'Restore backup' })).toBeTruthy()
+    })
+
+    it('offers only Restore backup without a vault', async () => {
+      render(<Shell store={createMemoryStore()} storageKind="indexeddb" />)
+      const restore = await screen.findByRole('button', { name: 'Restore backup' })
+      expect(restore.disabled).toBe(false)
+      expect(screen.queryByRole('button', { name: 'Back up vault' })).toBeNull()
+    })
+
+    it('restores a backup into a new vault and switches to it', async () => {
+      const { store, v } = await setup()
+      const notes = await store.listNotes(v.id)
+      const text = await encryptBackup(buildBackupPayload(v, notes), PASS, { iterations: 100000 })
+      fireEvent.click(await screen.findByRole('button', { name: 'Restore backup' }))
+      const dialog = await screen.findByRole('dialog', { name: 'Restore backup' })
+      fireEvent.change(within(dialog).getByLabelText('Backup file'), { target: { files: [new File([text], 'a.rootbook')] } })
+      fireEvent.change(within(dialog).getByLabelText('Passphrase'), { target: { value: PASS } })
+      fireEvent.submit(within(dialog).getByLabelText('Passphrase').closest('form'))
+      await within(dialog).findByText('Restored 1 note.')
+      const select = screen.getByLabelText('Vault')
+      await waitFor(() => expect(select.options.length).toBeGreaterThanOrEqual(3))
+      const names = [...select.options].map((o) => o.textContent)
+      expect(names).toContain('acme (restored)')
+      const restored = (await store.listVaults()).find((x) => x.name === 'acme (restored)')
+      await waitFor(() => expect(select.value).toBe(restored.id))
+    })
+
+    it('opens Restore backup from the palette', async () => {
+      await setup()
+      await screen.findByRole('treeitem', { name: 'F-03' })
+      fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+      const box = await screen.findByRole('combobox', { name: 'Search commands' })
+      fireEvent.change(box, { target: { value: 'Restore backup' } })
+      fireEvent.keyDown(box, { key: 'Enter' })
+      expect(await screen.findByRole('dialog', { name: 'Restore backup' })).toBeTruthy()
     })
   })
 })

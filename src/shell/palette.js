@@ -51,6 +51,10 @@ export function buildCommands({ notes, canInsert, hasVault = false }) {
     commands.push({ id: 'engagement:finding', label: 'New finding', group: 'Engagement', run: { type: 'newFinding' } })
     commands.push({ id: 'engagement:report', label: 'Open report', group: 'Engagement', run: { type: 'openReport' } })
   }
+  if (hasVault) {
+    commands.push({ id: 'action:backup', label: 'Back up vault', group: 'Vault', run: { type: 'backup' } })
+  }
+  commands.push({ id: 'action:restore', label: 'Restore backup', group: 'Vault', run: { type: 'restore' } })
   commands.push({ id: 'action:new-note', label: 'New note', group: 'Actions', run: { type: 'newNote' } })
   for (const theme of THEMES) {
     commands.push({ id: `theme:${theme}`, label: `Theme: ${THEME_LABELS[theme]}`, group: 'Settings', run: { type: 'theme', theme } })

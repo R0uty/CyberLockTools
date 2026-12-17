@@ -24,6 +24,7 @@ import '../styles/shell/shell.css'
 const ReportView = lazy(() => import('../report/ReportView.jsx'))
 const SearchPanel = lazy(() => import('./SearchPanel.jsx'))
 const GraphView = lazy(() => import('../graph/GraphView.jsx'))
+const BackupDialog = lazy(() => import('../backup/BackupDialog.jsx'))
 
 const NEW_VAULT = '__new_vault__'
 
@@ -37,6 +38,8 @@ export default function Shell({ store, storageKind }) {
   const [workspace, dispatch] = useReducer(workspaceReducer, undefined, () => loadWorkspace())
   const [vaults, setVaults] = useState(null)
   const [vaultsError, setVaultsError] = useState(null)
+  // null, 'backup' or 'restore': which backup dialog is open.
+  const [backupMode, setBackupMode] = useState(null)
   const [newVaultOpen, setNewVaultOpen] = useState(false)
   const [newVaultName, setNewVaultName] = useState('')
   const [shellError, setShellError] = useState(null)
@@ -430,6 +433,8 @@ export default function Shell({ store, storageKind }) {
     else if (run.type === 'theme') setTheme(run.theme)
     else if (run.type === 'search') openSearch()
     else if (run.type === 'graph') openGraph()
+    else if (run.type === 'backup') setBackupMode('backup')
+    else if (run.type === 'restore') setBackupMode('restore')
   }
 
   const paletteCommands = useMemo(
@@ -483,6 +488,11 @@ export default function Shell({ store, storageKind }) {
     }
     setNewVaultOpen(false)
     dispatch({ type: 'setVault', vaultId: value })
+  }
+
+  const onRestored = async (restoredId) => {
+    await loadVaults()
+    dispatch({ type: 'setVault', vaultId: restoredId })
   }
 
   const submitNewVault = async (event) => {
@@ -549,6 +559,12 @@ export default function Shell({ store, storageKind }) {
               <button type="button" className="rb-button" onClick={() => setNewVaultOpen(false)}>Cancel</button>
             </form>
           )}
+          <div className="rb-vault__backup">
+            {vaultId && (
+              <button type="button" className="rb-button" onClick={() => setBackupMode('backup')}>Back up vault</button>
+            )}
+            <button type="button" className="rb-button" onClick={() => setBackupMode('restore')}>Restore backup</button>
+          </div>
           {vaultsError && <p className="rb-error" role="alert">{vaultsError}</p>}
         </div>
 
@@ -772,6 +788,19 @@ export default function Shell({ store, storageKind }) {
         <div className="rb-right">
           <SidePane note={activeNote} notes={notes} onOpenNote={openNote} />
         </div>
+      )}
+
+      {backupMode && (
+        <Suspense fallback={null}>
+          <BackupDialog
+            mode={backupMode}
+            vault={openVault}
+            notes={notes}
+            store={store}
+            onClose={() => setBackupMode(null)}
+            onRestored={onRestored}
+          />
+        </Suspense>
       )}
 
       <CommandPalette

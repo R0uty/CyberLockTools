@@ -1,0 +1,94 @@
+/* Back up vault / Restore backup dialog: a plate under a rubric rule, like the command palette. */
+.rb-shell .rb-backup__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 12vh 16px 16px;
+  background: color-mix(in srgb, var(--binding-deep) 45%, transparent);
+}
+
+.rb-shell .rb-backup {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(480px, 100%);
+  max-height: 80vh;
+  padding: 18px 20px 20px;
+  overflow: auto;
+  font: 400 var(--text-base)/1.4 var(--font-body);
+  color: var(--ink);
+  background: var(--plate);
+  border: 1px solid var(--rule-strong);
+  border-top: 3px solid var(--rubric);
+  border-radius: 2px;
+  box-shadow: 0 18px 40px color-mix(in srgb, var(--binding-deep) 35%, transparent);
+}
+
+.rb-shell .rb-backup__title {
+  margin: 0;
+  font: 400 24px/1.2 var(--font-display);
+  color: var(--ink);
+}
+
+.rb-shell .rb-backup__form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rb-shell .rb-backup__warning,
+.rb-shell .rb-backup__status {
+  margin: 0;
+  color: var(--ink);
+}
+
+.rb-shell .rb-backup__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--ink-soft);
+}
+
+.rb-shell .rb-backup__field input {
+  min-height: 34px;
+  padding: 4px 8px;
+  font-size: 16px;
+  color: var(--ink);
+  background: var(--field);
+  border: 1px solid var(--rule-control);
+  border-radius: 2px;
+}
+
+.rb-shell .rb-backup__field input:focus-visible {
+  outline: 2px solid var(--lapis);
+  outline-offset: -2px;
+}
+
+.rb-shell .rb-backup__error {
+  margin: 0;
+}
+
+.rb-shell .rb-backup__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Forced colours drop backgrounds and shadows, so the plate and fields keep a visible edge. */
+@media (forced-colors: active) {
+  .rb-shell .rb-backup {
+    border: 2px solid CanvasText;
+  }
+
+  .rb-shell .rb-backup__field input {
+    border: 1px solid CanvasText;
+  }
+
+  .rb-shell .rb-backup__field input:focus-visible,
+  .rb-shell .rb-backup .rb-button:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}
