@@ -62,6 +62,7 @@ export function passphraseProblem(passphrase, confirm) {
 }
 
 // The header minus `data`, serialised in this exact key order, is the AES-GCM additional data.
+// Any field a future version reads must be added here, or it would not be protected.
 function additionalData({ format, version, kdf, cipher }) {
   return encoder.encode(
     JSON.stringify({

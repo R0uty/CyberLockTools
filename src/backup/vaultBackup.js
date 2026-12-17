@@ -1,4 +1,4 @@
-import { createNote, normalizePath, sanitizeFileName } from '../vault/note.js'
+import { createNote, normalizePath } from '../vault/note.js'
 
 const KINDS = ['engagement', 'ctf', 'personal']
 const FALLBACK_NAME = 'Restored vault'
@@ -19,10 +19,11 @@ export function buildBackupPayload(vault, notes) {
   }
 }
 
-export function backupFileName(vaultName, date = new Date()) {
+// The name carries only the date: a vault name often names the client.
+export function backupFileName(date = new Date()) {
   const pad = (n) => String(n).padStart(2, '0')
   const day = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
-  return `${sanitizeFileName(vaultName)} ${day}.rootbook`
+  return `Rootbook backup ${day}.rootbook`
 }
 
 export function restoredVaultName(name, existingNames) {

@@ -4,12 +4,15 @@ import { decryptBackup, encryptBackup, MAX_BACKUP_BYTES, passphraseProblem } fro
 import '../styles/shell/shell.css'
 import '../styles/shell/backup.css'
 
+const BACKUP_TOO_LARGE = 'This vault is too large to back up as one file (over 100 MB).'
+const NOTES_UNREADABLE = "Could not read the vault's notes."
+const HINT = 'Use four or more random words. Longer is stronger.'
 const TOO_LARGE = 'This file is too large to restore (over 100 MB).'
 const WARNING = 'If you lose this passphrase, nobody can open this backup. Rootbook cannot recover it.'
 
 const noteCount = (n) => `${n} ${n === 1 ? 'note' : 'notes'}`
 
-// Saves text as a file through a temporary link; the object URL is revoked right after the click.
+// Saves text as a file through a temporary link; the object URL is revoked a moment after the click.
 function downloadText(fileName, text) {
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
   const link = document.createElement('a')
@@ -18,7 +21,7 @@ function downloadText(fileName, text) {
   document.body.appendChild(link)
   link.click()
   link.remove()
-  URL.revokeObjectURL(url)
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
 const FOCUSABLE = 'input, button, select, textarea, [tabindex]:not([tabindex="-1"])'
@@ -27,12 +30,12 @@ const FOCUSABLE = 'input, button, select, textarea, [tabindex]:not([tabindex="-1
 export default function BackupDialog({
   mode,
   vault,
-  notes,
   store,
   onClose,
   onRestored,
   iterations,
   download = downloadText,
+  maxBytes = MAX_BACKUP_BYTES,
 }) {
   const restoring = mode === 'restore'
   const title = restoring ? 'Restore backup' : 'Back up vault'
@@ -49,6 +52,8 @@ export default function BackupDialog({
   const cancelledRef = useRef(false)
   const openerRef = useRef(null)
   const headingId = useId()
+  const warningId = useId()
+  const hintId = useId()
 
   useEffect(() => {
     cancelledRef.current = false
@@ -100,15 +105,22 @@ export default function BackupDialog({
   const runBackup = async () => {
     const problem = passphraseProblem(passphrase, repeat)
     if (problem) return fail(problem)
+    let notes
+    try {
+      notes = await store.listNotes(vault.id)
+    } catch {
+      return fail(NOTES_UNREADABLE)
+    }
     const text = await encryptBackup(buildBackupPayload(vault, notes), passphrase, { iterations })
     if (cancelledRef.current) return
-    download(backupFileName(vault.name), text)
+    if (new Blob([text]).size > maxBytes) return fail(BACKUP_TOO_LARGE)
+    download(backupFileName(), text)
     finish(`Backed up ${noteCount(notes.length)}.`)
   }
 
   const runRestore = async () => {
     if (!file) return fail('Choose a backup file.')
-    if (file.size > MAX_BACKUP_BYTES) return fail(TOO_LARGE)
+    if (file.size > maxBytes) return fail(TOO_LARGE)
     const text = await file.text()
     const payload = await decryptBackup(text, passphrase)
     // Once restoreBackup starts writing it finishes, so no half-made vault is left behind.
@@ -168,7 +180,7 @@ export default function BackupDialog({
                 />
               </label>
             ) : (
-              <p className="rb-backup__warning">{WARNING}</p>
+              <p className="rb-backup__warning" id={warningId}>{WARNING}</p>
             )}
             <label className="rb-backup__field">
               <span>Passphrase</span>
@@ -177,9 +189,11 @@ export default function BackupDialog({
                 value={passphrase}
                 onChange={(event) => setPassphrase(event.target.value)}
                 autoComplete={restoring ? 'current-password' : 'new-password'}
+                aria-describedby={restoring ? undefined : `${hintId} ${warningId}`}
                 ref={restoring ? undefined : firstRef}
               />
             </label>
+            {!restoring && <p className="rb-backup__hint" id={hintId}>{HINT}</p>}
             {!restoring && (
               <label className="rb-backup__field">
                 <span>Repeat passphrase</span>

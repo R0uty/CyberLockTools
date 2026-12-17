@@ -9,7 +9,7 @@ A vault lives in one browser on one machine. Clearing site data, a new laptop or
 
 ## Goals
 
-1. **Back up vault:** from the vault area or the palette, choose a passphrase (typed twice, at least 12 characters) and download one file, `<vault name> <YYYY-MM-DD>.rootbook`, holding every note of the open vault, encrypted.
+1. **Back up vault:** from the vault area or the palette, choose a passphrase (typed twice, at least 12 characters) and download one file, `Rootbook backup <YYYY-MM-DD>.rootbook` (the date only, never the vault name), holding every note of the open vault, encrypted.
 2. **Restore backup:** choose a `.rootbook` file, type its passphrase, and get it back as a **new** vault, named from the backup (with " (restored)" added if that name is taken). It never overwrites or merges into an existing vault. Available with or without a vault open.
 3. Before the first backup, the dialog says plainly that a lost passphrase cannot be recovered.
 4. Clear failures: wrong passphrase or damaged file ("Wrong passphrase, or the file is damaged."), not a Rootbook backup, a newer format version, a file over 100 MB.
@@ -51,7 +51,7 @@ A UTF-8 JSON file:
 ```
 
 - Key: PBKDF2-SHA256 over the passphrase (UTF-8, NFC-normalised), with the salt and iterations above, giving a 256-bit AES-GCM key.
-- Additional data: the UTF-8 bytes of `JSON.stringify` of the header **without** `data`, with keys in the order shown. Changing any header field makes decryption fail.
+- Additional data: the UTF-8 bytes of `JSON.stringify` of the header **without** `data`, with keys in the order shown. Changing any field the format defines makes decryption fail; unknown extra fields are ignored.
 - Plaintext: UTF-8 JSON `{ "vault": { "name", "kind", "createdAt" }, "notes": [{ "path", "body", "createdAt", "updatedAt" }], "exportedAt" }`. Note and vault ids are not stored.
 - Reading accepts only `format: "rootbook-backup"`, `version: 1`, `kdf.name: "PBKDF2"` with `hash: "SHA-256"`, iterations from 100,000 to 10,000,000, a 16-byte salt and a 12-byte IV. Anything else is rejected before any key is derived.
 

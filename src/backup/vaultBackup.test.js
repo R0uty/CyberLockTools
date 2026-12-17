@@ -30,8 +30,9 @@ describe('buildBackupPayload', () => {
 })
 
 describe('backupFileName', () => {
-  it('sanitizes the name and uses the local date', () => {
-    expect(backupFileName('Acme: Q4/web', new Date(2026, 11, 17))).toBe('Acme - Q4-web 2026-12-17.rootbook')
+  it('uses only the local date, never a vault name', () => {
+    expect(backupFileName(new Date(2026, 11, 17))).toBe('Rootbook backup 2026-12-17.rootbook')
+    expect(backupFileName(new Date(2026, 0, 5))).toBe('Rootbook backup 2026-01-05.rootbook')
   })
 })
 
@@ -117,5 +118,30 @@ describe('restoreBackup', () => {
     expect(byPath['bad.md'].createdAt).not.toBe('not a date')
     expect(Number.isNaN(Date.parse(byPath['bad.md'].createdAt))).toBe(false)
     expect(byPath['good.md'].createdAt).toBe('2025-05-05T05:05:05.000Z')
+  })
+})
+
+describe('restoreBackup, store failures', () => {
+  it('counts a note as skipped when putNote rejects for another reason', async () => {
+    const store = createMemoryStore()
+    const realPut = store.putNote.bind(store)
+    store.putNote = async (note) => {
+      if (note.path === 'bad.md') throw new Error('disk full')
+      return realPut(note)
+    }
+    const res = await restoreBackup(store, {
+      vault: { name: 'V' },
+      notes: [{ path: 'bad', body: '1' }, { path: 'good', body: '2' }],
+    })
+    expect(res.restored).toBe(1)
+    expect(res.skipped).toBe(1)
+  })
+
+  it('rejects when createVault rejects', async () => {
+    const store = createMemoryStore()
+    store.createVault = async () => {
+      throw new Error('no space')
+    }
+    await expect(restoreBackup(store, { vault: { name: 'V' }, notes: [] })).rejects.toThrow('no space')
   })
 })

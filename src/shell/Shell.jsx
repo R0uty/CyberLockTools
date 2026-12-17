@@ -793,9 +793,9 @@ export default function Shell({ store, storageKind }) {
       {backupMode && (
         <Suspense fallback={null}>
           <BackupDialog
+            key={backupMode}
             mode={backupMode}
             vault={openVault}
-            notes={notes}
             store={store}
             onClose={() => setBackupMode(null)}
             onRestored={onRestored}

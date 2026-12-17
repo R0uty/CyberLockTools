@@ -839,6 +839,19 @@ describe('Shell', () => {
       await waitFor(() => expect(select.value).toBe(restored.id))
     })
 
+    it('starts with an empty passphrase when the palette switches backup mode', async () => {
+      await setup()
+      fireEvent.click(await screen.findByRole('button', { name: 'Back up vault' }))
+      const first = await screen.findByRole('dialog', { name: 'Back up vault' })
+      fireEvent.change(within(first).getByLabelText('Passphrase'), { target: { value: PASS } })
+      fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+      const box = await screen.findByRole('combobox', { name: 'Search commands' })
+      fireEvent.change(box, { target: { value: 'Restore backup' } })
+      fireEvent.keyDown(box, { key: 'Enter' })
+      const second = await screen.findByRole('dialog', { name: 'Restore backup' })
+      expect(within(second).getByLabelText('Passphrase').value).toBe('')
+    })
+
     it('opens Restore backup from the palette', async () => {
       await setup()
       await screen.findByRole('treeitem', { name: 'F-03' })

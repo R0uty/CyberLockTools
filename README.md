@@ -22,7 +22,7 @@ Open the **Graph** tab from the Library or with **Open graph** in the palette (C
 
 ### Backup
 
-**Back up vault** (under the vault picker, or in the palette) saves every note in the open vault, with its path and dates, to one `.rootbook` file. The file is encrypted in your browser with a passphrase you choose (at least 12 characters), and nothing leaves the browser. If you lose the passphrase, nobody can open the backup, and Rootbook cannot recover it. **Restore backup** reads such a file and always creates a new vault with its notes; it never changes the vaults you already have.
+**Back up vault** (under the vault picker, or in the palette) saves every note in the open vault, with its path and dates, to one `.rootbook` file. The file is encrypted in your browser with a passphrase you choose (at least 12 characters), and nothing leaves the browser. If you lose the passphrase, nobody can open the backup, and Rootbook cannot recover it. **Restore backup** reads such a file and always creates a new vault with its notes; it never changes the vaults you already have. Changes typed in the last moment before a backup may not be included yet, so wait a second after typing.
 
 ### Notes and tool blocks
 

@@ -38,7 +38,7 @@ describe('BackupDialog, backup mode', () => {
   const open = async (extra = {}) => {
     const ctx = await setupVault()
     const props = { onClose: vi.fn(), onRestored: vi.fn(), download: vi.fn(), iterations: ITER, ...extra }
-    render(<BackupDialog mode="backup" vault={ctx.vault} notes={ctx.notes} store={ctx.store} {...props} />)
+    render(<BackupDialog mode="backup" vault={ctx.vault} store={ctx.store} {...props} />)
     return { ...ctx, ...props }
   }
 
@@ -64,7 +64,7 @@ describe('BackupDialog, backup mode', () => {
   })
 
   it('downloads an encrypted file of the notes and reports the count', async () => {
-    const { download, vault } = await open()
+    const { download } = await open()
     fill('Passphrase', PASS)
     fill('Repeat passphrase', PASS)
     const form = screen.getByLabelText('Passphrase').closest('form')
@@ -73,15 +73,59 @@ describe('BackupDialog, backup mode', () => {
     expect(await screen.findByText('Backed up 2 notes.')).toBeTruthy()
     expect(download).toHaveBeenCalledTimes(1)
     const [name, text] = download.mock.calls[0]
-    expect(name).toBe(backupFileName(vault.name))
+    expect(name).toBe(backupFileName())
     const payload = await decryptBackup(text, PASS)
     expect(payload.notes.map((n) => n.path).sort()).toEqual(['A.md', 'B.md'])
     expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy()
   })
 
+  it('reads the notes from the store at submit time', async () => {
+    const { download, store, vault } = await open()
+    await store.putNote(createNote({ vaultId: vault.id, path: 'Late.md', body: 'late' }))
+    fill('Passphrase', PASS)
+    fill('Repeat passphrase', PASS)
+    fireEvent.submit(screen.getByLabelText('Passphrase').closest('form'))
+    expect(await screen.findByText('Backed up 3 notes.')).toBeTruthy()
+    const payload = await decryptBackup(download.mock.calls[0][1], PASS)
+    expect(payload.notes.map((n) => n.path)).toContain('Late.md')
+  })
+
+  it('shows an error and downloads nothing when the notes cannot be read', async () => {
+    const { download, store } = await open()
+    store.listNotes = async () => {
+      throw new Error('boom')
+    }
+    fill('Passphrase', PASS)
+    fill('Repeat passphrase', PASS)
+    fireEvent.submit(screen.getByLabelText('Passphrase').closest('form'))
+    expect((await screen.findByRole('alert')).textContent).toBe("Could not read the vault's notes.")
+    expect(download).not.toHaveBeenCalled()
+  })
+
+  it('refuses to download a file over the size limit', async () => {
+    const { download } = await open({ maxBytes: 50 })
+    fill('Passphrase', PASS)
+    fill('Repeat passphrase', PASS)
+    fireEvent.submit(screen.getByLabelText('Passphrase').closest('form'))
+    expect((await screen.findByRole('alert')).textContent).toBe('This vault is too large to back up as one file (over 100 MB).')
+    expect(download).not.toHaveBeenCalled()
+  })
+
+  it('describes the passphrase field with the hint and the warning', async () => {
+    await open()
+    const field = screen.getByLabelText('Passphrase')
+    expect(screen.getByText('Use four or more random words. Longer is stronger.')).toBeTruthy()
+    expect(field).toHaveProperty('type', 'password')
+    const ids = field.getAttribute('aria-describedby').split(' ')
+    const texts = ids.map((id) => document.getElementById(id).textContent)
+    expect(texts).toContain('Use four or more random words. Longer is stronger.')
+    expect(texts).toContain('If you lose this passphrase, nobody can open this backup. Rootbook cannot recover it.')
+  })
+
   it('says "1 note" for a single note', async () => {
     const ctx = await setupVault()
-    render(<BackupDialog mode="backup" vault={ctx.vault} notes={ctx.notes.slice(0, 1)} store={ctx.store} onClose={vi.fn()} onRestored={vi.fn()} download={vi.fn()} iterations={ITER} />)
+    await ctx.store.deleteNote(ctx.notes[1].id)
+    render(<BackupDialog mode="backup" vault={ctx.vault} store={ctx.store} onClose={vi.fn()} onRestored={vi.fn()} download={vi.fn()} iterations={ITER} />)
     fill('Passphrase', PASS)
     fill('Repeat passphrase', PASS)
     fireEvent.submit(screen.getByLabelText('Passphrase').closest('form'))
@@ -94,7 +138,7 @@ describe('BackupDialog, restore mode', () => {
     const ctx = await setupVault()
     const onClose = vi.fn()
     const onRestored = vi.fn()
-    render(<BackupDialog mode="restore" vault={ctx.vault} notes={ctx.notes} store={ctx.store} onClose={onClose} onRestored={onRestored} />)
+    render(<BackupDialog mode="restore" vault={ctx.vault} store={ctx.store} onClose={onClose} onRestored={onRestored} />)
     return { ...ctx, onClose, onRestored }
   }
   const choose = (file) => fireEvent.change(screen.getByLabelText('Backup file'), { target: { files: [file] } })
@@ -164,11 +208,22 @@ describe('BackupDialog, restore mode', () => {
   })
 })
 
+describe('BackupDialog, restore size seam', () => {
+  it('uses maxBytes for the restore size check', async () => {
+    const ctx = await setupVault()
+    render(<BackupDialog mode="restore" vault={ctx.vault} store={ctx.store} onClose={vi.fn()} onRestored={vi.fn()} maxBytes={10} />)
+    fireEvent.change(screen.getByLabelText('Backup file'), { target: { files: [backupFileOf('x'.repeat(11))] } })
+    fill('Passphrase', PASS)
+    fireEvent.submit(screen.getByLabelText('Passphrase').closest('form'))
+    expect((await screen.findByRole('alert')).textContent).toBe('This file is too large to restore (over 100 MB).')
+  })
+})
+
 describe('BackupDialog, closing mid-way', () => {
   it('does not download when closed while encrypting', async () => {
     const ctx = await setupVault()
     const download = vi.fn()
-    const { unmount } = render(<BackupDialog mode="backup" vault={ctx.vault} notes={ctx.notes} store={ctx.store} onClose={vi.fn()} onRestored={vi.fn()} download={download} iterations={ITER} />)
+    const { unmount } = render(<BackupDialog mode="backup" vault={ctx.vault} store={ctx.store} onClose={vi.fn()} onRestored={vi.fn()} download={download} iterations={ITER} />)
     fill('Passphrase', PASS)
     fill('Repeat passphrase', PASS)
     fireEvent.submit(screen.getByLabelText('Passphrase').closest('form'))
@@ -181,7 +236,7 @@ describe('BackupDialog, closing mid-way', () => {
     const ctx = await setupVault()
     const onRestored = vi.fn()
     const text = await encryptBackup(buildBackupPayload(ctx.vault, ctx.notes), PASS, { iterations: ITER })
-    const { unmount } = render(<BackupDialog mode="restore" vault={ctx.vault} notes={ctx.notes} store={ctx.store} onClose={vi.fn()} onRestored={onRestored} />)
+    const { unmount } = render(<BackupDialog mode="restore" vault={ctx.vault} store={ctx.store} onClose={vi.fn()} onRestored={onRestored} />)
     fireEvent.change(screen.getByLabelText('Backup file'), { target: { files: [backupFileOf(text)] } })
     fill('Passphrase', PASS)
     fireEvent.submit(screen.getByLabelText('Passphrase').closest('form'))
@@ -194,7 +249,7 @@ describe('BackupDialog, closing mid-way', () => {
   it('calls onClose from the Close button on the done screen', async () => {
     const ctx = await setupVault()
     const onClose = vi.fn()
-    render(<BackupDialog mode="backup" vault={ctx.vault} notes={ctx.notes} store={ctx.store} onClose={onClose} onRestored={vi.fn()} download={vi.fn()} iterations={ITER} />)
+    render(<BackupDialog mode="backup" vault={ctx.vault} store={ctx.store} onClose={onClose} onRestored={vi.fn()} download={vi.fn()} iterations={ITER} />)
     fill('Passphrase', PASS)
     fill('Repeat passphrase', PASS)
     fireEvent.submit(screen.getByLabelText('Passphrase').closest('form'))
@@ -210,7 +265,7 @@ describe('BackupDialog, focus and closing', () => {
     document.body.appendChild(opener)
     opener.focus()
     const onClose = vi.fn()
-    const { unmount } = render(<BackupDialog mode="backup" vault={ctx.vault} notes={ctx.notes} store={ctx.store} onClose={onClose} onRestored={vi.fn()} />)
+    const { unmount } = render(<BackupDialog mode="backup" vault={ctx.vault} store={ctx.store} onClose={onClose} onRestored={vi.fn()} />)
     expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true)
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
     expect(onClose).toHaveBeenCalledTimes(1)
@@ -223,7 +278,7 @@ describe('BackupDialog, focus and closing', () => {
 
   it('reopens with empty fields after an error', async () => {
     const ctx = await setupVault()
-    const props = { vault: ctx.vault, notes: ctx.notes, store: ctx.store, onClose: vi.fn(), onRestored: vi.fn(), download: vi.fn(), iterations: ITER }
+    const props = { vault: ctx.vault, store: ctx.store, onClose: vi.fn(), onRestored: vi.fn(), download: vi.fn(), iterations: ITER }
     const first = render(<BackupDialog mode="backup" {...props} />)
     fill('Passphrase', 'short')
     fill('Repeat passphrase', 'short')

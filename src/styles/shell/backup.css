@@ -39,6 +39,7 @@
   gap: 12px;
 }
 
+.rb-shell .rb-backup__hint,
 .rb-shell .rb-backup__warning,
 .rb-shell .rb-backup__status {
   margin: 0;

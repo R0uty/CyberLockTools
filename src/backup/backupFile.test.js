@@ -51,6 +51,13 @@ describe('constants', () => {
 })
 
 describe('encryptBackup / decryptBackup', () => {
+  it('round trips a payload larger than one base64 chunk', async () => {
+    const big = { ...payload, notes: [{ path: 'big.md', body: 'x'.repeat(100 * 1024), createdAt: '', updatedAt: '' }] }
+    const text = await encryptBackup(big, PW, FAST)
+    expect(JSON.parse(text).data.length).toBeGreaterThan(0x8000 * 2)
+    expect(await decryptBackup(text, PW)).toEqual(big)
+  })
+
   it('round trips', async () => {
     const text = await encryptBackup(payload, PW, FAST)
     expect(await decryptBackup(text, PW)).toEqual(payload)
