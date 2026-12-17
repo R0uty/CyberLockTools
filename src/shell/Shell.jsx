@@ -238,8 +238,25 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
     modalOpenRef.current = Boolean(lockMode || backupMode)
   })
 
-  // Another tab locked, or turned the lock on or off: reload so this tab never writes in the old mode.
-  useEffect(() => onLockChange(() => reloadRef.current()), [])
+  // Another tab locked, or turned the lock on or off: reload so this tab never writes in the old
+  // mode. Its own pending saves get the bounded wait first; it reloads whatever happened, and
+  // never announces again (that would bounce between tabs).
+  const followRef = useRef(null)
+  const followingRef = useRef(false)
+  useEffect(() => {
+    followRef.current = async () => {
+      if (followingRef.current) return
+      followingRef.current = true
+      lockingRef.current = true
+      try {
+        await settleSaves()
+      } catch {
+        // Reload anyway: the lock changed under this tab.
+      }
+      reloadRef.current()
+    }
+  })
+  useEffect(() => onLockChange(() => followRef.current?.()), [])
   // Another tab changed the passphrase, recovery key or auto-lock time: the vault secret is the
   // same, so keep running and only restart the auto-lock timer with the stored time.
   useEffect(() => onLockSettings(() => setLockInfoNonce((n) => n + 1)), [])

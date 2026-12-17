@@ -1133,8 +1133,52 @@ describe('Shell lock', () => {
     const heard = vi.fn()
     otherTab.onmessage = heard
     otherTab.postMessage({ type: 'lock-change' })
-    expect(reload).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1))
     expect(heard).not.toHaveBeenCalled()
+    otherTab.close()
+  })
+
+  it('saves what was just typed before reloading for another tab’s lock change', async () => {
+    const store = encryptedStore()
+    const v = await store.createVault({ name: 'acme', kind: 'engagement' })
+    const note = await store.putNote(createNote({ vaultId: v.id, path: 'F-03.md', body: '# F-03' }))
+    const reload = vi.fn()
+    const order = []
+    const putNote = store.putNote
+    store.putNote = async (n) => {
+      const saved = await putNote(n)
+      order.push('saved')
+      return saved
+    }
+    reload.mockImplementation(() => order.push('reload'))
+    render(<Shell store={store} storageKind="indexeddb" reload={reload} />)
+    fireEvent.click(await screen.findByRole('treeitem', { name: 'F-03' }))
+    await screen.findByLabelText('Note text')
+    setEditorText('Note text', 'typed in this tab')
+    const otherTab = new BroadcastChannel('rootbook-lock')
+    otherTab.postMessage({ type: 'lock-change' })
+    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1))
+    expect(order).toEqual(['saved', 'reload'])
+    expect((await store.getNote(note.id)).body).toBe('typed in this tab')
+    otherTab.close()
+  })
+
+  it('still reloads for another tab’s lock change when a save fails', async () => {
+    const store = encryptedStore()
+    const v = await store.createVault({ name: 'acme', kind: 'engagement' })
+    await store.putNote(createNote({ vaultId: v.id, path: 'F-03.md', body: '# F-03' }))
+    store.putNote = () => Promise.reject(new Error('LOCKED_ELSEWHERE'))
+    const reload = vi.fn()
+    render(<Shell store={store} storageKind="indexeddb" reload={reload} />)
+    fireEvent.click(await screen.findByRole('treeitem', { name: 'F-03' }))
+    await screen.findByLabelText('Note text')
+    setEditorText('Note text', 'cannot be saved')
+    const otherTab = new BroadcastChannel('rootbook-lock')
+    otherTab.postMessage({ type: 'lock-change' })
+    otherTab.postMessage({ type: 'lock-change' })
+    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1))
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(reload).toHaveBeenCalledTimes(1)
     otherTab.close()
   })
 
