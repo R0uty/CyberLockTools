@@ -12,8 +12,21 @@ const SALT_BYTES = 16
 const IV_BYTES = 12
 const SECRET_BYTES = 64
 const RECOVERY_BYTES = 20
-const MIN_ITERATIONS = 1
+// The same floor as encrypted backups. A record below it is read as damaged, so a tampered or
+// downgraded lock never makes the passphrase cheap to guess.
+const MIN_ITERATIONS = 100000
 const MAX_ITERATIONS = 10000000
+// Test seam: tests create and read locks with 1,000 iterations to stay fast. Only the test
+// setup (src/test/setup.js, via vite.config.js `test.setupFiles`) turns this on; the app never does.
+let weakIterationsAllowed = false
+
+/** Tests only: lets createLock and unlock use fewer than 100,000 iterations (down to 1). */
+export function allowWeakIterationsForTests(allow) {
+  weakIterationsAllowed = Boolean(allow)
+}
+
+const minIterations = () => (weakIterationsAllowed ? 1 : MIN_ITERATIONS)
+const iterationsOk = (n) => Number.isInteger(n) && n >= minIterations() && n <= MAX_ITERATIONS
 
 const AAD_PASSPHRASE = 'rootbook-lock:v1:passphrase'
 const AAD_RECOVERY = 'rootbook-lock:v1:recovery'
@@ -84,8 +97,8 @@ export function parseRecoveryKey(text) {
 // ---- Primitives --------------------------------------------------------------------------
 
 function checkIterations(iterations) {
-  if (!Number.isInteger(iterations) || iterations < MIN_ITERATIONS || iterations > MAX_ITERATIONS) {
-    throw new RangeError('iterations must be a positive integer')
+  if (!iterationsOk(iterations)) {
+    throw new RangeError(`iterations must be an integer from ${MIN_ITERATIONS} to ${MAX_ITERATIONS}`)
   }
 }
 
@@ -182,9 +195,7 @@ function parseWrap(wrap) {
 
 function parseRecord(record) {
   if (!isObject(record) || record.version !== 1) throw fail('LOCK_DAMAGED')
-  if (!Number.isInteger(record.iterations) || record.iterations < MIN_ITERATIONS || record.iterations > MAX_ITERATIONS) {
-    throw fail('LOCK_DAMAGED')
-  }
+  if (!iterationsOk(record.iterations)) throw fail('LOCK_DAMAGED')
   const passphrase = parseWrap(record.passphrase)
   const recovery = parseWrap(record.recovery)
   const check = isObject(record.check) ? { iv: fromBase64(record.check.iv), data: fromBase64(record.check.data) } : null

@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { fromBase64, toBase64 } from '../utils/bytes.js'
 import {
+  allowWeakIterationsForTests,
   createLock,
   formatRecoveryKey,
   openNote,
@@ -114,6 +115,34 @@ describe('createLock and unlock', () => {
 
   it('refuses a weak passphrase', async () => {
     expect(await code(createLock('short', OPTS))).toBe('WEAK_PASSPHRASE')
+  })
+})
+
+describe('iteration floor', () => {
+  // The test setup allows weak counts; these tests switch that off, as in production.
+  afterEach(() => {
+    allowWeakIterationsForTests(true)
+  })
+
+  it('reads a record below 100,000 iterations as damaged', async () => {
+    const { record } = await fresh()
+    allowWeakIterationsForTests(false)
+    for (const iterations of [1, 1000, 99999]) {
+      expect(await code(unlock({ ...record, iterations }, PW, 'passphrase'))).toBe('LOCK_DAMAGED')
+    }
+  })
+
+  it('creates no lock below 100,000 iterations', async () => {
+    allowWeakIterationsForTests(false)
+    await expect(createLock(PW, { iterations: 99999 })).rejects.toBeInstanceOf(RangeError)
+    await expect(createLock(PW, OPTS)).rejects.toBeInstanceOf(RangeError)
+  })
+
+  it('accepts 100,000 iterations', async () => {
+    allowWeakIterationsForTests(false)
+    const { record } = await createLock(PW, { iterations: 100000 })
+    expect(record.iterations).toBe(100000)
+    expect((await unlock(record, PW, 'passphrase')).unlockedBy).toBe('passphrase')
   })
 })
 

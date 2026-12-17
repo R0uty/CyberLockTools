@@ -48,7 +48,7 @@ Every note, path and vault name sits in IndexedDB as plain text. Anyone who copi
 
 ### Lock record
 
-`meta['lock']`, in the clear: `{ version: 1, iterations, passphrase: { salt, iv, wrapped }, recovery: { salt, iv, wrapped }, autoLockMinutes, check }` (base64 strings). `check` is the data key's encryption of a fixed string, so a wrong passphrase is told apart from damage. Each wrap uses AES-GCM additional data `rootbook-lock:v1:passphrase` or `rootbook-lock:v1:recovery`.
+`meta['lock']`, in the clear: `{ version: 1, iterations, passphrase: { salt, iv, wrapped }, recovery: { salt, iv, wrapped }, autoLockMinutes, check }` (base64 strings). `check` is the data key's encryption of a fixed string, so a wrong passphrase is told apart from damage. Each wrap uses AES-GCM additional data `rootbook-lock:v1:passphrase` or `rootbook-lock:v1:recovery`. `iterations` must be 100,000 to 10,000,000 (the backup file's range): a record outside it is "The lock data is damaged." and `createLock` refuses to make one. Tests lower the floor with `allowWeakIterationsForTests(true)` from `src/test/setup.js` (Vitest `setupFiles`); the app never calls it.
 
 ### Records when locked
 
