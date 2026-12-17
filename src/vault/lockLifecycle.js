@@ -1,0 +1,233 @@
+// Turning the vault lock on and off, and changing its passphrase, recovery key and auto-lock
+// time. See "Turn on, turn off, change" in
+// docs/superpowers/specs/2026-12-17-rootbook-vault-lock-design.md.
+//
+// Every seal, open, unwrap and rewrap happens before a write transaction opens: awaiting
+// WebCrypto inside one would let it auto-commit. Each write transaction then re-checks, with
+// plain IndexedDB reads only, that nothing changed since the records were read, so a second
+// tab can never leave plain and sealed records mixed or bring a removed lock back.
+
+import { passphraseProblem } from '../backup/backupFile.js'
+import { clearWorkspaceCases, readWorkspaceCases } from '../utils/labWorkspace.js'
+import { runTransaction } from './indexedDbStore.js'
+import { createLock, openNote, openVault, rewrapPassphrase, rewrapRecovery, sealNote, sealVault, sessionMatches, unlock } from './lockCrypto.js'
+import { importRemainingLabNotes } from './migrateLabNotes.js'
+
+export { importRemainingLabNotes }
+
+export const AUTO_LOCK_CHOICES = [0, 5, 15, 60]
+
+const MESSAGES = {
+  NOT_LOCKED: 'The vault lock is not on.',
+  ALREADY_LOCKED: 'The vault lock is already on.',
+  LOCK_CHANGED: 'The vault lock was changed in another tab. Reload to continue.',
+}
+
+function coded(code, message = MESSAGES[code], Kind = Error) {
+  const err = new Kind(message)
+  err.code = code
+  return err
+}
+
+const isIndexedDb = (store) => store?.kind === 'indexeddb' && store._db
+
+function requireLocked(store) {
+  if (!isIndexedDb(store) || !store.encrypted || !store._session) throw coded('NOT_LOCKED', undefined, TypeError)
+}
+
+function weakCheck(passphrase) {
+  const problem = passphraseProblem(passphrase)
+  if (problem !== null) throw coded('WEAK_PASSPHRASE', problem)
+}
+
+const readLock = (db) => runTransaction(db, 'meta', 'readonly', (tx) => tx.objectStore('meta').get('lock'))
+
+function readAll(db) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(['vaults', 'notes'], 'readonly')
+    const vaults = tx.objectStore('vaults').getAll()
+    const notes = tx.objectStore('notes').getAll()
+    tx.oncomplete = () => resolve({ vaults: vaults.result, notes: notes.result })
+    tx.onabort = () => reject(tx.error ?? new Error('Transaction aborted'))
+  })
+}
+
+const sameIds = (keys, records) => {
+  if (keys.length !== records.length) return false
+  const ids = new Set(records.map((r) => r.id))
+  return keys.every((k) => ids.has(k))
+}
+
+/**
+ * One readwrite transaction over vaults, notes and meta that replaces every record.
+ * Before any put it checks that meta 'lock' presence is `expectLock` and that the stored ids
+ * are exactly those read earlier; otherwise it aborts with `staleCode`. `failAt` (test seam)
+ * aborts after that many puts have succeeded.
+ */
+function replaceAll(db, { expectLock, vaults, notes, lock, staleCode, failAt }) {
+  return new Promise((resolve, reject) => {
+    let stale = false
+    let failed = false
+    const tx = db.transaction(['vaults', 'notes', 'meta'], 'readwrite')
+    tx.oncomplete = () => resolve()
+    tx.onabort = () => {
+      if (stale) reject(coded(staleCode))
+      else if (failed) reject(coded('COMMIT_FAILED', 'Nothing was changed: the write was interrupted.'))
+      else reject(tx.error ?? new Error('Transaction aborted'))
+    }
+    const meta = tx.objectStore('meta')
+    const vaultStore = tx.objectStore('vaults')
+    const noteStore = tx.objectStore('notes')
+    const lockRead = meta.get('lock')
+    const vaultKeys = vaultStore.getAllKeys()
+    const noteKeys = noteStore.getAllKeys()
+    noteKeys.onsuccess = () => {
+      // Requests in one transaction complete in order, so the other two are done.
+      const lockOk = (lockRead.result !== undefined) === expectLock
+      if (!lockOk || !sameIds(vaultKeys.result, vaults) || !sameIds(noteKeys.result, notes)) {
+        stale = true
+        tx.abort()
+        return
+      }
+      let puts = 0
+      const counted = (request) => {
+        request.onsuccess = () => {
+          puts += 1
+          if (failAt !== undefined && puts === failAt && !failed) {
+            failed = true
+            tx.abort()
+          }
+        }
+      }
+      for (const v of vaults) counted(vaultStore.put(v))
+      for (const n of notes) counted(noteStore.put(n))
+      counted(lock === null ? meta.delete('lock') : meta.put(lock, 'lock'))
+    }
+  })
+}
+
+// Lock records are plain JSON; equal serialisations mean nobody rewrote it meanwhile.
+const sameLock = (a, b) => a !== undefined && b !== undefined && JSON.stringify(a) === JSON.stringify(b)
+
+/**
+ * Writes `next` as meta 'lock' only if the stored record still equals `previous`
+ * (compare-and-swap), else rejects LOCK_CHANGED.
+ */
+function swapLock(db, previous, next) {
+  return new Promise((resolve, reject) => {
+    let stale = false
+    const tx = db.transaction('meta', 'readwrite')
+    tx.oncomplete = () => resolve()
+    tx.onabort = () => reject(stale ? coded('LOCK_CHANGED') : (tx.error ?? new Error('Transaction aborted')))
+    const store = tx.objectStore('meta')
+    const read = store.get('lock')
+    read.onsuccess = () => {
+      const current = read.result
+      const value = typeof next === 'function' ? (current === undefined ? undefined : next(current)) : next
+      if (value === undefined || (previous !== undefined && !sameLock(current, previous))) {
+        stale = true
+        tx.abort()
+        return
+      }
+      store.put(value, 'lock')
+    }
+  })
+}
+
+/**
+ * Creates the lock (the slow key derivation) up front so the recovery key can be shown
+ * before anything is written. `commit()` then imports any remaining Lab Notes cases, seals
+ * every vault and note in memory, and writes them and the lock in one transaction.
+ *
+ * @param {object} store a plain IndexedDB store
+ * @param {string} passphrase
+ * @param {{ iterations?: number, autoLockMinutes?: number, readCases?: () => object[] }} [options]
+ * @returns {Promise<{ recoveryKey: string, commit: (opts?: { failAt?: number }) => Promise<void> }>}
+ */
+export async function prepareLock(store, passphrase, { iterations, autoLockMinutes, readCases = readWorkspaceCases } = {}) {
+  if (store?.encrypted) throw coded('ALREADY_LOCKED')
+  if (!isIndexedDb(store)) throw coded('NOT_INDEXEDDB', 'The vault lock needs browser storage (IndexedDB).', TypeError)
+  weakCheck(passphrase)
+  const options = {}
+  if (iterations !== undefined) options.iterations = iterations
+  if (autoLockMinutes !== undefined) options.autoLockMinutes = autoLockMinutes
+  const { record, session, recoveryKey } = await createLock(passphrase, options)
+  const db = store._db
+
+  async function commit({ failAt } = {}) {
+    if ((await readLock(db)) !== undefined) throw coded('ALREADY_LOCKED')
+    await importRemainingLabNotes(store, readCases)
+    const raw = await readAll(db)
+    const vaults = await Promise.all(raw.vaults.map((v) => sealVault(session, v)))
+    const notes = await Promise.all(raw.notes.map((n) => sealNote(session, n)))
+    await replaceAll(db, { expectLock: false, vaults, notes, lock: record, staleCode: 'ALREADY_LOCKED', failAt })
+    clearWorkspaceCases()
+  }
+
+  return { recoveryKey, commit }
+}
+
+/**
+ * Turns the lock off: checks the passphrase, opens every record in memory, then one
+ * transaction writes the plain records and deletes the lock.
+ */
+export async function disableLock(store, passphrase, { failAt } = {}) {
+  requireLocked(store)
+  const db = store._db
+  const record = await readLock(db)
+  if (record === undefined) throw coded('LOCK_CHANGED')
+  const session = await unlock(record, passphrase, 'passphrase')
+  const raw = await readAll(db)
+  const vaults = await Promise.all(raw.vaults.map((v) => openVault(session, v)))
+  const notes = await Promise.all(raw.notes.map((n) => openNote(session, n)))
+  await replaceAll(db, { expectLock: true, vaults, notes, lock: null, staleCode: 'LOCK_CHANGED', failAt })
+}
+
+// Reads the lock fresh and returns it with a session proven to match it: from `current`
+// unless the store was unlocked with the recovery key, in which case `current` may be left out.
+async function verified(store, current) {
+  const record = await readLock(store._db)
+  if (record === undefined) throw coded('LOCK_CHANGED')
+  if (current === undefined && store._session.unlockedBy === 'recovery') {
+    // Another tab may have turned the lock off and on again with a new secret: rewrapping
+    // this session's old secret into the new record would lose every note.
+    if (!(await sessionMatches(record, store._session))) throw coded('LOCK_CHANGED')
+    return { record, session: store._session }
+  }
+  const session = await unlock(record, current, 'passphrase')
+  return { record, session }
+}
+
+/**
+ * Rewraps the vault secret under a new passphrase; rewrites meta 'lock' only.
+ * `current` is required unless the store was unlocked with the recovery key.
+ * `iterations` is accepted but the rewrap keeps the record's own count.
+ */
+export async function changePassphrase(store, { current, next } = {}) {
+  requireLocked(store)
+  weakCheck(next)
+  const { record, session } = await verified(store, current)
+  const updated = await rewrapPassphrase(record, session, next)
+  await swapLock(store._db, record, updated)
+}
+
+/**
+ * Makes a new recovery key, so the old one stops working; rewrites meta 'lock' only.
+ * `current` is required unless the store was unlocked with the recovery key.
+ *
+ * @returns {Promise<string>} the new recovery key
+ */
+export async function newRecoveryKey(store, current) {
+  requireLocked(store)
+  const { record, session } = await verified(store, current)
+  const { record: updated, recoveryKey } = await rewrapRecovery(record, session)
+  await swapLock(store._db, record, updated)
+  return recoveryKey
+}
+
+/** Sets the auto-lock time in minutes (0 = never); rewrites `autoLockMinutes` only. */
+export async function setAutoLock(store, minutes) {
+  requireLocked(store)
+  if (!AUTO_LOCK_CHOICES.includes(minutes)) throw new RangeError(`Auto-lock must be one of ${AUTO_LOCK_CHOICES.join(', ')} minutes`)
+  await swapLock(store._db, undefined, (lock) => ({ ...lock, autoLockMinutes: minutes }))
+}

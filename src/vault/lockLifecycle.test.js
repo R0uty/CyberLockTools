@@ -1,0 +1,327 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { IDBFactory } from 'fake-indexeddb'
+import { createIndexedDbStore, openVaultStore } from './indexedDbStore.js'
+import { createMemoryStore } from './store.js'
+import { createNote } from './note.js'
+import { LAB_NOTES_VAULT_ID, MIGRATION_KEY } from './migrateLabNotes.js'
+import { LAB_WORKSPACE_STORAGE_KEY, readWorkspaceCases } from '../utils/labWorkspace.js'
+import {
+  changePassphrase,
+  disableLock,
+  importRemainingLabNotes,
+  newRecoveryKey,
+  prepareLock,
+  setAutoLock,
+} from './lockLifecycle.js'
+
+const PW = 'correct horse battery staple'
+const PW2 = 'another long passphrase here'
+const IT = { iterations: 1000 }
+const noCases = () => []
+
+async function code(promise) {
+  try {
+    await promise
+  } catch (err) {
+    return err.code ?? err.name
+  }
+  return null
+}
+
+function rawAll(db, name) {
+  return new Promise((resolve, reject) => {
+    const req = db.transaction(name, 'readonly').objectStore(name).getAll()
+    req.onsuccess = () => resolve(req.result)
+    req.onerror = () => reject(req.error)
+  })
+}
+
+function rawMeta(db, key) {
+  return new Promise((resolve, reject) => {
+    const req = db.transaction('meta', 'readonly').objectStore('meta').get(key)
+    req.onsuccess = () => resolve(req.result)
+    req.onerror = () => reject(req.error)
+  })
+}
+
+// Two vaults, three notes, in a plain store.
+async function seeded() {
+  const factory = new IDBFactory()
+  const dbName = `l-${crypto.randomUUID()}`
+  const store = await createIndexedDbStore({ dbName, indexedDB: factory })
+  const v1 = await store.createVault({ name: 'Secret vault', kind: 'personal' })
+  const v2 = await store.createVault({ name: 'Client vault', kind: 'engagement' })
+  await store.putNote(createNote({ vaultId: v1.id, path: 'alpha.md', body: 'alpha body text' }))
+  await store.putNote(createNote({ vaultId: v1.id, path: 'Dir/beta.md', body: 'beta body text' }))
+  await store.putNote(createNote({ vaultId: v2.id, path: 'gamma.md', body: 'gamma body text' }))
+  return { factory, dbName, store }
+}
+
+async function snapshot(store) {
+  const vaults = await store.listVaults()
+  const notes = []
+  for (const v of vaults) notes.push(...(await store.listNotes(v.id)))
+  return {
+    vaults,
+    notes: notes.map(({ id, vaultId, path, body, createdAt }) => ({ id, vaultId, path, body, createdAt })),
+  }
+}
+
+async function lockedStore() {
+  const ctx = await seeded()
+  const before = await snapshot(ctx.store)
+  const prepared = await prepareLock(ctx.store, PW, { ...IT, readCases: noCases })
+  await prepared.commit()
+  const handle = await openVaultStore({ dbName: ctx.dbName, indexedDB: ctx.factory })
+  const store = await handle.unlock(PW, 'passphrase')
+  return { ...ctx, before, store, recoveryKey: prepared.recoveryKey }
+}
+
+const reopen = ({ dbName, factory }) => openVaultStore({ dbName, indexedDB: factory })
+
+describe('prepareLock / commit', () => {
+  it('turns the lock on, keeping every vault and note and leaving no plain text', async () => {
+    const { factory, dbName, store } = await seeded()
+    const before = await snapshot(store)
+    const prepared = await prepareLock(store, PW, { ...IT, readCases: noCases })
+    expect(typeof prepared.recoveryKey).toBe('string')
+    // Nothing changes before commit.
+    expect((await reopen({ dbName, factory })).kind).toBe('indexeddb')
+    await prepared.commit()
+
+    const handle = await reopen({ dbName, factory })
+    expect(handle.locked).toBe(true)
+    const unlocked = await handle.unlock(PW, 'passphrase')
+    expect(await snapshot(unlocked)).toEqual(before)
+
+    const raw = JSON.stringify([...(await rawAll(store._db, 'vaults')), ...(await rawAll(store._db, 'notes'))])
+    for (const word of ['Secret vault', 'Client vault', 'alpha', 'beta', 'gamma', 'Dir/', '.md', 'engagement']) {
+      expect(raw).not.toContain(word)
+    }
+    for (const n of await rawAll(store._db, 'notes')) {
+      expect(n.path).toBeUndefined()
+      expect(n.body).toBeUndefined()
+    }
+  })
+
+  it('leaves everything plain when the transaction fails part way', async () => {
+    const { factory, dbName, store } = await seeded()
+    const before = await snapshot(store)
+    const prepared = await prepareLock(store, PW, { ...IT, readCases: noCases })
+    await expect(prepared.commit({ failAt: 2 })).rejects.toThrow()
+
+    const again = await reopen({ dbName, factory })
+    expect(again.kind).toBe('indexeddb')
+    expect(again.encrypted).toBe(false)
+    expect(await snapshot(again)).toEqual(before)
+    expect(await rawMeta(store._db, 'lock')).toBeUndefined()
+  })
+
+  it('rejects ALREADY_LOCKED on an encrypted store and WEAK_PASSPHRASE on a short one', async () => {
+    const { store } = await lockedStore()
+    expect(await code(prepareLock(store, PW, IT))).toBe('ALREADY_LOCKED')
+    const plain = (await seeded()).store
+    expect(await code(prepareLock(plain, 'short', IT))).toBe('WEAK_PASSPHRASE')
+  })
+
+  it('aborts with ALREADY_LOCKED when another tab turned the lock on first', async () => {
+    const { factory, dbName, store } = await seeded()
+    const other = await createIndexedDbStore({ dbName, indexedDB: factory })
+    const first = await prepareLock(store, PW, { ...IT, readCases: noCases })
+    const second = await prepareLock(other, PW2, { ...IT, readCases: noCases })
+    await first.commit()
+    expect(await code(second.commit())).toBe('ALREADY_LOCKED')
+    const unlocked = await (await reopen({ dbName, factory })).unlock(PW, 'passphrase')
+    expect((await unlocked.listVaults()).length).toBe(2)
+  })
+
+  it('imports a Lab Notes case not yet in the vault and clears the old cases', async () => {
+    const data = new Map()
+    vi.stubGlobal('window', {
+      localStorage: {
+        getItem: (k) => (data.has(k) ? data.get(k) : null),
+        setItem: (k, v) => data.set(k, String(v)),
+        removeItem: (k) => data.delete(k),
+      },
+    })
+    data.set(LAB_WORKSPACE_STORAGE_KEY, JSON.stringify([{ id: 'late', title: 'Late case', notes: 'found it', snapshot: {} }]))
+    expect(readWorkspaceCases()).toHaveLength(1)
+
+    const { factory, dbName, store } = await seeded()
+    const prepared = await prepareLock(store, PW, IT)
+    await prepared.commit()
+
+    expect(readWorkspaceCases()).toEqual([])
+    expect(data.has(LAB_WORKSPACE_STORAGE_KEY)).toBe(false)
+    const unlocked = await (await reopen({ dbName, factory })).unlock(PW, 'passphrase')
+    const note = await unlocked.getNote('case:late')
+    expect(note.vaultId).toBe(LAB_NOTES_VAULT_ID)
+    expect(note.path).toBe('Cases/Late case.md')
+    expect(note.body).toContain('found it')
+  })
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+describe('disableLock', () => {
+  it('rejects a wrong passphrase and changes nothing', async () => {
+    const ctx = await lockedStore()
+    expect(await code(disableLock(ctx.store, 'wrong passphrase!!'))).toBe('WRONG_PASSPHRASE')
+    const handle = await reopen(ctx)
+    expect(handle.locked).toBe(true)
+    expect(await snapshot(await handle.unlock(PW, 'passphrase'))).toEqual(ctx.before)
+  })
+
+  it('turns the lock off, reopening plain with identical data', async () => {
+    const ctx = await lockedStore()
+    await disableLock(ctx.store, PW)
+    const handle = await reopen(ctx)
+    expect(handle.kind).toBe('indexeddb')
+    expect(handle.encrypted).toBe(false)
+    expect(await snapshot(handle)).toEqual(ctx.before)
+    expect(await rawMeta(ctx.store._db, 'lock')).toBeUndefined()
+  })
+
+  it('stays locked and intact when the transaction fails part way', async () => {
+    const ctx = await lockedStore()
+    await expect(disableLock(ctx.store, PW, { failAt: 1 })).rejects.toThrow()
+    const handle = await reopen(ctx)
+    expect(handle.locked).toBe(true)
+    expect(await snapshot(await handle.unlock(PW, 'passphrase'))).toEqual(ctx.before)
+  })
+
+  it('rejects NOT_LOCKED on a plain or memory store', async () => {
+    const { store } = await seeded()
+    expect(await code(disableLock(store, PW))).toBe('NOT_LOCKED')
+    expect(await code(disableLock(createMemoryStore(), PW))).toBe('NOT_LOCKED')
+  })
+})
+
+describe('changePassphrase', () => {
+  it('the new passphrase unlocks and the old one fails', async () => {
+    const ctx = await lockedStore()
+    await changePassphrase(ctx.store, { current: PW, next: PW2, ...IT })
+    expect(await code((await reopen(ctx)).unlock(PW, 'passphrase'))).toBe('WRONG_PASSPHRASE')
+    const unlocked = await (await reopen(ctx)).unlock(PW2, 'passphrase')
+    expect(await snapshot(unlocked)).toEqual(ctx.before)
+    // The recovery key still works.
+    await (await reopen(ctx)).unlock(ctx.recoveryKey, 'recovery')
+  })
+
+  it('needs the current passphrase after a passphrase unlock', async () => {
+    const ctx = await lockedStore()
+    expect(await code(changePassphrase(ctx.store, { next: PW2 }))).toBe('WRONG_PASSPHRASE')
+    expect(await code(changePassphrase(ctx.store, { current: 'nope nope nope', next: PW2 }))).toBe('WRONG_PASSPHRASE')
+    await (await reopen(ctx)).unlock(PW, 'passphrase')
+  })
+
+  it('does not need it after a recovery unlock', async () => {
+    const ctx = await lockedStore()
+    const byRecovery = await (await reopen(ctx)).unlock(ctx.recoveryKey, 'recovery')
+    await changePassphrase(byRecovery, { next: PW2 })
+    await (await reopen(ctx)).unlock(PW2, 'passphrase')
+  })
+
+  it('rejects a weak new passphrase with its message', async () => {
+    const ctx = await lockedStore()
+    await expect(changePassphrase(ctx.store, { current: PW, next: 'short' })).rejects.toMatchObject({
+      code: 'WEAK_PASSPHRASE',
+      message: 'Use at least 12 characters.',
+    })
+  })
+
+  it('rejects NOT_LOCKED on a plain store', async () => {
+    const { store } = await seeded()
+    expect(await code(changePassphrase(store, { current: PW, next: PW2 }))).toBe('NOT_LOCKED')
+  })
+
+  it('rejects LOCK_CHANGED and writes no lock when another tab turned the lock off', async () => {
+    const ctx = await lockedStore()
+    const other = await (await reopen(ctx)).unlock(PW, 'passphrase')
+    await disableLock(other, PW)
+    expect(await code(changePassphrase(ctx.store, { current: PW, next: PW2 }))).toBe('LOCK_CHANGED')
+    expect(await rawMeta(ctx.store._db, 'lock')).toBeUndefined()
+  })
+})
+
+describe('a lock replaced in another tab', () => {
+  it('a stale recovery session cannot rewrap into the new lock', async () => {
+    const ctx = await lockedStore()
+    const byRecovery = await (await reopen(ctx)).unlock(ctx.recoveryKey, 'recovery')
+    // Another tab turns the lock off and on again with a new secret.
+    await disableLock(ctx.store, PW)
+    const plain = await reopen(ctx)
+    await (await prepareLock(plain, PW2, { ...IT, readCases: noCases })).commit()
+    expect(await code(changePassphrase(byRecovery, { next: 'hijacked passphrase' }))).toBe('LOCK_CHANGED')
+    expect(await code(newRecoveryKey(byRecovery))).toBe('LOCK_CHANGED')
+    const unlocked = await (await reopen(ctx)).unlock(PW2, 'passphrase')
+    expect(await snapshot(unlocked)).toEqual(ctx.before)
+  })
+})
+
+describe('newRecoveryKey and setAutoLock', () => {
+  it('the old recovery key fails and the new one unlocks', async () => {
+    const ctx = await lockedStore()
+    const fresh = await newRecoveryKey(ctx.store, PW, IT)
+    expect(fresh).not.toBe(ctx.recoveryKey)
+    expect(await code((await reopen(ctx)).unlock(ctx.recoveryKey, 'recovery'))).toBe('WRONG_RECOVERY')
+    await (await reopen(ctx)).unlock(fresh, 'recovery')
+    await (await reopen(ctx)).unlock(PW, 'passphrase')
+  })
+
+  it('needs the current passphrase after a passphrase unlock', async () => {
+    const ctx = await lockedStore()
+    expect(await code(newRecoveryKey(ctx.store, 'wrong passphrase!!'))).toBe('WRONG_PASSPHRASE')
+    await (await reopen(ctx)).unlock(ctx.recoveryKey, 'recovery')
+  })
+
+  it('sets the auto-lock time', async () => {
+    const ctx = await lockedStore()
+    await setAutoLock(ctx.store, 5)
+    expect((await ctx.store.lockInfo()).autoLockMinutes).toBe(5)
+    await setAutoLock(ctx.store, 0)
+    expect((await ctx.store.lockInfo()).autoLockMinutes).toBe(0)
+    // Only autoLockMinutes changed: the passphrase still unlocks.
+    await (await reopen(ctx)).unlock(PW, 'passphrase')
+  })
+
+  it('rejects other auto-lock times and plain stores', async () => {
+    const ctx = await lockedStore()
+    await expect(setAutoLock(ctx.store, 10)).rejects.toBeInstanceOf(RangeError)
+    expect((await ctx.store.lockInfo()).autoLockMinutes).toBe(15)
+    const { store } = await seeded()
+    expect(await code(setAutoLock(store, 5))).toBe('NOT_LOCKED')
+  })
+})
+
+describe('importRemainingLabNotes', () => {
+  it('imports only missing cases, with free paths, and sets the migration marker', async () => {
+    const store = createMemoryStore()
+    await store.createVault({ id: LAB_NOTES_VAULT_ID, name: 'Lab Notes (imported)', kind: 'personal' })
+    await store.putNote(createNote({ id: 'case:a', vaultId: LAB_NOTES_VAULT_ID, path: 'Cases/Same.md', body: 'old' }))
+    const cases = [
+      { id: 'a', title: 'Same', snapshot: {} },
+      { id: 'b', title: 'Same', snapshot: {} },
+    ]
+    expect(await importRemainingLabNotes(store, () => cases)).toBe(1)
+    expect((await store.getNote('case:a')).body).toBe('old')
+    expect((await store.getNote('case:b')).path).toBe('Cases/Same (2).md')
+    expect(await store.getMeta(MIGRATION_KEY)).toBeTruthy()
+  })
+
+  it('creates the Lab Notes vault when missing and keeps an existing marker', async () => {
+    const store = createMemoryStore()
+    await store.setMeta(MIGRATION_KEY, { at: 'then', migrated: 4 })
+    expect(await importRemainingLabNotes(store, () => [{ id: 'x', title: 'X', snapshot: {} }])).toBe(1)
+    expect((await store.listVaults()).map((v) => v.id)).toContain(LAB_NOTES_VAULT_ID)
+    expect(await store.getMeta(MIGRATION_KEY)).toEqual({ at: 'then', migrated: 4 })
+  })
+
+  it('does nothing with no cases', async () => {
+    const store = createMemoryStore()
+    expect(await importRemainingLabNotes(store, () => [])).toBe(0)
+    expect(await store.listVaults()).toEqual([])
+  })
+})

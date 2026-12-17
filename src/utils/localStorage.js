@@ -38,3 +38,17 @@ export function writeLocalValue(key, value) {
     // Ignore storage write failures so the UI keeps working.
   }
 }
+
+export function removeLocalValue(key) {
+  const storage = getLocalStorage()
+
+  if (!storage) {
+    return
+  }
+
+  try {
+    storage.removeItem(key)
+  } catch {
+    // Ignore storage failures so the UI keeps working.
+  }
+}

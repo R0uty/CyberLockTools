@@ -148,6 +148,43 @@ describe('vault lock', () => {
     expect((await plain.getNote(n.id)).body).toBe('')
   })
 
+  it('an encrypted store refuses writes once the lock is gone', async () => {
+    const { store, factory, dbName } = await encryptedStore()
+    const vault = await store.createVault({ name: 'a', kind: 'personal' })
+    const n = await store.putNote(createNote({ vaultId: vault.id, path: 'x.md', body: 'before' }))
+    // Another tab turned the lock off: meta 'lock' disappears.
+    const db = await rawOpen(factory, dbName)
+    await new Promise((resolve) => {
+      const tx = db.transaction('meta', 'readwrite')
+      tx.objectStore('meta').delete('lock')
+      tx.oncomplete = resolve
+    })
+    db.close()
+    const notesBefore = await rawAll(store._db, 'notes')
+    const vaultsBefore = await rawAll(store._db, 'vaults')
+    expect(await code(store.putNote({ ...n, body: 'secret' }))).toBe('LOCKED_ELSEWHERE')
+    expect(await code(store.createVault({ name: 'b', kind: 'personal' }))).toBe('LOCKED_ELSEWHERE')
+    expect(await code(store.deleteNote(n.id))).toBe('LOCKED_ELSEWHERE')
+    expect(await rawAll(store._db, 'notes')).toEqual(notesBefore)
+    expect(await rawAll(store._db, 'vaults')).toEqual(vaultsBefore)
+  })
+
+  it('an encrypted rename onto a taken path rejects PATH_TAKEN and keeps the note', async () => {
+    const { store } = await encryptedStore()
+    const vault = await store.createVault({ name: 'a', kind: 'personal' })
+    const a = await store.putNote(createNote({ vaultId: vault.id, path: 'a.md', body: 'aaa' }))
+    const b = await store.putNote(createNote({ vaultId: vault.id, path: 'b.md', body: 'bbb' }))
+    expect(await code(store.putNote({ ...b, path: a.path }))).toBe('PATH_TAKEN')
+    expect(await store.getNote(b.id)).toMatchObject({ path: 'b.md', body: 'bbb' })
+    expect(await store.getNote(a.id)).toMatchObject({ path: 'a.md', body: 'aaa' })
+  })
+
+  it('openVaultStore without a lock gives a plain IndexedDB store', async () => {
+    const store = await openVaultStore({ dbName: 'nolock', indexedDB: new IDBFactory() })
+    expect(store.kind).toBe('indexeddb')
+    expect(store.encrypted).toBe(false)
+  })
+
   it('rejects with DB_BLOCKED when the open is blocked', async () => {
     const blocked = {
       open() {

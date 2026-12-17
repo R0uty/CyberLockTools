@@ -11,6 +11,7 @@ import {
   rewrapRecovery,
   sealNote,
   sealVault,
+  sessionMatches,
   unlock,
 } from './lockCrypto.js'
 
@@ -250,5 +251,15 @@ describe('rewrap', () => {
     expect(await openNote(s, sealed)).toEqual(note)
     expect(await openNote(await unlock(out.record, PW, 'passphrase'), sealed)).toEqual(note)
     expect(JSON.stringify(out.record)).not.toContain(out.recoveryKey)
+  })
+})
+
+describe('sessionMatches', () => {
+  it('is true only for the session of the same lock', async () => {
+    const a = await fresh()
+    const b = await fresh()
+    expect(await sessionMatches(a.record, a.session)).toBe(true)
+    expect(await sessionMatches(a.record, b.session)).toBe(false)
+    expect(await sessionMatches({ version: 2 }, a.session)).toBe(false)
   })
 })

@@ -220,6 +220,17 @@ export async function unlock(record, text, method) {
   return session
 }
 
+/** True when `session` holds the vault secret of `record` (its check value opens). */
+export async function sessionMatches(record, session) {
+  try {
+    const { check } = parseRecord(record)
+    const plain = decoder.decode(await aesDecrypt(session.dataKey, check.iv, check.data))
+    return plain === CHECK_TEXT
+  } catch {
+    return false
+  }
+}
+
 // Rewraps always use record.iterations: both wraps share one count, and the other wrap's
 // secret is not available here to redo it.
 export async function rewrapPassphrase(record, session, newPassphrase) {

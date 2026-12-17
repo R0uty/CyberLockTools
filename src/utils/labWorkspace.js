@@ -1,5 +1,5 @@
 import { FLOWS } from '../data/flowMapConfig'
-import { readLocalValue, writeLocalValue } from './localStorage'
+import { readLocalValue, removeLocalValue, writeLocalValue } from './localStorage'
 import { readFlowMapSessionState, writeFlowMapSessionState } from './flowMapSession'
 
 export const LAB_WORKSPACE_STORAGE_KEY = 'lab-workspace-cases'
@@ -173,7 +173,7 @@ export function deleteWorkspaceCase(caseId) {
 }
 
 export function clearWorkspaceCases() {
-  writeWorkspaceCases([])
+  removeLocalValue(LAB_WORKSPACE_STORAGE_KEY)
   return []
 }
 

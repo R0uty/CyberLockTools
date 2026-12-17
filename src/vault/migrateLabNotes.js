@@ -42,15 +42,9 @@ function freePath(title, taken) {
   return path
 }
 
-export async function migrateLabNotes(store, readCases = readWorkspaceCases) {
-  if (await store.getMeta(MIGRATION_KEY)) return { migrated: 0, skipped: 0, vaultId: null }
-
-  const cases = readCases()
-  if (!Array.isArray(cases) || cases.length === 0) {
-    await store.setMeta(MIGRATION_KEY, { at: new Date().toISOString(), migrated: 0 })
-    return { migrated: 0, skipped: 0, vaultId: null }
-  }
-
+// Imports every case whose `case:<id>` note is missing into the Lab Notes vault (created if
+// missing), each at a free path. Cases without an id, or already imported, are skipped.
+async function importCases(store, cases) {
   const vaults = await store.listVaults()
   if (!vaults.some((v) => v.id === LAB_NOTES_VAULT_ID)) {
     await store.createVault({ id: LAB_NOTES_VAULT_ID, name: 'Lab Notes (imported)', kind: 'personal' })
@@ -73,7 +67,38 @@ export async function migrateLabNotes(store, readCases = readWorkspaceCases) {
     await store.putNote(caseToNote(caseFile, LAB_NOTES_VAULT_ID, path))
     migrated += 1
   }
+  return { migrated, skipped }
+}
 
+export async function migrateLabNotes(store, readCases = readWorkspaceCases) {
+  if (await store.getMeta(MIGRATION_KEY)) return { migrated: 0, skipped: 0, vaultId: null }
+
+  const cases = readCases()
+  if (!Array.isArray(cases) || cases.length === 0) {
+    await store.setMeta(MIGRATION_KEY, { at: new Date().toISOString(), migrated: 0 })
+    return { migrated: 0, skipped: 0, vaultId: null }
+  }
+
+  const { migrated, skipped } = await importCases(store, cases)
   await store.setMeta(MIGRATION_KEY, { at: new Date().toISOString(), migrated })
   return { migrated, skipped, vaultId: LAB_NOTES_VAULT_ID }
+}
+
+/**
+ * Imports the Lab Notes cases not yet in the vault, whether or not the first migration ran
+ * (used before turning the lock on, so no case is left in plain localStorage). Sets the
+ * migration marker if absent so the startup migration does not import again.
+ *
+ * @returns {Promise<number>} how many cases were imported
+ */
+export async function importRemainingLabNotes(store, readCases = readWorkspaceCases) {
+  const cases = readCases()
+  let migrated = 0
+  if (Array.isArray(cases) && cases.some((c) => c && c.id)) {
+    ;({ migrated } = await importCases(store, cases))
+  }
+  if (!(await store.getMeta(MIGRATION_KEY))) {
+    await store.setMeta(MIGRATION_KEY, { at: new Date().toISOString(), migrated })
+  }
+  return migrated
 }
