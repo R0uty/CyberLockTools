@@ -138,9 +138,12 @@ async function importKeys(secret) {
   return { dataKey, pathKey }
 }
 
-async function makeSession(secret, unlockedBy) {
+// `lockId` names the lock record the session belongs to: its check value, which is made once
+// when the lock is created and kept by every rewrap. Stores refuse to write when the stored
+// lock's check differs (another tab turned the lock off and on again with a new secret).
+async function makeSession(secret, unlockedBy, lockId = null) {
   const { dataKey, pathKey } = await importKeys(secret)
-  return { dataKey, pathKey, secret, unlockedBy }
+  return { dataKey, pathKey, secret, unlockedBy, lockId }
 }
 
 async function makeCheck(dataKey) {
@@ -164,6 +167,7 @@ export async function createLock(passphrase, { iterations = DEFAULT_ITERATIONS, 
     autoLockMinutes,
     check: await makeCheck(session.dataKey),
   }
+  session.lockId = record.check.data
   return { record, session, recoveryKey: formatRecoveryKey(recoveryBytes) }
 }
 
@@ -210,7 +214,7 @@ export async function unlock(record, text, method) {
   }
   if (secret.length !== SECRET_BYTES) throw fail('LOCK_DAMAGED')
 
-  const session = await makeSession(secret, method === 'recovery' ? 'recovery' : 'passphrase')
+  const session = await makeSession(secret, method === 'recovery' ? 'recovery' : 'passphrase', record.check.data)
   try {
     const plain = decoder.decode(await aesDecrypt(session.dataKey, parts.check.iv, parts.check.data))
     if (plain !== CHECK_TEXT) throw new Error('check mismatch')

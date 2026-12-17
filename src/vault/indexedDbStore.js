@@ -15,13 +15,12 @@ function coded(code, message) {
 }
 
 const pathTaken = (path) => coded('PATH_TAKEN', `Path already exists: ${path}`)
-const lockedElsewhere = (expectLock) =>
-  coded(
-    'LOCKED_ELSEWHERE',
-    expectLock
-      ? 'The vault lock was turned off in another tab. Reload to continue.'
-      : 'The vault lock was turned on in another tab. Reload to continue.',
-  )
+const LOCKED_ELSEWHERE = {
+  on: 'The vault lock was turned on in another tab. Reload to continue.',
+  off: 'The vault lock was turned off in another tab. Reload to continue.',
+  changed: 'The vault lock was changed in another tab. Reload to continue.',
+}
+const lockedElsewhere = (reason) => coded('LOCKED_ELSEWHERE', LOCKED_ELSEWHERE[reason])
 
 function openDb(factory, dbName) {
   return new Promise((resolve, reject) => {
@@ -90,19 +89,28 @@ const run = runTransaction
 
 /**
  * Guarded write: a readwrite transaction over `storeNames` plus `meta` that first reads
- * `meta['lock']` and aborts with LOCKED_ELSEWHERE unless its presence matches `expectLock`.
+ * `meta['lock']` and aborts with LOCKED_ELSEWHERE unless it matches `lockId`: null means no
+ * lock may be stored, a string means the stored lock's check value must be exactly that one.
  * So a tab still in plain mode never writes plaintext after another tab turned the lock on,
  * and a tab still in encrypted mode never writes sealed records after another tab turned it
- * off. `write(tx, flags)` may set `flags.taken` on a path clash.
+ * off, or turned it off and on again with a new secret (records sealed under the old secret
+ * would never open again). A plain read, no crypto. `write(tx, flags)` may set `flags.taken`
+ * on a path clash.
  */
-async function guardedWrite(db, storeNames, expectLock, write) {
-  const flags = { mismatch: false, taken: false }
+function lockMismatch(stored, lockId) {
+  if (lockId === null) return stored === undefined ? null : 'on'
+  if (stored === undefined) return 'off'
+  return stored?.check?.data === lockId ? null : 'changed'
+}
+
+async function guardedWrite(db, storeNames, lockId, write) {
+  const flags = { mismatch: null, taken: false }
   try {
     await run(db, [...storeNames, 'meta'], 'readwrite', (tx) => {
       const check = tx.objectStore('meta').get('lock')
       check.onsuccess = () => {
-        if ((check.result !== undefined) !== expectLock) {
-          flags.mismatch = true
+        flags.mismatch = lockMismatch(check.result, lockId)
+        if (flags.mismatch) {
           tx.abort()
           return
         }
@@ -110,7 +118,7 @@ async function guardedWrite(db, storeNames, expectLock, write) {
       }
     })
   } catch (err) {
-    if (flags.mismatch) throw lockedElsewhere(expectLock)
+    if (flags.mismatch) throw lockedElsewhere(flags.mismatch)
     throw err
   }
   return flags
@@ -138,6 +146,8 @@ const byPath = (a, b) => a.path.localeCompare(b.path)
  */
 function makeStore(db, session) {
   const encrypted = Boolean(session)
+  // The lock this session belongs to; every encrypted write checks it is still the stored one.
+  const lockId = session?.lockId ?? null
   const getMeta = (key) => run(db, 'meta', 'readonly', (tx) => tx.objectStore('meta').get(key))
 
   const common = {
@@ -170,7 +180,7 @@ function makeStore(db, session) {
 
       async createVault({ name, kind, id }) {
         const vault = { id: id ?? crypto.randomUUID(), name, kind, createdAt: new Date().toISOString() }
-        await guardedWrite(db, ['vaults'], false, (tx) => tx.objectStore('vaults').put(vault))
+        await guardedWrite(db, ['vaults'], null, (tx) => tx.objectStore('vaults').put(vault))
         return structuredClone(vault)
       },
 
@@ -189,7 +199,7 @@ function makeStore(db, session) {
       async putNote(note) {
         const path = normalizePath(note.path)
         let stored
-        const flags = await guardedWrite(db, ['notes'], false, (tx, flags) => {
+        const flags = await guardedWrite(db, ['notes'], null, (tx, flags) => {
           const store = tx.objectStore('notes')
           const read = store.get(note.id)
           read.onsuccess = () => {
@@ -211,7 +221,7 @@ function makeStore(db, session) {
       },
 
       async deleteNote(id) {
-        await guardedWrite(db, ['notes'], false, (tx) => tx.objectStore('notes').delete(id))
+        await guardedWrite(db, ['notes'], null, (tx) => tx.objectStore('notes').delete(id))
       },
     }
   }
@@ -230,7 +240,7 @@ function makeStore(db, session) {
     async createVault({ name, kind, id }) {
       const vault = { id: id ?? crypto.randomUUID(), name, kind, createdAt: new Date().toISOString() }
       const sealed = await sealVault(session, vault)
-      await guardedWrite(db, ['vaults'], true, (tx) => tx.objectStore('vaults').put(sealed))
+      await guardedWrite(db, ['vaults'], lockId, (tx) => tx.objectStore('vaults').put(sealed))
       return structuredClone(vault)
     },
 
@@ -250,7 +260,14 @@ function makeStore(db, session) {
     async putNote(note) {
       const path = normalizePath(note.path)
       const existingRec = await run(db, 'notes', 'readonly', (tx) => tx.objectStore('notes').get(note.id))
-      const existing = existingRec ? await openNote(session, existingRec) : null
+      let existing = null
+      try {
+        existing = existingRec ? await openNote(session, existingRec) : null
+      } catch (err) {
+        // A record that will not open may mean the lock was replaced in another tab: say so.
+        const why = lockMismatch(await getMeta('lock'), lockId)
+        throw why ? lockedElsewhere(why) : err
+      }
       const candidate = {
         ...structuredClone(note),
         path,
@@ -259,13 +276,13 @@ function makeStore(db, session) {
       }
       const sealed = await sealNote(session, candidate)
       // Unique vault_pathMac index: a clash means a different note owns this path.
-      const flags = await guardedWrite(db, ['notes'], true, (tx, flags) => putOrFlag(tx.objectStore('notes'), sealed, flags))
+      const flags = await guardedWrite(db, ['notes'], lockId, (tx, flags) => putOrFlag(tx.objectStore('notes'), sealed, flags))
       if (flags.taken) throw pathTaken(path)
       return candidate
     },
 
     async deleteNote(id) {
-      await guardedWrite(db, ['notes'], true, (tx) => tx.objectStore('notes').delete(id))
+      await guardedWrite(db, ['notes'], lockId, (tx) => tx.objectStore('notes').delete(id))
     },
   }
 }

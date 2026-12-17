@@ -295,6 +295,36 @@ describe('a lock replaced in another tab', () => {
     const unlocked = await (await reopen(ctx)).unlock(PW2, 'passphrase')
     expect(await snapshot(unlocked)).toEqual(ctx.before)
   })
+
+  it('a stale tab cannot write sealed records under the old secret into the new lock', async () => {
+    const ctx = await lockedStore()
+    const tabA = await (await reopen(ctx)).unlock(PW, 'passphrase')
+    const [vault] = await tabA.listVaults()
+    const [note] = await tabA.listNotes(vault.id)
+    // Tab B turns the lock off and on again with a new secret; tab A misses the reload.
+    await disableLock(ctx.store, PW)
+    const plain = await reopen(ctx)
+    await (await prepareLock(plain, PW2, { ...IT, readCases: noCases })).commit()
+
+    expect(await code(tabA.createVault({ name: 'Stale', kind: 'personal' }))).toBe('LOCKED_ELSEWHERE')
+    expect(await code(tabA.putNote({ ...note, body: 'stale text' }))).toBe('LOCKED_ELSEWHERE')
+    expect(await code(tabA.deleteNote(note.id))).toBe('LOCKED_ELSEWHERE')
+
+    const fresh = await (await reopen(ctx)).unlock(PW2, 'passphrase')
+    expect(await snapshot(fresh)).toEqual(ctx.before)
+    await disableLock(fresh, PW2)
+    expect(await snapshot(await reopen(ctx))).toEqual(ctx.before)
+  })
+
+  it('a passphrase change, new recovery key or auto-lock change in another tab does not stop writes', async () => {
+    const ctx = await lockedStore()
+    const tabA = await (await reopen(ctx)).unlock(PW, 'passphrase')
+    await changePassphrase(ctx.store, { current: PW, next: PW2 })
+    await newRecoveryKey(ctx.store, PW2)
+    await setAutoLock(ctx.store, 5)
+    const created = await tabA.createVault({ name: 'Still writable', kind: 'personal' })
+    expect((await tabA.listVaults()).map((v) => v.id)).toContain(created.id)
+  })
 })
 
 describe('newRecoveryKey and setAutoLock', () => {
