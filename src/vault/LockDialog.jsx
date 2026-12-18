@@ -35,6 +35,8 @@ function damagedLine(damaged) {
   return parts.length ? `${parts.join(' and ')} cannot be decrypted.` : null
 }
 
+const damagedTotal = (damaged) => (damaged ? damaged.notes.length + damaged.vaults.length : 0)
+
 function removedStatus({ notes, vaults, recovered }) {
   const parts = []
   if (notes) parts.push(count(notes, 'note'))
@@ -489,8 +491,12 @@ export default function LockDialog({ mode, store, onClose, onBackup, reload, onL
   } else if (view === 'damaged') {
     body = (
       <div className="rb-lock-dialog__form">
-        <p className="rb-lock-dialog__intro">{damagedLine(damaged)} What they held is already lost: Rootbook cannot read it with this lock.</p>
-        <p className="rb-lock-dialog__intro">Removing them lets you turn the lock off. A vault whose name is damaged but still holds readable notes is renamed “Recovered notes” and keeps them. This cannot be undone.</p>
+        <p className="rb-lock-dialog__intro">{damagedLine(damaged)} Rootbook cannot read {damagedTotal(damaged) === 1 ? 'it' : 'them'} with this lock, so what {damagedTotal(damaged) === 1 ? 'it holds is' : 'they hold is'} already lost.</p>
+        <p className="rb-lock-dialog__intro">
+          Removing {damagedTotal(damaged) === 1 ? 'it' : 'them'} lets you turn the lock off.
+          {damaged?.vaults.length > 0 && ' A vault whose name cannot be read but still holds readable notes is renamed “Recovered notes” and keeps them.'}
+          {' '}This cannot be undone.
+        </p>
         {errorLine}
         <div className="rb-lock-dialog__actions">
           <button type="button" className="rb-button rb-lock-dialog__primary" onClick={removeBroken} disabled={Boolean(busy)}>{busy ?? 'Remove'}</button>
