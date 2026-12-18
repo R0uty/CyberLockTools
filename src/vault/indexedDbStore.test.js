@@ -228,6 +228,32 @@ describe('vault lock', () => {
     await store.listNotes(v1.id)
     await store.listVaults()
     expect(store.damagedCount()).toBe(2)
+    expect(store.damagedCount(v1.id)).toBe(1)
+    expect(store.damagedCount(v2.id)).toBe(0)
+  })
+
+  it('a later listing forgets damaged notes that are gone', async () => {
+    const { factory, dbName, store } = await encryptedStore()
+    const vault = await store.createVault({ name: 'one', kind: 'personal' })
+    const bad = await store.putNote(createNote({ vaultId: vault.id, path: 'bad.md', body: 'gone' }))
+    const db = await rawOpen(factory, dbName)
+    const [rec] = await rawAll(db, 'notes')
+    await new Promise((resolve) => {
+      const tx = db.transaction('notes', 'readwrite')
+      tx.objectStore('notes').put({ ...rec, blob: rec.blob.slice(0, -4) + (rec.blob.endsWith('AAAA') ? 'BBBB' : 'AAAA') })
+      tx.oncomplete = resolve
+    })
+    await store.listNotes(vault.id)
+    expect(store.damagedCount(vault.id)).toBe(1)
+    await new Promise((resolve) => {
+      const tx = db.transaction('notes', 'readwrite')
+      tx.objectStore('notes').delete(bad.id)
+      tx.oncomplete = resolve
+    })
+    db.close()
+    await store.listNotes(vault.id)
+    expect(store.damagedCount(vault.id)).toBe(0)
+    expect(store.damagedCount()).toBe(0)
   })
 
   it('a plain store reports no damaged records', async () => {

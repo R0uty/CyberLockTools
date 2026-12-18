@@ -149,16 +149,22 @@ function makeStore(db, session) {
   // The lock this session belongs to; every encrypted write checks it is still the stored one.
   const lockId = session?.lockId ?? null
   const getMeta = (key) => run(db, 'meta', 'readonly', (tx) => tx.objectStore('meta').get(key))
-  // Ids of sealed records that would not open, so listings skip them instead of failing whole.
-  const damaged = new Set()
+  // Sealed records that would not open, so listings skip them instead of failing whole:
+  // `kind:id` → the vault the record belongs to (a vault record's own id).
+  const damaged = new Map()
 
   // Opens each record; one that fails is left out and remembered, the rest are returned.
-  async function openEach(kind, records, openOne) {
+  // `scope` is the vault id a note listing covers: what the last listing of the same scope
+  // remembered is replaced, so a record removed or repaired since is no longer counted.
+  async function openEach(kind, records, openOne, scope) {
     const results = await Promise.allSettled(records.map((rec) => openOne(session, rec)))
+    for (const [key, vaultId] of damaged) {
+      if (key.startsWith(`${kind}:`) && (kind === 'vault' || vaultId === scope)) damaged.delete(key)
+    }
     const opened = []
     results.forEach((result, i) => {
       if (result.status === 'fulfilled') opened.push(result.value)
-      else damaged.add(`${kind}:${records[i]?.id}`)
+      else damaged.set(`${kind}:${records[i]?.id}`, kind === 'vault' ? records[i]?.id : records[i]?.vaultId)
     })
     return opened
   }
@@ -177,9 +183,15 @@ function makeStore(db, session) {
 
     getMeta,
 
-    /** How many sealed records listings have skipped because they would not open. */
-    damagedCount() {
-      return damaged.size
+    /**
+     * How many sealed records the latest listings skipped because they would not open;
+     * with `vaultId`, only that vault's notes.
+     */
+    damagedCount(vaultId) {
+      if (vaultId === undefined) return damaged.size
+      let n = 0
+      for (const [key, owner] of damaged) if (key.startsWith('note:') && owner === vaultId) n += 1
+      return n
     },
 
     async setMeta(key, value) {
@@ -266,7 +278,7 @@ function makeStore(db, session) {
       const all = await run(db, 'notes', 'readonly', (tx) =>
         tx.objectStore('notes').index('vaultId').getAll(vaultId),
       )
-      const notes = await openEach('note', all, openNote)
+      const notes = await openEach('note', all, openNote, vaultId)
       return notes.sort(byPath)
     },
 

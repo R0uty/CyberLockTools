@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react'
 import { passphraseProblem } from '../backup/backupFile.js'
-import { AUTO_LOCK_CHOICES, changePassphrase, disableLock, newRecoveryKey, prepareLock, setAutoLock } from './lockLifecycle.js'
+import { AUTO_LOCK_CHOICES, changePassphrase, disableLock, findDamaged, newRecoveryKey, prepareLock, removeDamaged, setAutoLock } from './lockLifecycle.js'
 import { announceLockChange, announceLockSettings, notSavedMessage } from './lockSession.js'
 import '../styles/shell/shell.css'
 import '../styles/shell/lock.css'
@@ -24,6 +24,27 @@ async function savesProblem(beforeChange, action, generic) {
   return null
 }
 
+const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
+
+// "2 notes and 1 vault cannot be decrypted.", or null when nothing is damaged.
+function damagedLine(damaged) {
+  if (!damaged) return null
+  const parts = []
+  if (damaged.notes.length) parts.push(count(damaged.notes.length, 'note'))
+  if (damaged.vaults.length) parts.push(count(damaged.vaults.length, 'vault'))
+  return parts.length ? `${parts.join(' and ')} cannot be decrypted.` : null
+}
+
+function removedStatus({ notes, vaults, recovered }) {
+  const parts = []
+  if (notes) parts.push(count(notes, 'note'))
+  if (vaults) parts.push(count(vaults, 'vault'))
+  const lines = []
+  if (parts.length) lines.push(`Removed ${parts.join(' and ')}.`)
+  if (recovered) lines.push(`Renamed ${count(recovered, 'vault')} to “Recovered notes”.`)
+  return lines.join(' ') || 'Nothing needed removing.'
+}
+
 const autoLockLabel = (minutes) => (minutes === 0 ? 'Never' : `${minutes} minutes`)
 const autoLockStatus = (minutes) => (minutes === 0 ? 'Auto-lock is off.' : `Auto-lock set to ${minutes} minutes.`)
 
@@ -39,7 +60,7 @@ const autoLockStatus = (minutes) => (minutes === 0 ? 'Auto-lock is off.' : `Auto
  * recovery-key unlock (`change`). Passphrases and recovery keys live only in this component's
  * state, are cleared as soon as the step that needed them ends, and go when it unmounts.
  */
-export default function LockDialog({ mode, store, onClose, onBackup, reload, onLockInfoChange, beforeChange, onHoldLock, iterations, readCases }) {
+export default function LockDialog({ mode, store, onClose, onBackup, reload, onLockInfoChange, onRecordsRemoved, beforeChange, onHoldLock, iterations, readCases }) {
   const [view, setView] = useState(FIRST_VIEW[mode] ?? 'main')
   const [current, setCurrent] = useState('')
   const [passphrase, setPassphrase] = useState('')
@@ -53,6 +74,8 @@ export default function LockDialog({ mode, store, onClose, onBackup, reload, onL
   const [status, setStatus] = useState(null)
   const [autoLock, setAutoLockValue] = useState(null)
   const [unlockedBy, setUnlockedBy] = useState(null)
+  // Records that will not decrypt: `{ vaults, notes }`, or null until scanned.
+  const [damaged, setDamaged] = useState(null)
   const dialogRef = useRef(null)
   const keyRef = useRef(null)
   // The prepared turn-on: commit can be run again after DATA_CHANGED with the same recovery key.
@@ -107,6 +130,16 @@ export default function LockDialog({ mode, store, onClose, onBackup, reload, onL
       (err) => {
         if (!cancelledRef.current) setError(err?.message || 'Could not read the lock settings.')
       },
+    )
+  }, [mode, store])
+
+  useEffect(() => {
+    if (mode !== 'manage' || !store?.encrypted) return
+    findDamaged(store).then(
+      (found) => {
+        if (!cancelledRef.current) setDamaged(found)
+      },
+      () => {},
     )
   }, [mode, store])
 
@@ -292,6 +325,16 @@ export default function LockDialog({ mode, store, onClose, onBackup, reload, onL
     })
   }
 
+  const removeBroken = () => attempt('Removing…', async () => {
+    const result = await removeDamaged(store)
+    const left = await findDamaged(store)
+    onRecordsRemoved?.()
+    if (cancelledRef.current) return
+    setDamaged(left)
+    setView('main')
+    setStatus(removedStatus(result))
+  })
+
   const changeAutoLock = (event) => {
     const minutes = Number(event.target.value)
     return attempt('Saving…', async () => {
@@ -443,6 +486,18 @@ export default function LockDialog({ mode, store, onClose, onBackup, reload, onL
         </div>
       </form>
     )
+  } else if (view === 'damaged') {
+    body = (
+      <div className="rb-lock-dialog__form">
+        <p className="rb-lock-dialog__intro">{damagedLine(damaged)} What they held is already lost: Rootbook cannot read it with this lock.</p>
+        <p className="rb-lock-dialog__intro">Removing them lets you turn the lock off. A vault whose name is damaged but still holds readable notes is renamed “Recovered notes” and keeps them. This cannot be undone.</p>
+        {errorLine}
+        <div className="rb-lock-dialog__actions">
+          <button type="button" className="rb-button rb-lock-dialog__primary" onClick={removeBroken} disabled={Boolean(busy)}>{busy ?? 'Remove'}</button>
+          <button type="button" className="rb-button" onClick={() => goTo('main')} disabled={Boolean(busy)}>Back</button>
+        </div>
+      </div>
+    )
   } else if (view === 'off') {
     body = (
       <form className="rb-lock-dialog__form" onSubmit={turnOff}>
@@ -473,6 +528,12 @@ export default function LockDialog({ mode, store, onClose, onBackup, reload, onL
             ))}
           </select>
         </label>
+        {damagedLine(damaged) && (
+          <div className="rb-lock-dialog__damaged">
+            <p className="rb-lock-dialog__warning">{damagedLine(damaged)}</p>
+            <button type="button" className="rb-button" onClick={() => goTo('damaged')} disabled={Boolean(busy)}>Remove damaged notes</button>
+          </div>
+        )}
         {statusLine}
         {errorLine}
         <div className="rb-lock-dialog__actions">

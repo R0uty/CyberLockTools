@@ -41,6 +41,21 @@ async function lockedStore(method = 'passphrase') {
 
 const reopen = ({ dbName, factory }) => openVaultStore({ dbName, indexedDB: factory })
 
+// Flips the end of a sealed record's blob in `name` so it no longer opens.
+async function damageFirst(db, name) {
+  const all = await new Promise((resolve) => {
+    const req = db.transaction(name, 'readonly').objectStore(name).getAll()
+    req.onsuccess = () => resolve(req.result)
+  })
+  const rec = all[0]
+  await new Promise((resolve) => {
+    const tx = db.transaction(name, 'readwrite')
+    tx.objectStore(name).put({ ...rec, blob: rec.blob.slice(0, -4) + (rec.blob.endsWith('AAAA') ? 'BBBB' : 'AAAA') })
+    tx.oncomplete = resolve
+  })
+  return rec
+}
+
 function fill(label, value) {
   fireEvent.change(screen.getByLabelText(label), { target: { value } })
 }
@@ -441,5 +456,59 @@ describe('LockDialog, change after a recovery unlock', () => {
     } finally {
       tab.close()
     }
+  })
+})
+
+describe('LockDialog, damaged records', () => {
+  it('says nothing about damage when every record opens', async () => {
+    const ctx = await lockedStore()
+    renderDialog({ mode: 'manage', store: ctx.store })
+    await waitFor(() => expect(screen.getByLabelText('Auto-lock').disabled).toBe(false))
+    expect(screen.queryByText(/cannot be decrypted/)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Remove damaged notes' })).toBeNull()
+  })
+
+  it('turning off with a damaged note says to remove it first', async () => {
+    const ctx = await lockedStore()
+    await damageFirst(ctx.store._db, 'notes')
+    const { reload } = renderDialog({ mode: 'manage', store: ctx.store })
+    fireEvent.click(screen.getByRole('button', { name: 'Turn off lock' }))
+    fill('Passphrase', PW)
+    fireEvent.click(screen.getByRole('button', { name: 'Turn off lock' }))
+    expect((await screen.findByRole('alert')).textContent).toBe('Some notes cannot be decrypted. Remove them in Lock settings, then turn the lock off.')
+    expect(reload).not.toHaveBeenCalled()
+  })
+
+  it('removes a damaged note after confirming, then the lock turns off', async () => {
+    const ctx = await lockedStore()
+    await damageFirst(ctx.store._db, 'notes')
+    const onRecordsRemoved = vi.fn()
+    const { reload } = renderDialog({ mode: 'manage', store: ctx.store, onRecordsRemoved })
+    expect(await screen.findByText('1 note cannot be decrypted.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove damaged notes' }))
+    expect(screen.getByText(/This cannot be undone\./)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove damaged notes' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
+    expect(await screen.findByText('Removed 1 note.')).toBeTruthy()
+    expect(onRecordsRemoved).toHaveBeenCalledTimes(1)
+    expect(screen.queryByText(/cannot be decrypted/)).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Turn off lock' }))
+    fill('Passphrase', PW)
+    fireEvent.click(screen.getByRole('button', { name: 'Turn off lock' }))
+    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1))
+    expect((await reopen(ctx)).kind).toBe('indexeddb')
+  })
+
+  it('a damaged vault name with readable notes becomes "Recovered notes"', async () => {
+    const ctx = await lockedStore()
+    await damageFirst(ctx.store._db, 'vaults')
+    renderDialog({ mode: 'manage', store: ctx.store })
+    expect(await screen.findByText('1 vault cannot be decrypted.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove damaged notes' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
+    expect(await screen.findByText('Renamed 1 vault to “Recovered notes”.')).toBeTruthy()
+    expect((await ctx.store.listVaults()).map((v) => v.name)).toEqual(['Recovered notes'])
   })
 })

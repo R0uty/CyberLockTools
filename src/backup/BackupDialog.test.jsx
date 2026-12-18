@@ -131,6 +131,16 @@ describe('BackupDialog, backup mode', () => {
     fireEvent.submit(screen.getByLabelText('Passphrase').closest('form'))
     expect(await screen.findByText('Backed up 1 note.')).toBeTruthy()
   })
+
+  it('says how many damaged notes the backup left out', async () => {
+    const ctx = await setupVault()
+    const store = { ...ctx.store, damagedCount: (vaultId) => (vaultId === ctx.vault.id ? 1 : 3) }
+    render(<BackupDialog mode="backup" vault={ctx.vault} store={store} onClose={vi.fn()} onRestored={vi.fn()} download={vi.fn()} iterations={ITER} />)
+    fill('Passphrase', PASS)
+    fill('Repeat passphrase', PASS)
+    fireEvent.submit(screen.getByLabelText('Passphrase').closest('form'))
+    expect(await screen.findByText('Backed up 2 notes. 1 note could not be decrypted and was left out.')).toBeTruthy()
+  })
 })
 
 describe('BackupDialog, restore mode', () => {

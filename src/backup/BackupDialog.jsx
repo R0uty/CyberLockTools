@@ -115,7 +115,9 @@ export default function BackupDialog({
     if (cancelledRef.current) return
     if (new Blob([text]).size > maxBytes) return fail(BACKUP_TOO_LARGE)
     download(backupFileName(), text)
-    finish(`Backed up ${noteCount(notes.length)}.`)
+    const skipped = typeof store.damagedCount === 'function' ? store.damagedCount(vault.id) : 0
+    const leftOut = skipped > 0 ? ` ${noteCount(skipped)} could not be decrypted and ${skipped === 1 ? 'was' : 'were'} left out.` : ''
+    finish(`Backed up ${noteCount(notes.length)}.${leftOut}`)
   }
 
   const runRestore = async () => {

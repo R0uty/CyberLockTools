@@ -166,6 +166,14 @@
   border-left: 3px solid var(--rubric);
 }
 
+.rb-shell .rb-lock-dialog__damaged {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
 .rb-shell .rb-lock-dialog__field {
   display: flex;
   flex-direction: column;
