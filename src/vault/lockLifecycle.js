@@ -260,6 +260,13 @@ export async function setAutoLock(store, minutes) {
   await swapLock(store._db, undefined, (lock) => ({ ...lock, autoLockMinutes: minutes }))
 }
 
+// A session from a lock that was since replaced in another tab opens nothing: every record
+// would look damaged. Refuse instead.
+async function requireSameLock(store) {
+  const record = await readLock(store._db)
+  if (record?.check?.data !== store._session.lockId) throw coded('LOCK_CHANGED')
+}
+
 /**
  * Lists the sealed records in this browser that will not open with this session: every
  * vault and every note, not only those a listing happened to read.
@@ -268,6 +275,7 @@ export async function setAutoLock(store, minutes) {
  */
 export async function findDamaged(store) {
   requireLocked(store)
+  await requireSameLock(store)
   const damaged = await scanDamaged(store._session, await readAll(store._db))
   return {
     vaults: damaged.vaults.map((v) => v.id),
@@ -286,6 +294,7 @@ export async function findDamaged(store) {
  */
 export async function removeDamaged(store, { beforeWrite } = {}) {
   requireLocked(store)
+  await requireSameLock(store)
   const db = store._db
   const session = store._session
   const raw = await readAll(db)

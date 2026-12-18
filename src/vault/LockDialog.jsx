@@ -141,7 +141,9 @@ export default function LockDialog({ mode, store, onClose, onBackup, reload, onL
       (found) => {
         if (!cancelledRef.current) setDamaged(found)
       },
-      () => {},
+      (err) => {
+        if (!cancelledRef.current) setError(err?.message || 'Could not check for damaged notes.')
+      },
     )
   }, [mode, store])
 
@@ -537,7 +539,7 @@ export default function LockDialog({ mode, store, onClose, onBackup, reload, onL
         {damagedLine(damaged) && (
           <div className="rb-lock-dialog__damaged">
             <p className="rb-lock-dialog__warning">{damagedLine(damaged)}</p>
-            <button type="button" className="rb-button" onClick={() => goTo('damaged')} disabled={Boolean(busy)}>Remove damaged notes</button>
+            <button type="button" className="rb-button" onClick={() => goTo('damaged')} disabled={Boolean(busy)}>Clear damaged records</button>
           </div>
         )}
         {statusLine}

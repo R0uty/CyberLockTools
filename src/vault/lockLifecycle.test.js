@@ -502,6 +502,18 @@ describe('findDamaged / removeDamaged', () => {
     expect((await rawAll(ctx.store._db, 'notes')).length).toBe(3)
   })
 
+  it('a tab whose lock was replaced elsewhere gets LOCK_CHANGED, not a damage count', async () => {
+    const ctx = await lockedStore()
+    const other = await (await reopen(ctx)).unlock(PW, 'passphrase')
+    await disableLock(other, PW)
+    const plain = await reopen(ctx)
+    await (await prepareLock(plain, PW2, { ...IT, readCases: noCases })).commit()
+    const notesBefore = await rawAll(ctx.store._db, 'notes')
+    expect(await code(findDamaged(ctx.store))).toBe('LOCK_CHANGED')
+    expect(await code(removeDamaged(ctx.store))).toBe('LOCK_CHANGED')
+    expect(await rawAll(ctx.store._db, 'notes')).toEqual(notesBefore)
+  })
+
   it('rejects NOT_LOCKED on a plain store', async () => {
     const { store } = await seeded()
     expect(await code(findDamaged(store))).toBe('NOT_LOCKED')

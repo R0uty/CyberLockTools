@@ -465,7 +465,7 @@ describe('LockDialog, damaged records', () => {
     renderDialog({ mode: 'manage', store: ctx.store })
     await waitFor(() => expect(screen.getByLabelText('Auto-lock').disabled).toBe(false))
     expect(screen.queryByText(/cannot be decrypted/)).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Remove damaged notes' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Clear damaged records' })).toBeNull()
   })
 
   it('turning off with a damaged note says to remove it first', async () => {
@@ -485,11 +485,11 @@ describe('LockDialog, damaged records', () => {
     const onRecordsRemoved = vi.fn()
     const { reload } = renderDialog({ mode: 'manage', store: ctx.store, onRecordsRemoved })
     expect(await screen.findByText('1 note cannot be decrypted.')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Remove damaged notes' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Clear damaged records' }))
     expect(screen.getByText(/Rootbook cannot read it with this lock, so what it holds is already lost\./)).toBeTruthy()
     expect(screen.getByText(/This cannot be undone\./).textContent).not.toContain('Recovered notes')
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Remove damaged notes' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Clear damaged records' }))
     fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
     expect(await screen.findByText('Removed 1 note.')).toBeTruthy()
     expect(onRecordsRemoved).toHaveBeenCalledTimes(1)
@@ -502,12 +502,23 @@ describe('LockDialog, damaged records', () => {
     expect((await reopen(ctx)).kind).toBe('indexeddb')
   })
 
+  it('a tab whose lock was replaced elsewhere says to reload instead of counting damage', async () => {
+    const ctx = await lockedStore()
+    const other = await (await reopen(ctx)).unlock(PW, 'passphrase')
+    await lifecycle.disableLock(other, PW)
+    const plain = await reopen(ctx)
+    await (await lifecycle.prepareLock(plain, PW2, { iterations: ITER, readCases: noCases })).commit()
+    renderDialog({ mode: 'manage', store: ctx.store })
+    expect((await screen.findByRole('alert')).textContent).toBe('The vault lock was changed in another tab. Reload to continue.')
+    expect(screen.queryByText(/cannot be decrypted/)).toBeNull()
+  })
+
   it('a damaged vault name with readable notes becomes "Recovered notes"', async () => {
     const ctx = await lockedStore()
     await damageFirst(ctx.store._db, 'vaults')
     renderDialog({ mode: 'manage', store: ctx.store })
     expect(await screen.findByText('1 vault cannot be decrypted.')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Remove damaged notes' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Clear damaged records' }))
     expect(screen.getByText(/This cannot be undone\./).textContent).toContain('renamed “Recovered notes”')
     fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
     expect(await screen.findByText('Renamed 1 vault to “Recovered notes”.')).toBeTruthy()
