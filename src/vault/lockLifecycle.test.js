@@ -8,9 +8,11 @@ import { LAB_WORKSPACE_STORAGE_KEY, readWorkspaceCases } from '../utils/labWorks
 import {
   changePassphrase,
   disableLock,
+  findDamaged,
   importRemainingLabNotes,
   newRecoveryKey,
   prepareLock,
+  removeDamaged,
   setAutoLock,
 } from './lockLifecycle.js'
 
@@ -75,6 +77,15 @@ async function lockedStore() {
   const handle = await openVaultStore({ dbName: ctx.dbName, indexedDB: ctx.factory })
   const store = await handle.unlock(PW, 'passphrase')
   return { ...ctx, before, store, recoveryKey: prepared.recoveryKey }
+}
+
+// Flips the end of a sealed record's blob so it no longer opens.
+function damage(db, name, rec) {
+  return new Promise((resolve) => {
+    const tx = db.transaction(name, 'readwrite')
+    tx.objectStore(name).put({ ...rec, blob: rec.blob.slice(0, -4) + (rec.blob.endsWith('AAAA') ? 'BBBB' : 'AAAA') })
+    tx.oncomplete = resolve
+  })
 }
 
 const reopen = ({ dbName, factory }) => openVaultStore({ dbName, indexedDB: factory })
@@ -228,16 +239,14 @@ describe('disableLock', () => {
     expect((await reopen(ctx)).locked).toBe(true)
   })
 
-  it('refuses with LOCK_DAMAGED while any record will not open, so turning off drops nothing', async () => {
+  it('refuses with RECORDS_DAMAGED while any record will not open, so turning off drops nothing', async () => {
     const ctx = await lockedStore()
     const [rec] = await rawAll(ctx.store._db, 'notes')
-    await new Promise((resolve) => {
-      const tx = ctx.store._db.transaction('notes', 'readwrite')
-      tx.objectStore('notes').put({ ...rec, blob: rec.blob.slice(0, -4) + (rec.blob.endsWith('AAAA') ? 'BBBB' : 'AAAA') })
-      tx.oncomplete = resolve
-    })
+    await damage(ctx.store._db, 'notes', rec)
     const notesBefore = await rawAll(ctx.store._db, 'notes')
-    expect(await code(disableLock(ctx.store, PW))).toBe('LOCK_DAMAGED')
+    const err = await disableLock(ctx.store, PW).catch((e) => e)
+    expect(err.code).toBe('RECORDS_DAMAGED')
+    expect(err.message).toBe('Some notes cannot be decrypted. Remove them in Lock settings, then turn the lock off.')
     expect(await rawMeta(ctx.store._db, 'lock')).toBeDefined()
     expect(await rawAll(ctx.store._db, 'notes')).toEqual(notesBefore)
   })
@@ -403,5 +412,99 @@ describe('importRemainingLabNotes', () => {
     const store = createMemoryStore()
     expect(await importRemainingLabNotes(store, () => [])).toBe(0)
     expect(await store.listVaults()).toEqual([])
+  })
+})
+
+describe('findDamaged / removeDamaged', () => {
+  it('finds nothing in a healthy locked store', async () => {
+    const ctx = await lockedStore()
+    expect(await findDamaged(ctx.store)).toEqual({ vaults: [], notes: [] })
+  })
+
+  it('lists every record that will not open, across all vaults', async () => {
+    const ctx = await lockedStore()
+    const notes = await rawAll(ctx.store._db, 'notes')
+    await damage(ctx.store._db, 'notes', notes[0])
+    await damage(ctx.store._db, 'notes', notes[2])
+    const found = await findDamaged(ctx.store)
+    expect(found.vaults).toEqual([])
+    expect(found.notes.map((n) => n.id).sort()).toEqual([notes[0].id, notes[2].id].sort())
+    expect(found.notes.every((n) => typeof n.vaultId === 'string')).toBe(true)
+  })
+
+  it('removes damaged notes, keeps the rest, and lets the lock be turned off', async () => {
+    const ctx = await lockedStore()
+    const notes = await rawAll(ctx.store._db, 'notes')
+    await damage(ctx.store._db, 'notes', notes[0])
+    expect(await removeDamaged(ctx.store)).toEqual({ notes: 1, vaults: 0, recovered: 0 })
+    expect((await rawAll(ctx.store._db, 'notes')).map((n) => n.id)).not.toContain(notes[0].id)
+    expect(await findDamaged(ctx.store)).toEqual({ vaults: [], notes: [] })
+    await disableLock(ctx.store, PW)
+    const plain = await reopen(ctx)
+    expect(plain.encrypted).toBe(false)
+    const left = await snapshot(plain)
+    expect(left.notes.length).toBe(2)
+    expect(left.vaults.length).toBe(2)
+  })
+
+  it('replaces a damaged vault that still has readable notes with "Recovered notes", keeping its notes', async () => {
+    const ctx = await lockedStore()
+    const vaults = await rawAll(ctx.store._db, 'vaults')
+    const notes = await rawAll(ctx.store._db, 'notes')
+    const target = vaults.find((v) => notes.some((n) => n.vaultId === v.id))
+    await damage(ctx.store._db, 'vaults', target)
+    expect((await findDamaged(ctx.store)).vaults).toEqual([target.id])
+    expect(await removeDamaged(ctx.store)).toEqual({ notes: 0, vaults: 0, recovered: 1 })
+    const recovered = (await ctx.store.listVaults()).find((v) => v.id === target.id)
+    expect(recovered).toMatchObject({ name: 'Recovered notes', kind: 'personal' })
+    const kept = await ctx.store.listNotes(target.id)
+    expect(kept.length).toBe(notes.filter((n) => n.vaultId === target.id).length)
+  })
+
+  it('deletes a damaged vault that has no readable notes', async () => {
+    const ctx = await lockedStore()
+    const vaults = await rawAll(ctx.store._db, 'vaults')
+    const notes = await rawAll(ctx.store._db, 'notes')
+    const target = vaults.find((v) => notes.some((n) => n.vaultId === v.id))
+    await damage(ctx.store._db, 'vaults', target)
+    for (const n of notes.filter((n) => n.vaultId === target.id)) await damage(ctx.store._db, 'notes', n)
+    const result = await removeDamaged(ctx.store)
+    expect(result.vaults).toBe(1)
+    expect(result.recovered).toBe(0)
+    expect((await rawAll(ctx.store._db, 'vaults')).map((v) => v.id)).not.toContain(target.id)
+    expect(await findDamaged(ctx.store)).toEqual({ vaults: [], notes: [] })
+  })
+
+  it('leaves a record alone if it was rewritten between the scan and the delete', async () => {
+    const ctx = await lockedStore()
+    const notes = await rawAll(ctx.store._db, 'notes')
+    const restored = notes[0]
+    await damage(ctx.store._db, 'notes', restored)
+    const beforeWrite = () => new Promise((resolve) => {
+      const tx = ctx.store._db.transaction('notes', 'readwrite')
+      tx.objectStore('notes').put(restored)
+      tx.oncomplete = resolve
+    })
+    expect((await removeDamaged(ctx.store, { beforeWrite })).notes).toBe(0)
+    expect((await rawAll(ctx.store._db, 'notes')).find((n) => n.id === restored.id)).toEqual(restored)
+  })
+
+  it('refuses with LOCK_CHANGED, deleting nothing, when the lock was removed in another tab', async () => {
+    const ctx = await lockedStore()
+    const notes = await rawAll(ctx.store._db, 'notes')
+    await damage(ctx.store._db, 'notes', notes[0])
+    await new Promise((resolve) => {
+      const tx = ctx.store._db.transaction('meta', 'readwrite')
+      tx.objectStore('meta').delete('lock')
+      tx.oncomplete = resolve
+    })
+    expect(await code(removeDamaged(ctx.store))).toBe('LOCK_CHANGED')
+    expect((await rawAll(ctx.store._db, 'notes')).length).toBe(3)
+  })
+
+  it('rejects NOT_LOCKED on a plain store', async () => {
+    const { store } = await seeded()
+    expect(await code(findDamaged(store))).toBe('NOT_LOCKED')
+    expect(await code(removeDamaged(store))).toBe('NOT_LOCKED')
   })
 })

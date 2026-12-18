@@ -22,7 +22,10 @@ const MESSAGES = {
   ALREADY_LOCKED: 'The vault lock is already on.',
   LOCK_CHANGED: 'The vault lock was changed in another tab. Reload to continue.',
   DATA_CHANGED: 'Your notes changed while the lock was being set up. Try again.',
+  RECORDS_DAMAGED: 'Some notes cannot be decrypted. Remove them in Lock settings, then turn the lock off.',
 }
+
+const RECOVERED_VAULT = 'Recovered notes'
 
 function coded(code, message = MESSAGES[code], Kind = Error) {
   const err = new Kind(message)
@@ -112,6 +115,21 @@ function replaceAll(db, { expectLock, raw, vaults, notes, lock, lockCode, failAt
   })
 }
 
+// Opens every record, or resolves null if any will not open.
+async function openAll(records, open) {
+  const results = await Promise.allSettled(records.map(open))
+  return results.every((r) => r.status === 'fulfilled') ? results.map((r) => r.value) : null
+}
+
+// The raw records that will not open with `session`.
+async function scanDamaged(session, raw) {
+  const failing = async (records, open) => {
+    const results = await Promise.allSettled(records.map((rec) => open(session, rec)))
+    return records.filter((_, i) => results[i].status === 'rejected')
+  }
+  return { vaults: await failing(raw.vaults, openVault), notes: await failing(raw.notes, openNote) }
+}
+
 // Lock records are plain JSON; equal serialisations mean nobody rewrote it meanwhile.
 const sameLock = (a, b) => a !== undefined && b !== undefined && JSON.stringify(a) === JSON.stringify(b)
 
@@ -186,8 +204,9 @@ export async function disableLock(store, passphrase, { failAt, beforeWrite } = {
   if (record === undefined) throw coded('LOCK_CHANGED')
   const session = await unlock(record, passphrase, 'passphrase')
   const raw = await readAll(db)
-  const vaults = await Promise.all(raw.vaults.map((v) => openVault(session, v)))
-  const notes = await Promise.all(raw.notes.map((n) => openNote(session, n)))
+  const vaults = await openAll(raw.vaults, (v) => openVault(session, v))
+  const notes = await openAll(raw.notes, (n) => openNote(session, n))
+  if (!vaults || !notes) throw coded('RECORDS_DAMAGED')
   await beforeWrite?.()
   await replaceAll(db, { expectLock: true, raw, vaults, notes, lock: null, lockCode: 'LOCK_CHANGED', failAt })
 }
@@ -239,4 +258,87 @@ export async function setAutoLock(store, minutes) {
   requireLocked(store)
   if (!AUTO_LOCK_CHOICES.includes(minutes)) throw new RangeError(`Auto-lock must be one of ${AUTO_LOCK_CHOICES.join(', ')} minutes`)
   await swapLock(store._db, undefined, (lock) => ({ ...lock, autoLockMinutes: minutes }))
+}
+
+/**
+ * Lists the sealed records in this browser that will not open with this session: every
+ * vault and every note, not only those a listing happened to read.
+ *
+ * @returns {Promise<{ vaults: string[], notes: { id: string, vaultId: string }[] }>}
+ */
+export async function findDamaged(store) {
+  requireLocked(store)
+  const damaged = await scanDamaged(store._session, await readAll(store._db))
+  return {
+    vaults: damaged.vaults.map((v) => v.id),
+    notes: damaged.notes.map((n) => ({ id: n.id, vaultId: n.vaultId })),
+  }
+}
+
+/**
+ * Deletes the records that will not open, which cannot be recovered. A damaged vault that
+ * still has readable notes is replaced, under the same id, by a vault named "Recovered notes"
+ * so its notes stay reachable. One transaction checks the lock is still the one this session
+ * belongs to (else LOCK_CHANGED) and skips any record rewritten since the scan.
+ * `beforeWrite` is a test seam run between the scan and the write.
+ *
+ * @returns {Promise<{ notes: number, vaults: number, recovered: number }>}
+ */
+export async function removeDamaged(store, { beforeWrite } = {}) {
+  requireLocked(store)
+  const db = store._db
+  const session = store._session
+  const raw = await readAll(db)
+  const damaged = await scanDamaged(session, raw)
+  const badNotes = new Set(damaged.notes.map((n) => n.id))
+  const keptVaultIds = new Set(raw.notes.filter((n) => !badNotes.has(n.id)).map((n) => n.vaultId))
+  const replacements = new Map()
+  for (const v of damaged.vaults) {
+    if (!keptVaultIds.has(v.id)) continue
+    const vault = { id: v.id, name: RECOVERED_VAULT, kind: 'personal', createdAt: new Date().toISOString() }
+    replacements.set(v.id, await sealVault(session, vault))
+  }
+  await beforeWrite?.()
+
+  return new Promise((resolve, reject) => {
+    const result = { notes: 0, vaults: 0, recovered: 0 }
+    let changed = false
+    const tx = db.transaction(['vaults', 'notes', 'meta'], 'readwrite')
+    tx.oncomplete = () => resolve(result)
+    tx.onabort = () => reject(changed ? coded('LOCK_CHANGED') : (tx.error ?? new Error('Transaction aborted')))
+    const vaultStore = tx.objectStore('vaults')
+    const noteStore = tx.objectStore('notes')
+    const lockRead = tx.objectStore('meta').get('lock')
+    lockRead.onsuccess = () => {
+      if (lockRead.result?.check?.data !== session.lockId) {
+        changed = true
+        tx.abort()
+        return
+      }
+      // Each record is removed only if it is still exactly the damaged copy that was scanned.
+      const each = (objectStore, rec, act) => {
+        const now = objectStore.get(rec.id)
+        now.onsuccess = () => {
+          if (now.result !== undefined && JSON.stringify(now.result) === JSON.stringify(rec)) act()
+        }
+      }
+      for (const n of damaged.notes) {
+        each(noteStore, n, () => {
+          noteStore.delete(n.id)
+          result.notes += 1
+        })
+      }
+      for (const v of damaged.vaults) {
+        each(vaultStore, v, () => {
+          if (replacements.has(v.id)) {
+            vaultStore.put(replacements.get(v.id))
+            result.recovered += 1
+          } else {
+            vaultStore.delete(v.id)
+            result.vaults += 1
+          }
+        })
+      }
+    }
+  })
 }
