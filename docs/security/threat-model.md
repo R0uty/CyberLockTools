@@ -30,6 +30,7 @@ The tools themselves, the flows and the reference library are public and need no
 - **Only what decryption needs is in the clear:** the format name, the version, the KDF settings, the salt and the IV. The vault name, note paths, note count and timestamps are all inside the ciphertext. The clear header is bound to the ciphertext as AES-GCM additional data, so changing any field the format defines makes decryption fail; unknown extra fields are ignored. The default file name carries only the date, never the vault name.
 - **A wrong passphrase and a damaged file give the same message.** AES-GCM cannot tell them apart, and we do not try.
 - **Restoring never overwrites.** A backup always restores as a new vault with new ids, so a bad or hostile file cannot replace work the user already has.
+- **The Markdown export is plain text, and says so.** Export as Markdown exists so leaving Rootbook is easy (ADR-0001). It downloads an unencrypted `.zip`, even with the lock on; the dialog says the file is not encrypted before anything is written. Its file name, like the backup's, carries only the date.
 - **Keys are not stored.** Neither the passphrase nor the derived key is written to IndexedDB, localStorage or the file; both are dropped when the dialog closes.
 
 ## Known gaps, accepted for now
