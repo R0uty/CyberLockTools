@@ -873,6 +873,12 @@ body {
   color: var(--ink-faint);
 }
 
+.rb-shell .rb-theme-switch__note {
+  font-size: var(--text-small);
+  font-style: italic;
+  color: var(--ink-faint);
+}
+
 .rb-shell .rb-theme-switch__options {
   display: flex;
   align-self: flex-start;

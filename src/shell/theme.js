@@ -44,3 +44,22 @@ export function useTheme() {
   }, [])
   return [choice, setTheme]
 }
+
+const DARK_QUERY = '(prefers-color-scheme: dark)'
+
+// Which theme System shows right now: 'dark' or 'light', or null where the browser cannot say.
+export function useSystemTheme() {
+  const query = () => (typeof window.matchMedia === 'function' ? window.matchMedia(DARK_QUERY) : null)
+  const [system, setSystem] = useState(() => {
+    const q = query()
+    return q ? (q.matches ? 'dark' : 'light') : null
+  })
+  useEffect(() => {
+    const q = query()
+    if (!q?.addEventListener) return undefined
+    const onChange = (event) => setSystem(event.matches ? 'dark' : 'light')
+    q.addEventListener('change', onChange)
+    return () => q.removeEventListener('change', onChange)
+  }, [])
+  return system
+}
