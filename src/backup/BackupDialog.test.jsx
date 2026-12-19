@@ -346,3 +346,36 @@ describe('BackupDialog, export mode', () => {
     expect(download).not.toHaveBeenCalled()
   })
 })
+
+describe('BackupDialog, unsaved edits', () => {
+  it('saves pending edits before exporting', async () => {
+    const ctx = await setupVault()
+    const order = []
+    const beforeChange = vi.fn(async () => { order.push('saved'); return true })
+    const download = vi.fn(() => order.push('download'))
+    render(<BackupDialog mode="export" vault={ctx.vault} store={ctx.store} onClose={vi.fn()} onRestored={vi.fn()} download={download} beforeChange={beforeChange} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Download Markdown' }))
+    expect(await screen.findByText('Exported 2 notes.')).toBeTruthy()
+    expect(order).toEqual(['saved', 'download'])
+  })
+
+  it('does not export while an edit would not save', async () => {
+    const ctx = await setupVault()
+    const download = vi.fn()
+    render(<BackupDialog mode="export" vault={ctx.vault} store={ctx.store} onClose={vi.fn()} onRestored={vi.fn()} download={download} beforeChange={async () => false} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Download Markdown' }))
+    expect((await screen.findByRole('alert')).textContent).toBe('Could not save your changes, so Rootbook did not export the vault. Try again.')
+    expect(download).not.toHaveBeenCalled()
+  })
+
+  it('names the notes that would not save when a backup is stopped', async () => {
+    const ctx = await setupVault()
+    const download = vi.fn()
+    render(<BackupDialog mode="backup" vault={ctx.vault} store={ctx.store} onClose={vi.fn()} onRestored={vi.fn()} download={download} iterations={ITER} beforeChange={async () => ({ unsaved: ['F-03'] })} />)
+    fill('Passphrase', PASS)
+    fill('Repeat passphrase', PASS)
+    fireEvent.submit(screen.getByLabelText('Passphrase').closest('form'))
+    expect((await screen.findByRole('alert')).textContent).toBe('Could not save “F-03”, so Rootbook did not back up the vault. Try again.')
+    expect(download).not.toHaveBeenCalled()
+  })
+})

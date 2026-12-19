@@ -2,6 +2,7 @@ import React, { useEffect, useId, useRef, useState } from 'react'
 import { backupFileName, buildBackupPayload, restoreBackup } from './vaultBackup.js'
 import { decryptBackup, encryptBackup, MAX_BACKUP_BYTES, passphraseProblem } from './backupFile.js'
 import { buildMarkdownExport, exportFileName } from '../export/markdownExport.js'
+import { notSavedMessage } from '../vault/lockSession.js'
 import '../styles/shell/shell.css'
 import '../styles/shell/backup.css'
 
@@ -39,6 +40,7 @@ export default function BackupDialog({
   onRestored,
   iterations,
   download = downloadFile,
+  beforeChange,
   maxBytes = MAX_BACKUP_BYTES,
 }) {
   const restoring = mode === 'restore'
@@ -107,9 +109,21 @@ export default function BackupDialog({
     setError(message)
   }
 
+  // Shell's settle-saves: true (or nothing) to go on, false when saves failed, or
+  // `{ unsaved: [titles] }` naming closed notes whose text would not save.
+  const unsavedProblem = async (action) => {
+    const result = beforeChange ? await beforeChange() : true
+    if (result === false) return `Could not save your changes, so Rootbook did not ${action}. Try again.`
+    if (result?.unsaved?.length) return notSavedMessage(result.unsaved, action)
+    return null
+  }
+
   const runBackup = async () => {
     const problem = passphraseProblem(passphrase, repeat)
     if (problem) return fail(problem)
+    const unsaved = await unsavedProblem('back up the vault')
+    if (cancelledRef.current) return
+    if (unsaved) return fail(unsaved)
     let notes
     try {
       notes = await store.listNotes(vault.id)
@@ -130,6 +144,9 @@ export default function BackupDialog({
   }
 
   const runExport = async () => {
+    const unsaved = await unsavedProblem('export the vault')
+    if (cancelledRef.current) return
+    if (unsaved) return fail(unsaved)
     let notes
     try {
       notes = await store.listNotes(vault.id)

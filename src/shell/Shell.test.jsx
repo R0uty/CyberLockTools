@@ -861,7 +861,7 @@ describe('Shell', () => {
 
     it('opens Export as Markdown from its button and the palette', async () => {
       await setup()
-      fireEvent.click(await screen.findByRole('button', { name: 'Export Markdown' }))
+      fireEvent.click(await screen.findByRole('button', { name: 'Export as Markdown' }))
       const dialog = await screen.findByRole('dialog', { name: 'Export as Markdown' })
       fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
       await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Export as Markdown' })).toBeNull())

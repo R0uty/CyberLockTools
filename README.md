@@ -22,9 +22,9 @@ Open the **Graph** tab from the Library or with **Open graph** in the palette (C
 
 ### Backup
 
-**Back up vault** (under the vault picker, or in the palette) saves every note in the open vault, with its path and dates, to one `.rootbook` file. The file is encrypted in your browser with a passphrase you choose (at least 12 characters), and nothing leaves the browser. If you lose the passphrase, nobody can open the backup, and Rootbook cannot recover it. **Restore backup** reads such a file and always creates a new vault with its notes; it never changes the vaults you already have. Changes typed in the last moment before a backup may not be included yet, so wait a second after typing.
+**Back up vault** (under the vault picker, or in the palette) saves every note in the open vault, with its path and dates, to one `.rootbook` file. The file is encrypted in your browser with a passphrase you choose (at least 12 characters), and nothing leaves the browser. If you lose the passphrase, nobody can open the backup, and Rootbook cannot recover it. **Restore backup** reads such a file and always creates a new vault with its notes; it never changes the vaults you already have. Edits still being saved are saved first; if one will not save, the backup stops and says which note.
 
-**Export Markdown** (or **Export as Markdown** in the palette) downloads the open vault as a `.zip` of plain `.md` files in their folders, to open in Obsidian or any text editor. The export is **not encrypted**: anyone who gets the file can read every note in it. Notes that cannot be decrypted are left out, and the dialog says how many.
+**Export as Markdown** (under the vault picker, or in the palette) downloads the open vault as a `.zip` of plain `.md` files in their folders, to open in Obsidian or any text editor. The export is **not encrypted**: anyone who gets the file can read every note in it. Notes that cannot be decrypted are left out, and the dialog says how many.
 
 ### Lock
 

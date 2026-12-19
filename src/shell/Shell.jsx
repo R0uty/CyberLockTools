@@ -773,7 +773,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
               <button type="button" className="rb-button" onClick={() => setBackupMode('backup')}>Back up vault</button>
             )}
             {vaultId && (
-              <button type="button" className="rb-button" onClick={() => setBackupMode('export')}>Export Markdown</button>
+              <button type="button" className="rb-button" onClick={() => setBackupMode('export')}>Export as Markdown</button>
             )}
             <button type="button" className="rb-button" onClick={() => setBackupMode('restore')}>Restore backup</button>
             {canLock && (
@@ -1020,6 +1020,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
             store={store}
             onClose={() => setBackupMode(null)}
             onRestored={onRestored}
+            beforeChange={settleSaves}
           />
         </Suspense>
       )}
