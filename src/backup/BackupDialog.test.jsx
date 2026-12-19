@@ -300,3 +300,49 @@ describe('BackupDialog, focus and closing', () => {
     expect(screen.getByLabelText('Repeat passphrase').value).toBe('')
   })
 })
+
+describe('BackupDialog, export mode', () => {
+  const open = async (extra = {}, storeFor = (s) => s) => {
+    const ctx = await setupVault()
+    const props = { onClose: vi.fn(), onRestored: vi.fn(), download: vi.fn(), ...extra }
+    render(<BackupDialog mode="export" vault={ctx.vault} store={storeFor(ctx.store, ctx.vault)} {...props} />)
+    return { ...ctx, ...props }
+  }
+
+  it('says the file is not encrypted and asks for no passphrase', async () => {
+    await open()
+    expect(screen.getByRole('dialog', { name: 'Export as Markdown' })).toBeTruthy()
+    expect(screen.getByText('This file is not encrypted. Anyone who gets it can read every note in this vault.')).toBeTruthy()
+    expect(screen.queryByLabelText('Passphrase')).toBeNull()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Download Markdown' }))
+  })
+
+  it('downloads a dated zip holding every note and says how many', async () => {
+    const { download } = await open()
+    fireEvent.click(screen.getByRole('button', { name: 'Download Markdown' }))
+    expect(await screen.findByText('Exported 2 notes.')).toBeTruthy()
+    expect(download).toHaveBeenCalledTimes(1)
+    const [name, bytes, type] = download.mock.calls[0]
+    const now = new Date()
+    const pad = (n) => String(n).padStart(2, '0')
+    expect(name).toBe(`Rootbook export ${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.zip`)
+    expect(type).toBe('application/zip')
+    expect(bytes).toBeInstanceOf(Uint8Array)
+    const asText = new TextDecoder().decode(bytes)
+    expect(asText).toContain('/A.md')
+    expect(asText).toContain('# B')
+  })
+
+  it('says how many damaged notes the export left out', async () => {
+    await open({}, (store, vault) => ({ ...store, damagedCount: (id) => (id === vault.id ? 2 : 0) }))
+    fireEvent.click(screen.getByRole('button', { name: 'Download Markdown' }))
+    expect(await screen.findByText('Exported 2 notes. 2 notes could not be decrypted and were left out.')).toBeTruthy()
+  })
+
+  it('shows an error and downloads nothing when the notes cannot be read', async () => {
+    const { download } = await open({}, (store) => ({ ...store, listNotes: async () => { throw new Error('boom') } }))
+    fireEvent.click(screen.getByRole('button', { name: 'Download Markdown' }))
+    expect((await screen.findByRole('alert')).textContent).toBe("Could not read the vault's notes.")
+    expect(download).not.toHaveBeenCalled()
+  })
+})

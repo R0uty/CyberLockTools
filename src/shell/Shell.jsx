@@ -630,6 +630,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
     else if (run.type === 'graph') openGraph()
     else if (run.type === 'backup') setBackupMode('backup')
     else if (run.type === 'restore') setBackupMode('restore')
+    else if (run.type === 'export') setBackupMode('export')
     else if (run.type === 'lockNow') lockNow()
     else if (run.type === 'lock') setLockMode(encrypted ? 'manage' : 'setup')
   }
@@ -770,6 +771,9 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
           <div className="rb-vault__backup">
             {vaultId && (
               <button type="button" className="rb-button" onClick={() => setBackupMode('backup')}>Back up vault</button>
+            )}
+            {vaultId && (
+              <button type="button" className="rb-button" onClick={() => setBackupMode('export')}>Export Markdown</button>
             )}
             <button type="button" className="rb-button" onClick={() => setBackupMode('restore')}>Restore backup</button>
             {canLock && (

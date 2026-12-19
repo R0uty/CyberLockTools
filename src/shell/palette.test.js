@@ -43,6 +43,8 @@ describe('buildCommands', () => {
     const found = (id, opts) => buildCommands({ notes, canInsert: false, ...opts }).filter((c) => c.id === id)
     expect(found('action:backup', { hasVault: true })).toEqual([{ id: 'action:backup', label: 'Back up vault', group: 'Vault', run: { type: 'backup' } }])
     expect(found('action:backup', { hasVault: false })).toEqual([])
+    expect(found('action:export', { hasVault: true })).toEqual([{ id: 'action:export', label: 'Export as Markdown', group: 'Vault', run: { type: 'export' } }])
+    expect(found('action:export', { hasVault: false })).toEqual([])
     const restore = [{ id: 'action:restore', label: 'Restore backup', group: 'Vault', run: { type: 'restore' } }]
     expect(found('action:restore', { hasVault: true })).toEqual(restore)
     expect(found('action:restore', { hasVault: false })).toEqual(restore)

@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react'
 import { backupFileName, buildBackupPayload, restoreBackup } from './vaultBackup.js'
 import { decryptBackup, encryptBackup, MAX_BACKUP_BYTES, passphraseProblem } from './backupFile.js'
+import { buildMarkdownExport, exportFileName } from '../export/markdownExport.js'
 import '../styles/shell/shell.css'
 import '../styles/shell/backup.css'
 
@@ -9,12 +10,15 @@ const NOTES_UNREADABLE = "Could not read the vault's notes."
 const HINT = 'Use four or more random words. Longer is stronger.'
 const TOO_LARGE = 'This file is too large to restore (over 100 MB).'
 const WARNING = 'If you lose this passphrase, nobody can open this backup. Rootbook cannot recover it.'
+const EXPORT_INTRO = "Downloads this vault's notes as a .zip of Markdown files in their folders. Obsidian or any text editor can open them."
+const EXPORT_WARNING = 'This file is not encrypted. Anyone who gets it can read every note in this vault.'
+const TITLES = { backup: 'Back up vault', restore: 'Restore backup', export: 'Export as Markdown' }
 
 const noteCount = (n) => `${n} ${n === 1 ? 'note' : 'notes'}`
 
-// Saves text as a file through a temporary link; the object URL is revoked a moment after the click.
-function downloadText(fileName, text) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
+// Saves text or bytes as a file through a temporary link; the object URL is revoked a moment after the click.
+function downloadFile(fileName, data, type = 'application/json') {
+  const url = URL.createObjectURL(new Blob([data], { type }))
   const link = document.createElement('a')
   link.href = url
   link.download = fileName
@@ -34,11 +38,12 @@ export default function BackupDialog({
   onClose,
   onRestored,
   iterations,
-  download = downloadText,
+  download = downloadFile,
   maxBytes = MAX_BACKUP_BYTES,
 }) {
   const restoring = mode === 'restore'
-  const title = restoring ? 'Restore backup' : 'Back up vault'
+  const exporting = mode === 'export'
+  const title = TITLES[mode] ?? TITLES.backup
   const [passphrase, setPassphrase] = useState('')
   const [repeat, setRepeat] = useState('')
   const [file, setFile] = useState(null)
@@ -115,9 +120,27 @@ export default function BackupDialog({
     if (cancelledRef.current) return
     if (new Blob([text]).size > maxBytes) return fail(BACKUP_TOO_LARGE)
     download(backupFileName(), text)
+    finish(`Backed up ${noteCount(notes.length)}.${leftOut()}`)
+  }
+
+  // Notes an encrypted store skipped because they would not decrypt.
+  const leftOut = () => {
     const skipped = typeof store.damagedCount === 'function' ? store.damagedCount(vault.id) : 0
-    const leftOut = skipped > 0 ? ` ${noteCount(skipped)} could not be decrypted and ${skipped === 1 ? 'was' : 'were'} left out.` : ''
-    finish(`Backed up ${noteCount(notes.length)}.${leftOut}`)
+    return skipped > 0 ? ` ${noteCount(skipped)} could not be decrypted and ${skipped === 1 ? 'was' : 'were'} left out.` : ''
+  }
+
+  const runExport = async () => {
+    let notes
+    try {
+      notes = await store.listNotes(vault.id)
+    } catch {
+      return fail(NOTES_UNREADABLE)
+    }
+    const now = new Date()
+    const bytes = buildMarkdownExport(notes, now)
+    if (cancelledRef.current) return
+    download(exportFileName(now), bytes, 'application/zip')
+    finish(`Exported ${noteCount(notes.length)}.${leftOut()}`)
   }
 
   const runRestore = async () => {
@@ -138,7 +161,7 @@ export default function BackupDialog({
     setError(null)
     setBusy(true)
     try {
-      await (restoring ? runRestore() : runBackup())
+      await (restoring ? runRestore() : exporting ? runExport() : runBackup())
     } catch (err) {
       fail(err?.message || 'Something went wrong.')
     } finally {
@@ -170,6 +193,19 @@ export default function BackupDialog({
             </div>
           </>
         ) : (
+          exporting ? (
+          <form className="rb-backup__form" onSubmit={submit}>
+            <p className="rb-backup__hint">{EXPORT_INTRO}</p>
+            <p className="rb-backup__warning">{EXPORT_WARNING}</p>
+            {error && <p className="rb-error rb-backup__error" role="alert">{error}</p>}
+            <div className="rb-backup__actions">
+              <button type="submit" className="rb-button rb-backup__submit" disabled={busy} ref={firstRef}>
+                {busy ? 'Exporting…' : 'Download Markdown'}
+              </button>
+              <button type="button" className="rb-button" onClick={onClose}>Cancel</button>
+            </div>
+          </form>
+          ) : (
           <form className="rb-backup__form" onSubmit={submit}>
             {restoring ? (
               <label className="rb-backup__field">
@@ -215,6 +251,7 @@ export default function BackupDialog({
               <button type="button" className="rb-button" onClick={onClose}>Cancel</button>
             </div>
           </form>
+          )
         )}
       </div>
     </div>

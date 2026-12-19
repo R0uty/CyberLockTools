@@ -859,6 +859,19 @@ describe('Shell', () => {
       expect(within(second).getByLabelText('Passphrase').value).toBe('')
     })
 
+    it('opens Export as Markdown from its button and the palette', async () => {
+      await setup()
+      fireEvent.click(await screen.findByRole('button', { name: 'Export Markdown' }))
+      const dialog = await screen.findByRole('dialog', { name: 'Export as Markdown' })
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Export as Markdown' })).toBeNull())
+      fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+      const box = await screen.findByRole('combobox', { name: 'Search commands' })
+      fireEvent.change(box, { target: { value: 'Export as Markdown' } })
+      fireEvent.keyDown(box, { key: 'Enter' })
+      expect(await screen.findByRole('dialog', { name: 'Export as Markdown' })).toBeTruthy()
+    })
+
     it('opens Restore backup from the palette', async () => {
       await setup()
       await screen.findByRole('treeitem', { name: 'F-03' })
