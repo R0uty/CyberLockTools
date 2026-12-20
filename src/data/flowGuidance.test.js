@@ -37,4 +37,15 @@ describe('FLOW_GUIDANCE', () => {
       expect(Object.keys(FLOW_GUIDANCE[key]).sort()).toEqual([...expected].sort())
     }
   })
+
+  it('covers every stage of every flow', () => {
+    const missing = []
+    for (const [key, flow] of Object.entries(FLOWS)) {
+      for (const stage of flow.stages.filter((id) => id !== 'start')) {
+        if (!FLOW_GUIDANCE[key]?.[stage]) missing.push(`${key}/${stage}`)
+      }
+    }
+    const flows = [...new Set(missing.map((entry) => entry.split('/')[0]))]
+    expect(flows, `flows with missing guidance: ${missing.join(', ')}`).toEqual([])
+  })
 })
