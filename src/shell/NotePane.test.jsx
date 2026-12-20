@@ -489,11 +489,16 @@ describe('NotePane revisions', () => {
     expect(onSave).toHaveBeenLastCalledWith(expect.objectContaining({ body: 'two', rev: 4 }))
   })
 
-  it('shows a newer version from another tab when nothing is waiting to save', async () => {
-    const { rerender } = render(<NotePane note={note} onSave={vi.fn()} {...props()} />)
+  it('shows a newer version from another tab when nothing is waiting to save, without saving it back', async () => {
+    const onSave = vi.fn(async (n) => n)
+    const { rerender } = render(<NotePane note={note} onSave={onSave} {...props()} />)
     await screen.findByLabelText('Note text')
-    rerender(<NotePane note={{ ...note, body: 'from the other tab', rev: 4 }} onSave={vi.fn()} {...props()} />)
-    await waitFor(() => expect(getEditorText('Note text')).toBe('from the other tab'))
+    vi.useFakeTimers()
+    rerender(<NotePane note={{ ...note, body: 'from the other tab', rev: 4 }} onSave={onSave} {...props()} />)
+    await act(() => vi.advanceTimersByTimeAsync(400))
+    expect(getEditorText('Note text')).toBe('from the other tab')
+    expect(onSave).not.toHaveBeenCalled()
+    expect(screen.getByText('Saved')).toBeTruthy()
   })
 
   it('does not go back to an older list entry that arrives after its own save', async () => {

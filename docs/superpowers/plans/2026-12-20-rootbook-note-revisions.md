@@ -35,7 +35,7 @@ File: `src/vault/conflict.js` (+test). `conflictPath(path, date, n = 1)`.
 
 ### Task 4: Pane and shell
 Files: `src/shell/NotePane.jsx`, `src/shell/Shell.jsx` (+tests).
-Pane: base rev ref, queued saves, adopt strictly newer rev when nothing pending, send base rev on close and with drafts (`draftRev` prop, `keepUnsaved` target carries base rev). Shell: `saveNote` handles `CONFLICT` by writing the conflict copy and showing the notice, resolving `{ ...stored, conflict: true }`; draft revs kept; rename sends the base revision.
+Pane: base rev ref, queued saves, adopt strictly newer rev when nothing pending, send base rev on close and with drafts (`draftRev` prop, `keepUnsaved` target carries base rev). Shell: `saveNote` handles `CONFLICT` by writing the conflict copy and showing the notice, resolving `{ ...stored, conflict: { copyTitle, deleted } }`; a repeat clash against the same stored revision updates that copy without a second notice; draft revs kept; rename sends the base revision.
 
 ### Task 5: Docs and browser check
 Threat model line, README sentence, two-tab check in the browser pane.

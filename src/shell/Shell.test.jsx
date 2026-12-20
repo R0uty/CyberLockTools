@@ -1480,6 +1480,38 @@ describe('Shell lock', () => {
       feedback.stop()
     })
 
+    it('typing on through a clash updates the one conflict copy instead of making more', async () => {
+      const { store, v } = await setup()
+      fireEvent.click(await screen.findByRole('treeitem', { name: 'F-03' }))
+      await screen.findByLabelText('Note text')
+      const [stored] = await store.listNotes(v.id)
+      await store.putNote({ ...stored, body: '# F-03 from the other tab' })
+      // Hold this tab's first save of F-03, so more text is typed while it runs.
+      const putNote = store.putNote
+      let release
+      const gate = new Promise((resolve) => { release = resolve })
+      let held = false
+      store.putNote = async (n) => {
+        if (n.id === stored.id && !held) {
+          held = true
+          await gate
+        }
+        return putNote(n)
+      }
+      const feedback = feedbackMessages()
+      setEditorText('Note text', 'one')
+      await waitFor(() => expect(held).toBe(true))
+      setEditorText('Note text', 'one two')
+      release()
+      await waitFor(async () => {
+        const copies = (await store.listNotes(v.id)).filter((n) => n.id !== stored.id)
+        expect(copies.map((n) => n.body)).toEqual(['one two'])
+      })
+      await waitFor(() => expect(getEditorText('Note text')).toBe('# F-03 from the other tab'))
+      expect(feedback.seen).toHaveLength(1)
+      feedback.stop()
+    })
+
     it('keeps text typed into a note deleted in another tab', async () => {
       const { store, v } = await setup()
       fireEvent.click(await screen.findByRole('treeitem', { name: 'F-03' }))

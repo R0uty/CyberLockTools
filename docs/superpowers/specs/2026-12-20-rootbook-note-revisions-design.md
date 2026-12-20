@@ -41,7 +41,7 @@ The check and the write happen in one IndexedDB transaction. In a locked vault, 
 - The list brings a newer revision and the pane has no unsaved text: the pane shows the new text.
 - The pane has unsaved text and saves against an old revision: the store rejects it with `CONFLICT`.
 
-**Conflict copy.** On `CONFLICT`, the shell saves the clashing text as a new note in the same folder, named `<title> (conflict YYYY-MM-DD HHmm).md` in local time (" 2", " 3" on a clash). It then shows a notice, such as: “Recon” was changed in another tab. Your version was saved as “Recon (conflict 2026-12-20 1403)”. If the note was deleted, the notice says deleted. The pane then shows the stored version. If the copy itself cannot be saved, the text stays unsaved and marked, as any failed save does today.
+**Conflict copy.** On `CONFLICT`, the shell saves the clashing text as a new note in the same folder, named `<title> (conflict YYYY-MM-DD HHmm).md` in local time (" 2", " 3" on a clash). It then shows a notice, such as: “Recon” was changed in another tab. Your version was saved as “Recon (conflict 2026-12-20 1403)”. If the note was deleted, the notice says deleted. The pane then shows the stored version. If the copy itself cannot be saved, the text stays unsaved and marked, as any failed save does today. Text typed on while the clashing save ran clashes again with the same stored version; it updates that same copy, with no second notice.
 
 The same applies to:
 

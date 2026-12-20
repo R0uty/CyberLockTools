@@ -82,6 +82,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
   // Text of notes whose save failed after they were closed, by note id. Restored when the note opens again.
   const [drafts, setDrafts] = useState({})
   const draftsRef = useRef(drafts)
+  const conflictCopiesRef = useRef(new Map())
   // `{ canInsert }` while the command palette is open, else null.
   const [palette, setPalette] = useState(null)
   const paletteOpenRef = useRef(false)
@@ -670,8 +671,22 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
   // Text that clashed with a newer version (or a deletion) in another tab is kept as a new
   // note next to it. Resolves with the stored note (or the given one, if deleted) marked
   // `conflict: { copyTitle, deleted }`.
+  // Text typed on while a clashing save ran clashes again with the same stored version:
+  // it updates the copy already made for that version (`noteId:rev` → copy), with no new notice.
   const keepConflictCopy = async (note) => {
     const stored = await store.getNote(note.id)
+    const key = `${note.id}:${stored ? stored.rev : 'deleted'}`
+    const earlier = conflictCopiesRef.current.get(key)
+    const result = (copyTitle) => ({ ...(stored ?? note), conflict: { copyTitle, deleted: !stored } })
+    if (earlier) {
+      try {
+        const updated = await vault.saveNote({ ...earlier, body: note.body })
+        conflictCopiesRef.current.set(key, updated)
+        return result(titleFromPath(updated.path))
+      } catch {
+        // The copy changed or went away meanwhile: make a new one.
+      }
+    }
     const now = new Date()
     let copy = null
     for (let n = 1; !copy; n += 1) {
@@ -681,10 +696,11 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
         if (err?.code !== 'PATH_TAKEN' || n >= 50) throw err
       }
     }
+    conflictCopiesRef.current.set(key, copy)
     const copyTitle = titleFromPath(copy.path)
     const what = stored ? 'changed' : 'deleted'
     showFeedback(`“${titleFromPath(note.path)}” was ${what} in another tab. Your version was saved as “${copyTitle}”.`, 'error', 8000)
-    return { ...(stored ?? note), conflict: { copyTitle, deleted: !stored } }
+    return result(copyTitle)
   }
 
   // A save clears the draft only if no newer draft was kept while it ran.
