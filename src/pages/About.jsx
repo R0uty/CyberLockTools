@@ -26,7 +26,7 @@ export default function About() {
         <section className="info-box">
           <h2>My Mission</h2>
           <p>
-            I built this lab to make repeatable security workflows easier to run. Instead of only collecting isolated utilities, I combine guided Flow Maps with browser-first tools so each step has practical support.
+            I built this lab to make repeatable security workflows easier to run. Instead of only collecting isolated utilities, I combine guided flow templates with browser-first tools, with guidance for each stage beside the note, so each step has practical support.
           </p>
         </section>
 
@@ -41,7 +41,7 @@ export default function About() {
           <h2>How the Suite Works</h2>
           <p>The lab is organized as connected building blocks:</p>
           <ul className="about-list">
-            <li><strong>Flow Maps:</strong> Guided paths for recon, enumeration, entry-point analysis, testing, and validation</li>
+            <li><strong>Flow templates:</strong> Guided paths for recon, enumeration, entry-point analysis, testing, and validation</li>
             <li><strong>Browser utilities:</strong> Decoders, formatters, generators, parsers, and helpers for quick analysis</li>
             <li><strong>Pentesting references:</strong> Practical notes for tools like Nmap, ffuf, dirb, curl, and Burp Suite</li>
             <li><strong>Skill library:</strong> Structured skill cards for agent-assisted workflows and repeatable testing</li>
@@ -56,7 +56,7 @@ export default function About() {
             <li>No data is sent to my servers or any third parties</li>
             <li>No cookies or tracking of any kind</li>
             <li>You can use these tools completely offline</li>
-            <li>Flow Map progress is stored in browser session storage so you can leave and resume without losing your place</li>
+            <li>Flow progress lives in the checklist of your note, so you can leave and resume without losing your place</li>
             <li>Saved case files stay in browser local storage on your device until you export or clear them</li>
           </ul>
         </section>

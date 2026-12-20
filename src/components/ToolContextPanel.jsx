@@ -3,10 +3,9 @@ import React from 'react'
 export default function ToolContextPanel({
   toolTitle,
   relatedGuides,
-  relatedFlowStages,
-  flowOriginContext,
+  relatedFlows,
   onOpenGuide,
-  onOpenFlowStage,
+  onNewFlowNote,
 }) {
   if (!toolTitle) {
     return null
@@ -16,36 +15,8 @@ export default function ToolContextPanel({
     <aside className="tool-context-panel" aria-label="Related references">
       <div className="tool-context-header">
         <h3>Related Next Steps</h3>
-        <p>Jump to relevant pentesting guides or continue from a matching flow stage.</p>
+        <p>Jump to relevant pentesting guides or start a note from a matching flow.</p>
       </div>
-
-      {flowOriginContext?.flowKey && flowOriginContext?.stageId ? (
-        <section className="tool-context-resume" aria-label="Resume flow from tool">
-          <h4>Resume Flow</h4>
-          <p>You opened this tool from Flow Map. Jump back to where you left off or continue at the recommended stage.</p>
-          <div className="tool-context-resume-actions">
-            <button
-              type="button"
-              className="tool-context-chip tool-context-chip--resume"
-              onClick={() => onOpenFlowStage?.(flowOriginContext.flowKey, flowOriginContext.stageId)}
-            >
-              Return to current flow
-            </button>
-            {flowOriginContext.recommendedFlowKey && flowOriginContext.recommendedStageId ? (
-              <button
-                type="button"
-                className="tool-context-chip tool-context-chip--resume-secondary"
-                onClick={() => onOpenFlowStage?.(flowOriginContext.recommendedFlowKey, flowOriginContext.recommendedStageId)}
-              >
-                Continue at recommended stage
-              </button>
-            ) : null}
-          </div>
-          {flowOriginContext.recommendationReason ? (
-            <p className="tool-context-resume-reason">{flowOriginContext.recommendationReason}</p>
-          ) : null}
-        </section>
-      ) : null}
 
       <div className="tool-context-grid">
         <section className="tool-context-section" aria-label="Related guides">
@@ -68,24 +39,23 @@ export default function ToolContextPanel({
           )}
         </section>
 
-        <section className="tool-context-section" aria-label="Related flow stages">
-          <h4>Related Flow Stages</h4>
-          {relatedFlowStages.length ? (
+        <section className="tool-context-section" aria-label="Related flows">
+          <h4>Related Flows</h4>
+          {relatedFlows.length ? (
             <div className="tool-context-chip-list">
-              {relatedFlowStages.map((flowStage) => (
+              {relatedFlows.map((flow) => (
                 <button
-                  key={`${toolTitle}-${flowStage.flowKey}-${flowStage.stageId}`}
+                  key={`${toolTitle}-${flow.flowKey}`}
                   type="button"
                   className="tool-context-chip tool-context-chip--flow"
-                  onClick={() => onOpenFlowStage?.(flowStage.flowKey, flowStage.stageId)}
+                  onClick={() => onNewFlowNote?.(flow.flowKey)}
                 >
-                  <span>{flowStage.flowLabel}</span>
-                  <strong>{flowStage.stageLabel}</strong>
+                  New note from flow: {flow.label}
                 </button>
               ))}
             </div>
           ) : (
-            <p className="tool-context-empty">No mapped flow stage yet for this tool.</p>
+            <p className="tool-context-empty">No mapped flow yet for this tool.</p>
           )}
         </section>
       </div>

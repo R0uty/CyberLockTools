@@ -104,13 +104,6 @@ const COLOURS = {
   '--ochre': ['#7d5a10', '#d9a845'],
   '--verdigris': ['#2f6b5e', '#79c2a8'],
   '--tab': ['#c9b78f', '#4b3c2a'],
-  '--flow-recon': ['#2c4a8a', '#93b2ec'],
-  '--flow-enumeration': ['#2f6b5e', '#79c2a8'],
-  '--flow-entry-point': ['#5a3d7a', '#bba0e2'],
-  '--flow-testing': ['#7d5a10', '#d9a845'],
-  '--flow-vulnerability': ['#a4481c', '#e9965f'],
-  '--flow-exploitation': ['#8e2219', '#e57a63'],
-  '--flow-analysis': ['#5c4a36', '#c6ad89'],
   '--output': ['#2b2118', '#100c09'],
   '--output-ink': ['#f3ead6', '#ecdcb8'],
   '--ribbon': ['#8e2219', '#8e2219'],
@@ -138,7 +131,6 @@ const VALUES = {
 }
 
 const SURFACES = ['--page', '--leaf', '--plate', '--field']
-const FLOWS = Object.keys(VALUES).filter((n) => n.startsWith('--flow-'))
 // Pairs that only make sense in lamplight: in light the mark is the ribbon colour itself.
 const DARK_ONLY_PAIRS = [['--ribbon-mark', '--ribbon', 3]]
 const STATUS = ['--error', '--warning', '--success', '--info']
@@ -159,7 +151,6 @@ const PAIRS = [
   ['--ribbon-mark', '--tab', 3],
   ['--mark-ink', '--mark', 4.5],
   ...STATUS.flatMap((fg) => ['--page', '--leaf', '--plate'].map((bg) => [fg, bg, 4.5])),
-  ...FLOWS.flatMap((fg) => ['--plate', '--page'].map((bg) => [fg, bg, 3])),
   ...['--page', '--leaf', '--plate', '--field', '--selected'].map((bg) => ['--rule-control', bg, 3]),
 ]
 
@@ -338,12 +329,7 @@ const FLOOR_FILES = [
   ...walk('src/styles/pages', (p) => p.endsWith('.css')),
 ]
 // { 'file | selector': 'reason' } for small sizes that are deliberately not mono.
-const FM = 'src/styles/pages/FlowMap.css'
 const FLOOR_ALLOW = {
-  [`${FM} | .flow-map-flow-badge`]: 'glyph-only check mark in a 20px badge, no words',
-  [`${FM} | .flow-map-details-summary::before`]: 'glyph-only disclosure arrow, no words',
-  [`${FM} | .flow-map-node-check`]: 'SVG check glyph in viewBox units, scales with the graph',
-  [`${FM} | .flow-map-node-label`]: 'SVG label in viewBox units, scales with the graph',
 }
 const GV = 'src/styles/shell/graph.css'
 FLOOR_ALLOW[`${GV} | .rb-shell .rb-graph__label`] = 'SVG label in viewBox units, scales with the graph'
@@ -471,7 +457,6 @@ const ACTIVE_FILL_SELECTORS = [
   '.cmdi-copy-btn',
   '.cmdi-quick-copy-btn',
   '.cron-button--primary',
-  '.flow-map-button',
   '.graphql-accept-btn',
   '.graphql-category-btn--active',
   '.graphql-copy-btn',
@@ -690,51 +675,5 @@ describe('search panel layout', () => {
     expect(prop('.rb-shell .rb-search', 'min-height')).toBe('0')
     expect(prop('.rb-shell .rb-search__results', 'overflow')).toMatch(/^(auto|scroll)$/)
     expect(prop('.rb-shell .rb-search__results', 'min-height')).toBe('0')
-  })
-})
-
-describe('flow map vellum page', () => {
-  const css = read('src/styles/pages/FlowMap.css').replace(/\/\*[\s\S]*?\*\//g, '')
-  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
-    selectors: m[1].replace(/^[\s\S]*@media[^{]*$/, '').split(',').map((s) => s.trim()).filter(Boolean),
-    body: m[2],
-  }))
-  const bodiesOf = (sel) => rules.filter((r) => r.selectors.includes(sel)).map((r) => r.body).join(';')
-
-  it('has no capitals, wide tracking, shadows or large radii', () => {
-    expect(css).not.toMatch(/text-transform:\s*uppercase/)
-    for (const m of css.matchAll(/letter-spacing:\s*([\d.]+)em/g)) expect(parseFloat(m[1])).toBeLessThanOrEqual(0.02)
-    expect(css).not.toMatch(/box-shadow\s*:/)
-    for (const m of css.matchAll(/border-radius:\s*([^;]+);/g)) {
-      for (const v of m[1].trim().split(/\s+/)) expect(v === '0' || (/^[\d.]+px$/.test(v) && parseFloat(v) <= 2), m[0]).toBe(true)
-    }
-  })
-
-  it.each(['.flow-map-selector-title', '.flow-map-group-label', '.flow-map-story h2'])(
-    '%s is set in the display face',
-    (sel) => {
-      expect(bodiesOf(sel)).toMatch(/font(?:-family)?:[^;]*var\(--font-display\)/)
-    },
-  )
-
-  it.each([
-    '.flow-map-group-progress h2',
-    '.flow-map-story-visual-kicker',
-    '.flow-map-outcome-label',
-    '.flow-map-evidence h4',
-    '.flow-map-story-step',
-  ])('%s is a red italic display label', (sel) => {
-    const body = bodiesOf(sel)
-    expect(body).toMatch(/font:\s*italic[^;]*var\(--font-display\)/)
-    expect(body).toMatch(/color:\s*var\(--rubric\)/)
-  })
-
-  it('the ghost button is not the ink fill', () => {
-    const body = bodiesOf('.flow-map-button--ghost')
-    const bg = /(?:^|;)\s*background(?:-color)?\s*:\s*([^;]+)/.exec(body)?.[1].trim()
-    const fg = /(?:^|;)\s*color\s*:\s*([^;]+)/.exec(body)?.[1].trim()
-    expect(bg).toBeDefined()
-    expect(bg).not.toBe('var(--ink)')
-    expect(fg).not.toBe(bg)
   })
 })

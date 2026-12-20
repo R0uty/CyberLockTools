@@ -6,7 +6,6 @@ import { THEMES, THEME_LABELS } from './theme.js'
 // Library views, in the order the left pane lists them.
 export const VIEW_LABELS = {
   tools: 'Tools',
-  'flow-map': 'Flow Map',
   'tool-guides': 'Pentesting tools',
   skills: 'Agent skills',
   about: 'About',

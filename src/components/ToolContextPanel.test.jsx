@@ -6,42 +6,40 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import ToolContextPanel from './ToolContextPanel'
 
 describe('ToolContextPanel', () => {
-  it('renders related guides and flow stages and triggers callbacks', () => {
+  const flows = [
+    { flowKey: 'decode', label: 'Decode Flow' },
+    { flowKey: 'response', label: 'Response Flow' },
+  ]
+
+  it('renders related guides and new-note-from-flow buttons and triggers callbacks', () => {
     const onOpenGuide = vi.fn()
-    const onOpenFlowStage = vi.fn()
+    const onNewFlowNote = vi.fn()
 
     render(
       <ToolContextPanel
         toolTitle="Base64"
         relatedGuides={['Browser DevTools']}
-        relatedFlowStages={[{
-          flowKey: 'decode',
-          flowLabel: 'Decode Flow',
-          stageId: 'decode',
-          stageLabel: 'Decode'
-        }]}
-        flowOriginContext={{
-          flowKey: 'decode',
-          stageId: 'decode',
-          recommendedFlowKey: 'decode',
-          recommendedStageId: 'result',
-          recommendationReason: 'Return after trying a decoder and continue from result.'
-        }}
+        relatedFlows={flows}
         onOpenGuide={onOpenGuide}
-        onOpenFlowStage={onOpenFlowStage}
+        onNewFlowNote={onNewFlowNote}
       />
     )
 
     fireEvent.click(screen.getByRole('button', { name: 'Browser DevTools' }))
     expect(onOpenGuide).toHaveBeenCalledWith('Browser DevTools')
 
-    fireEvent.click(screen.getByRole('button', { name: /Decode Flow/i }))
-    expect(onOpenFlowStage).toHaveBeenCalledWith('decode', 'decode')
+    expect(screen.getAllByRole('button', { name: /^New note from flow:/ })).toHaveLength(2)
+    fireEvent.click(screen.getByRole('button', { name: 'New note from flow: Response Flow' }))
+    expect(onNewFlowNote).toHaveBeenCalledWith('response')
+  })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Return to current flow' }))
-    expect(onOpenFlowStage).toHaveBeenCalledWith('decode', 'decode')
+  it('shows no Resume flow section', () => {
+    render(<ToolContextPanel toolTitle="Base64" relatedGuides={[]} relatedFlows={flows} />)
+    expect(screen.queryByText(/resume flow/i)).toBeNull()
+  })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Continue at recommended stage' }))
-    expect(onOpenFlowStage).toHaveBeenCalledWith('decode', 'result')
+  it('says so when no flow is mapped', () => {
+    render(<ToolContextPanel toolTitle="Base64" relatedGuides={[]} relatedFlows={[]} />)
+    expect(screen.getByText(/No mapped flow yet/)).toBeTruthy()
   })
 })

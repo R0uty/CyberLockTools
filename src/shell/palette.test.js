@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { blockTextFor, buildCommands, rankCommands, VIEW_LABELS } from './palette.js'
+import { blockTextFor, buildCommands, rankCommands, LIBRARY, VIEW_LABELS } from './palette.js'
 import { TOOL_SLUGS } from '../blocks/toolSlugs.js'
 import { loadAdapter, setAdapters } from '../blocks/adapters.js'
 import { flowList } from '../vault/flowTemplates.js'
@@ -82,7 +82,9 @@ describe('buildCommands', () => {
     expect(inGroup('Tools')).toHaveLength(toolCount)
     expect(inGroup('Tools').find((c) => c.label === 'JWT Debugger').run).toEqual({ type: 'tool', title: 'JWT Debugger' })
     expect(inGroup('Views')).toHaveLength(viewCount)
-    expect(inGroup('Views').find((c) => c.label === 'Flow Map').run).toEqual({ type: 'view', view: 'flow-map' })
+    expect(inGroup('Views').find((c) => c.label === 'Agent skills').run).toEqual({ type: 'view', view: 'skills' })
+    expect(inGroup('Views').find((c) => c.label === 'Flow Map')).toBeUndefined()
+    expect(LIBRARY).not.toContain('flow-map')
     expect(inGroup('Actions').map((c) => c.label)).toEqual(['New note'])
     expect(inGroup('Settings').map((c) => [c.id, c.label])).toEqual([
       ['theme:light', 'Theme: Light'],

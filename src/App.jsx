@@ -15,7 +15,7 @@ const WELCOME_INTRO = `# Welcome to Rootbook
 Rootbook is a workbook for security notes. A few things to know:
 
 - **Your notes stay in this browser.** They are stored on this device and are never sent anywhere. Clearing site data removes them.
-- **The Library holds every tool.** Open the Tools, Flow Map, guides and skills from the Library list in the left pane.
+- **The Library holds every tool.** Open the Tools, guides and skills from the Library list in the left pane.
 `
 
 const WELCOME_IMPORT = `- **Your Lab Notes cases were imported into "Lab Notes (imported)".** Switch between it and this vault with the vault list in the left pane. The originals are left untouched.

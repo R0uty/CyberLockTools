@@ -67,6 +67,11 @@ describe('workspace edge cases', () => {
     expect(state.tabs.map(tabKey)).toEqual(['note:a'])
     expect(state.activeKey).toBe('note:a')
   })
+  it('loadWorkspace drops a saved tab for the retired Flow Map screen', () => {
+    const state = load({ vaultId: 'v', tabs: [{ kind: 'view', view: 'flow-map' }, n('a')], activeKey: 'view:flow-map' })
+    expect(state.tabs.map(tabKey)).toEqual(['note:a'])
+    expect(state.activeKey).toBe('note:a')
+  })
   it('loadWorkspace falls back when activeKey dangles', () => {
     expect(load({ vaultId: 'v', tabs: [n('a'), n('b')], activeKey: 'note:zzz' }).activeKey).toBe('note:a')
     expect(load({ vaultId: 'v', tabs: [], activeKey: 'note:zzz' }).activeKey).toBeNull()

@@ -793,36 +793,6 @@ h2 {
   gap: 0.7rem;
 }
 
-.tool-context-resume {
-  margin: 0 0 0.8rem;
-  padding: 0.75rem;
-  border-radius: 2px;
-  border: 1px solid var(--rule);
-  border-left: 3px solid var(--warning);
-  background: var(--leaf);
-}
-
-.tool-context-resume h4 {
-  margin: 0;
-  font-size: var(--text-small);
-  font-weight: 600;
-  color: var(--warning);
-}
-
-.tool-context-resume p {
-  margin: 0.35rem 0 0;
-  font-size: var(--text-small);
-  color: var(--ink-soft);
-  line-height: 1.5;
-}
-
-.tool-context-resume-actions {
-  margin-top: 0.5rem;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-}
-
 .tool-context-section {
   padding: 0.75rem;
   border-radius: 2px;
@@ -870,29 +840,6 @@ h2 {
   border-color: var(--rule-control);
   border-left: 3px solid var(--success);
   color: var(--ink);
-  flex-direction: column;
-  align-items: flex-start;
-}
-
-.tool-context-chip--flow strong {
-  font-size: var(--text-small);
-}
-
-.tool-context-chip--resume {
-  border-color: var(--warning);
-  background: var(--field);
-  color: var(--ink);
-}
-
-.tool-context-chip--resume-secondary {
-  border-color: var(--rule-control);
-  background: transparent;
-  color: var(--ink);
-}
-
-.tool-context-resume-reason {
-  margin-top: 0.45rem;
-  color: var(--ink-soft);
 }
 
 .tool-context-empty {

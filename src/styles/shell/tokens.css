@@ -28,15 +28,6 @@
   --ochre: light-dark(#7d5a10, #d9a845);
   --verdigris: light-dark(#2f6b5e, #79c2a8);
 
-  /* Flow Map groups */
-  --flow-recon: light-dark(#2c4a8a, #93b2ec);
-  --flow-enumeration: light-dark(#2f6b5e, #79c2a8);
-  --flow-entry-point: light-dark(#5a3d7a, #bba0e2);
-  --flow-testing: light-dark(#7d5a10, #d9a845);
-  --flow-vulnerability: light-dark(#a4481c, #e9965f);
-  --flow-exploitation: light-dark(#8e2219, #e57a63);
-  --flow-analysis: light-dark(#5c4a36, #c6ad89);
-
   /* Roles: output strips and the active ribbon */
   --output: light-dark(#2b2118, #100c09);
   --output-ink: light-dark(#f3ead6, #ecdcb8);
@@ -92,13 +83,6 @@
     --lapis: #2c4a8a;
     --ochre: #7d5a10;
     --verdigris: #2f6b5e;
-    --flow-recon: #2c4a8a;
-    --flow-enumeration: #2f6b5e;
-    --flow-entry-point: #5a3d7a;
-    --flow-testing: #7d5a10;
-    --flow-vulnerability: #a4481c;
-    --flow-exploitation: #8e2219;
-    --flow-analysis: #5c4a36;
     --output: #2b2118;
     --output-ink: #f3ead6;
     --ribbon: #8e2219;

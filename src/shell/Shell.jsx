@@ -813,7 +813,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
                 )
               ) : null}
               {activeTab.kind !== 'note' && activeTab.kind !== 'report' && activeTab.kind !== 'graph' ? (
-                <LegacyView tab={activeTab} onOpenTab={openTab} />
+                <LegacyView tab={activeTab} onOpenTab={openTab} onNewFlowNote={createFlowNote} />
               ) : null}
             </TabErrorBoundary>
           ) : null}

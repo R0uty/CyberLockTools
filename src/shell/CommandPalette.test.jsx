@@ -163,9 +163,9 @@ describe('CommandPalette', () => {
   it('opens a note and a view by click', async () => {
     await setup()
     pressK(window)
-    fireEvent.change(input(), { target: { value: 'flow map' } })
-    fireEvent.click(list().getByRole('option', { name: /Flow Map/ }))
-    expect(await screen.findByRole('tab', { name: /Flow Map/, selected: true })).toBeTruthy()
+    fireEvent.change(input(), { target: { value: 'agent skills' } })
+    fireEvent.click(list().getByRole('option', { name: /Agent skills/ }))
+    expect(await screen.findByRole('tab', { name: /Agent skills/, selected: true })).toBeTruthy()
     pressK(window)
     fireEvent.change(input(), { target: { value: 'F-03' } })
     fireEvent.click(list().getByRole('option', { name: /F-03/ }))

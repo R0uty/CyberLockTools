@@ -37,7 +37,7 @@ Open the **Graph** tab from the Library or with **Open graph** in the palette (C
 - Every tool block saves its input and output in the block as YAML, so the result stays in the note. Secret fields, such as the JWT Encoder secret, are not saved in the note: you type them again each time the block is shown.
 - **Open in tab** on a card opens the full tool in its own tab.
 - Notes link to each other with `[[Note name]]`, `[[Note name|alias]]` or `[[Note name#heading]]`. Click a link to open its note; a link to a note that does not exist yet creates it. Typing `[[` offers note names. The side pane lists the notes that link to the open note under **Backlinks**, and renaming a note rewrites links to it in your other notes. Links inside code blocks, tool blocks and frontmatter are not links.
-- A new note can start from any Flow Map flow, from the command palette (**New note from flow: ...**): it has a checklist of the flow's stages and a block for each tool it uses. In the editor, `- [ ]` task markers show as checkboxes you can click (or toggle with `Mod-Enter`); the preview shows their state but is read-only.
+- A new note can start from any flow template, from the command palette (**New note from flow: ...**): it has a checklist of the flow's stages and a block for each tool it uses. In the editor, `- [ ]` task markers show as checkboxes you can click (or toggle with `Mod-Enter`); the preview shows their state but is read-only.
 
 ### Engagements, findings and reports
 
@@ -53,7 +53,7 @@ Press **Ctrl K** (**⌘ K** on macOS) anywhere, including inside the editor, to 
 
 ## What's inside
 
-- **Flow Map** - 26 stage-by-stage testing workflows across recon, enumeration, entry points, testing, vulnerability validation, exploitation and reporting, analysis, and CTF work. Each flow links to the tools it uses.
+- **Flow templates** - 26 stage-by-stage testing workflows across recon, enumeration, entry points, testing, vulnerability validation, exploitation and reporting, analysis, and CTF work. Each flow links to the tools it uses, and the guidance for each stage shows in the side pane beside the note.
 - **General Tools & Payloads** - 40 in-browser tools:
   - Encoding & Decoding (4)
   - Hashing & Tokens (3)
@@ -77,7 +77,7 @@ All processing happens in the browser. No data is sent anywhere, and the app mak
 - Rootbook can be open in several tabs. A note saved in one tab shows up in the others. If you were typing in a note that another tab changed or deleted, your text is kept as a new note named `<title> (conflict <date> <time>)` next to it, and Rootbook says so.
 - Notes and vaults are stored in IndexedDB on this device, as plain text unless the lock is on. If IndexedDB is unavailable, Rootbook falls back to memory and shows a "Not saved" banner, because notes are then lost when the tab closes.
 - The old Lab Notes localStorage key (`lab-workspace-cases`) is left untouched by the migration, which only copies cases into a vault. Turning on the lock is the exception: it imports any remaining cases and then removes the key.
-- Active Flow Map progress is stored in browser session storage so a workflow can resume after navigation or refresh.
+- Flow progress is the checkbox state inside the note, so a workflow resumes wherever the note is opened.
 - Clearing site data removes your notes.
 
 ## Who it is for
@@ -133,7 +133,7 @@ GitHub Actions runs tests, lint, and a production build on Node.js 22 for every 
 
 - `src/vault` - the vault storage interface, its IndexedDB and memory stores, and the Lab Notes migration
 - `src/shell` - the three-pane shell: file tree, tabs, note pane, and the legacy views
-- `src/pages` - top-level pages such as Flow Map and Agent Skills
+- `src/pages` - top-level pages such as Tools and Agent Skills
 - `src/tools` - one component per tool, loaded lazily
 - `src/data` - tool registry, flow definitions, tool guides, and tool context
 - `src/utils` - tool logic and browser storage helpers, with tests alongside

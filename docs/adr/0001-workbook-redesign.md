@@ -106,7 +106,7 @@ Phases 0 to 3a shipped with option A, but several stack choices above changed on
 | Encryption at rest | Only for sync | Opt-in vault lock: every vault and note sealed with AES-256-GCM in IndexedDB | Pentest notes are sensitive on disk too, not only on a server. |
 | Folder export | A plain folder of `.md` files | A dated `.zip` of the vault's Markdown in its folders, from an own stored-only zip writer | Browsers download files, not folders. |
 | Classic Lab Notes screen | Retired once migrated | Removed. Its saved cases are still read at startup and when the lock is turned on, imported into "Lab Notes (imported)", and the plain-text copy is removed when the lock goes on | It was the last place notes were written as plain text in `localStorage`. |
-| Classic Flow Map screen | Retired once flow templates cover it | Kept for now | Its per-stage guidance is not in the flow templates yet; it goes once that is moved. |
+| Classic Flow Map screen | Retired once flow templates cover it | Removed. Each stage's guidance shows in the side pane beside a flow note (`src/data/flowGuidance.js`). | The classic screen's guidance now lives beside the notes that use it. |
 | Edits in two tabs | Not planned | Each note has a revision; a stale save becomes a "(conflict …)" copy, and tabs announce changes on a `BroadcastChannel` | Needed before sync; also fixed silent overwrites between tabs. |
 
 Sync and accounts (phase 3b) are still open; the hosting comparison is ADR-0002.
