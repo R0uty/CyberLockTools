@@ -9,7 +9,6 @@ export const VIEW_LABELS = {
   'flow-map': 'Flow Map',
   'tool-guides': 'Pentesting tools',
   skills: 'Agent skills',
-  'lab-notes': 'Lab Notes (classic)',
   about: 'About',
 }
 

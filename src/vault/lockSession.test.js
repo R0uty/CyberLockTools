@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { announceLockChange, announceLockSettings, isNotesLocked, notSavedMessage, onLockChange, onLockSettings, setNotesLocked, startAutoLock } from './lockSession.js'
+import { announceLockChange, announceLockSettings, notSavedMessage, onLockChange, onLockSettings, startAutoLock } from './lockSession.js'
 import { fakeChannels } from '../test/fakeChannels.js'
 
 
@@ -233,16 +233,6 @@ describe('auto-lock across tabs', () => {
     expect(callback).not.toHaveBeenCalled()
     unsubscribe()
     otherTab.close()
-  })
-})
-
-describe('notes locked flag', () => {
-  it('reads back what was set', () => {
-    expect(isNotesLocked()).toBe(false)
-    setNotesLocked(true)
-    expect(isNotesLocked()).toBe(true)
-    setNotesLocked(false)
-    expect(isNotesLocked()).toBe(false)
   })
 })
 

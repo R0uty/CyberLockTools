@@ -63,7 +63,6 @@ Press **Ctrl K** (**⌘ K** on macOS) anywhere, including inside the editor, to 
   - Penetration Testing payload generators (12), including XSS, SQL injection, SSRF, SSTI, and XXE
 - **Pentesting Tools** - 19 guides to common testing tools.
 - **Agent Skills** - 51 searchable testing skills in 8 categories, each with a hint for AI agents. Results can be copied as JSON.
-- **Lab Notes** - saved case files for your testing notes, which you can export or clear.
 
 ## What it is trying to do
 
@@ -134,7 +133,7 @@ GitHub Actions runs tests, lint, and a production build on Node.js 22 for every 
 
 - `src/vault` - the vault storage interface, its IndexedDB and memory stores, and the Lab Notes migration
 - `src/shell` - the three-pane shell: file tree, tabs, note pane, and the legacy views
-- `src/pages` - top-level pages such as Flow Map, Lab Notes, and Agent Skills
+- `src/pages` - top-level pages such as Flow Map and Agent Skills
 - `src/tools` - one component per tool, loaded lazily
 - `src/data` - tool registry, flow definitions, tool guides, and tool context
 - `src/utils` - tool logic and browser storage helpers, with tests alongside

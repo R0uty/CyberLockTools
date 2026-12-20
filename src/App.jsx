@@ -7,7 +7,7 @@ import { LAB_NOTES_VAULT_ID, migrateLabNotes } from './vault/migrateLabNotes.js'
 import { createNote } from './vault/note.js'
 import { readWorkspaceCases } from './utils/labWorkspace'
 import { showFeedback } from './utils/feedback'
-import { onLockChange, setNotesLocked } from './vault/lockSession.js'
+import { onLockChange } from './vault/lockSession.js'
 import { reloadPage } from './utils/reloadPage.js'
 
 const WELCOME_INTRO = `# Welcome to Rootbook
@@ -27,8 +27,6 @@ function welcomeBody(includeImport) {
 
 // The rest of boot, once the store is open (and unlocked when the vault lock is on).
 async function bootVault(store, readCases) {
-  setNotesLocked(Boolean(store.encrypted))
-
   // The Lab Notes import vault is not the user's own: every user gets a personal vault to start in.
   // Create it before migrating so it sorts first and a new user opens on Welcome.
   // (On a createdAt tie, a random UUID id still sorts before LAB_NOTES_VAULT_ID.)

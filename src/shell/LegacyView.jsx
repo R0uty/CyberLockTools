@@ -7,13 +7,11 @@ import {
   STORAGE_OUTCOME_PROFILE_KEY,
   STORAGE_TOOL_FLOW_ORIGIN_KEY
 } from '../data/flowMapConfig'
-import { restoreWorkspaceCaseSession } from '../utils/labWorkspace'
 import { writeFlowMapRouteState } from '../utils/flowMapSession'
 import { readSessionValue, writeSessionValue } from '../utils/sessionStorage'
 
 const Tools = lazy(() => import('../pages/Tools'))
 const FlowMap = lazy(() => import('../pages/FlowMap'))
-const LabNotes = lazy(() => import('../pages/LabNotes'))
 const About = lazy(() => import('../pages/About'))
 const Skills = lazy(() => import('../pages/Skills'))
 const ToolGuides = lazy(() => import('../pages/ToolGuides'))
@@ -103,11 +101,6 @@ export default function LegacyView({ tab, onOpenTab }) {
     onOpenTab({ kind: 'view', view: 'flow-map' })
   }
 
-  const onOpenWorkspaceCase = (caseFile) => {
-    restoreWorkspaceCaseSession(caseFile)
-    onOpenTab({ kind: 'view', view: 'flow-map' })
-  }
-
   let content = null
   if (tab.kind === 'tool') {
     content = <ToolView key={tab.title} title={tab.title} onOpenGuide={onOpenGuide} onOpenFlowStage={onOpenFlowStage} />
@@ -115,8 +108,6 @@ export default function LegacyView({ tab, onOpenTab }) {
     content = <Tools key={tab.category ?? ''} tools={TOOL_CATALOG} onToolClick={onToolClick} initialCategory={tab.category ?? null} />
   } else if (tab.view === 'flow-map') {
     content = <FlowMap tools={TOOL_CATALOG} onToolClick={onToolClick} onToolReferenceClick={onOpenGuide} />
-  } else if (tab.view === 'lab-notes') {
-    content = <LabNotes tools={TOOL_CATALOG} onToolClick={onToolClick} onOpenWorkspaceCase={onOpenWorkspaceCase} />
   } else if (tab.view === 'skills') {
     content = <Skills />
   } else if (tab.view === 'tool-guides') {

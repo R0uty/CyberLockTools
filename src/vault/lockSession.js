@@ -158,14 +158,3 @@ export function notSavedMessage(titles, action) {
   const list = quoted.length > 1 ? `${quoted.slice(0, -1).join(', ')} and ${quoted.at(-1)}` : quoted.join('')
   return `Could not save ${list}, so Rootbook did not ${action}. Try again.`
 }
-
-// Set once the open store is encrypted, so pages outside the vault (Lab Notes) stop writing plain text.
-let notesLocked = false
-
-export function isNotesLocked() {
-  return notesLocked
-}
-
-export function setNotesLocked(value) {
-  notesLocked = Boolean(value)
-}

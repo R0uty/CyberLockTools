@@ -62,6 +62,11 @@ describe('workspace edge cases', () => {
     ]
     expect(load({ vaultId: null, tabs, activeKey: null }).tabs.map(tabKey)).toEqual(['view:about', 'tool:Base64'])
   })
+  it('loadWorkspace drops a saved tab for the retired Lab Notes screen', () => {
+    const state = load({ vaultId: 'v', tabs: [{ kind: 'view', view: 'lab-notes' }, n('a')], activeKey: 'view:lab-notes' })
+    expect(state.tabs.map(tabKey)).toEqual(['note:a'])
+    expect(state.activeKey).toBe('note:a')
+  })
   it('loadWorkspace falls back when activeKey dangles', () => {
     expect(load({ vaultId: 'v', tabs: [n('a'), n('b')], activeKey: 'note:zzz' }).activeKey).toBe('note:a')
     expect(load({ vaultId: 'v', tabs: [], activeKey: 'note:zzz' }).activeKey).toBeNull()

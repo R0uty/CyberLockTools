@@ -5,7 +5,6 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import App from './App.jsx'
 import { createMemoryStore } from './vault/store.js'
 import { LAB_NOTES_VAULT_ID, MIGRATION_KEY } from './vault/migrateLabNotes.js'
-import { isNotesLocked, setNotesLocked } from './vault/lockSession.js'
 
 const createMemoryStoreAs = (kind) => ({ ...createMemoryStore(), kind })
 
@@ -162,7 +161,6 @@ describe('App boot', () => {
         return store
       }),
     }
-    setNotesLocked(false)
     render(<App openStore={async () => handle} readCases={() => []} />)
     const field = await screen.findByLabelText('Passphrase')
     expect(screen.getByRole('heading', { name: 'Rootbook is locked' })).toBeTruthy()
@@ -177,9 +175,7 @@ describe('App boot', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Unlock' }))
     expect(await screen.findByRole('option', { name: 'acme' })).toBeTruthy()
     expect(screen.queryByLabelText('Passphrase')).toBeNull()
-    expect(isNotesLocked()).toBe(true)
     expect(await screen.findByRole('button', { name: 'Lock now' })).toBeTruthy()
-    setNotesLocked(false)
   })
 
   it('reloads the unlock screen when another tab changes the lock', async () => {
@@ -226,14 +222,11 @@ describe('App boot', () => {
     await screen.findByRole('treeitem', { name: 'Welcome' })
     expect(handle.unlock).toHaveBeenCalledWith('KEY', 'recovery')
     expect(container.querySelector('.rb-shell').getAttribute('data-lock-mode')).toBe('change')
-    setNotesLocked(false)
   })
 
-  it('marks notes unlocked for a plain store', async () => {
-    setNotesLocked(true)
+  it('offers no Lock now for a plain store', async () => {
     render(<App openStore={async () => createMemoryStoreAs('indexeddb')} readCases={() => []} />)
     await screen.findByRole('treeitem', { name: 'Welcome' })
-    await waitFor(() => expect(isNotesLocked()).toBe(false))
     expect(screen.queryByRole('button', { name: 'Lock now' })).toBeNull()
   })
 

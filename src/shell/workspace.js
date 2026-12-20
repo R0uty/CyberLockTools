@@ -3,7 +3,7 @@ import { readLocalValue, writeLocalValue } from '../utils/localStorage.js'
 export const WORKSPACE_STORAGE_KEY = 'rootbook-workspace-v1'
 
 const GRAPH_SCOPES = ['around', 'whole']
-const VIEWS = ['tools', 'flow-map', 'skills', 'tool-guides', 'lab-notes', 'about']
+const VIEWS = ['tools', 'flow-map', 'skills', 'tool-guides', 'about']
 
 export const initialWorkspace = { vaultId: null, tabs: [], activeKey: null }
 
