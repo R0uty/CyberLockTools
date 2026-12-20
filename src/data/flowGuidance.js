@@ -1,7 +1,7 @@
 // Reference guidance for each flow stage, shown beside a note in the side pane.
 // text: what the stage is about; why: why it matters; signal: what counts as a real signal.
-// outcomes: where each result leads. `next` is a stage id of the same flow; an outcome that
-// sends the reader to another flow (or to no stage) has no `next`.
+// outcomes: where each result leads. `next` is a stage id of the same flow; `flow` is the key
+// of another flow to start a note from. An outcome with neither leads to no stage.
 export const FLOW_GUIDANCE = {
   decode: {
     encoded: {
@@ -1207,16 +1207,20 @@ export const FLOW_GUIDANCE = {
       signal: 'The chosen follow-up is directly justified by prior observed behavior and recorded evidence.',
       outcomes: [
         {
-          when: 'Continue to Input Testing'
+          when: 'Continue to Input Testing',
+          flow: 'input'
         },
         {
-          when: 'Continue to Request Tampering'
+          when: 'Continue to Request Tampering',
+          flow: 'request'
         },
         {
-          when: 'Continue to Authorization Testing'
+          when: 'Continue to Authorization Testing',
+          flow: 'authz'
         },
         {
-          when: 'Continue to Session Testing'
+          when: 'Continue to Session Testing',
+          flow: 'session'
         }
       ]
     }
@@ -1291,16 +1295,20 @@ export const FLOW_GUIDANCE = {
       signal: 'The chosen follow-up is directly justified by prior observed behavior and recorded evidence.',
       outcomes: [
         {
-          when: 'Continue to Login Testing'
+          when: 'Continue to Login Testing',
+          flow: 'login'
         },
         {
-          when: 'Continue to API Testing'
+          when: 'Continue to API Testing',
+          flow: 'api'
         },
         {
-          when: 'Continue to Authorization Testing'
+          when: 'Continue to Authorization Testing',
+          flow: 'authz'
         },
         {
-          when: 'Continue to Request Tampering'
+          when: 'Continue to Request Tampering',
+          flow: 'request'
         }
       ]
     }
@@ -1386,10 +1394,12 @@ export const FLOW_GUIDANCE = {
       signal: 'The chosen follow-up is directly justified by prior observed behavior and recorded evidence.',
       outcomes: [
         {
-          when: 'Continue to Login Testing'
+          when: 'Continue to Login Testing',
+          flow: 'login'
         },
         {
-          when: 'Continue to Authorization Testing'
+          when: 'Continue to Authorization Testing',
+          flow: 'authz'
         }
       ]
     }
@@ -1453,10 +1463,12 @@ export const FLOW_GUIDANCE = {
       signal: 'The chosen follow-up is directly justified by prior observed behavior and recorded evidence.',
       outcomes: [
         {
-          when: 'Continue to Request Tampering'
+          when: 'Continue to Request Tampering',
+          flow: 'request'
         },
         {
-          when: 'Continue to Response Analysis'
+          when: 'Continue to Response Analysis',
+          flow: 'response'
         }
       ]
     }
@@ -1534,10 +1546,12 @@ export const FLOW_GUIDANCE = {
       signal: 'The chosen follow-up is directly justified by prior observed behavior and recorded evidence.',
       outcomes: [
         {
-          when: 'Continue to Authorization Testing'
+          when: 'Continue to Authorization Testing',
+          flow: 'authz'
         },
         {
-          when: 'Continue to Exploitation'
+          when: 'Continue to Exploitation',
+          flow: 'exploitation'
         }
       ]
     }
@@ -1601,13 +1615,16 @@ export const FLOW_GUIDANCE = {
       signal: 'The chosen follow-up is directly justified by prior observed behavior and recorded evidence.',
       outcomes: [
         {
-          when: 'Continue to Authorization Testing'
+          when: 'Continue to Authorization Testing',
+          flow: 'authz'
         },
         {
-          when: 'Continue to Session Testing'
+          when: 'Continue to Session Testing',
+          flow: 'session'
         },
         {
-          when: 'Continue to Decode Flow'
+          when: 'Continue to Decode Flow',
+          flow: 'decode'
         }
       ]
     }
@@ -1671,10 +1688,12 @@ export const FLOW_GUIDANCE = {
       signal: 'The chosen follow-up is directly justified by prior observed behavior and recorded evidence.',
       outcomes: [
         {
-          when: 'Continue to Authorization Testing'
+          when: 'Continue to Authorization Testing',
+          flow: 'authz'
         },
         {
-          when: 'Continue to Exploitation'
+          when: 'Continue to Exploitation',
+          flow: 'exploitation'
         }
       ]
     }
@@ -1752,7 +1771,8 @@ export const FLOW_GUIDANCE = {
       signal: 'The chosen follow-up is directly justified by prior observed behavior and recorded evidence.',
       outcomes: [
         {
-          when: 'Continue to Exploitation'
+          when: 'Continue to Exploitation',
+          flow: 'exploitation'
         }
       ]
     }
@@ -1898,16 +1918,20 @@ export const FLOW_GUIDANCE = {
       signal: 'The chosen follow-up is directly justified by prior observed behavior and recorded evidence.',
       outcomes: [
         {
-          when: 'Continue to Login Testing'
+          when: 'Continue to Login Testing',
+          flow: 'login'
         },
         {
-          when: 'Continue to API Testing'
+          when: 'Continue to API Testing',
+          flow: 'api'
         },
         {
-          when: 'Continue to Discovery'
+          when: 'Continue to Discovery',
+          flow: 'discovery'
         },
         {
-          when: 'Continue to Input Testing'
+          when: 'Continue to Input Testing',
+          flow: 'input'
         }
       ]
     }
@@ -1984,10 +2008,12 @@ export const FLOW_GUIDANCE = {
       signal: 'The chosen follow-up is directly justified by prior observed behavior and recorded evidence.',
       outcomes: [
         {
-          when: 'Continue to Authorization Testing'
+          when: 'Continue to Authorization Testing',
+          flow: 'authz'
         },
         {
-          when: 'Continue to Exploitation'
+          when: 'Continue to Exploitation',
+          flow: 'exploitation'
         }
       ]
     }
@@ -2059,10 +2085,12 @@ export const FLOW_GUIDANCE = {
       signal: 'The chosen follow-up is directly justified by prior observed behavior and recorded evidence.',
       outcomes: [
         {
-          when: 'Continue to Exploitation'
+          when: 'Continue to Exploitation',
+          flow: 'exploitation'
         },
         {
-          when: 'Continue to Request Tampering'
+          when: 'Continue to Request Tampering',
+          flow: 'request'
         }
       ]
     }

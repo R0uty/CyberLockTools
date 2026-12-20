@@ -27,7 +27,7 @@ function outlineOf(content) {
   return headings
 }
 
-export default function SidePane({ note, notes = [], onOpenNote, cursor = null, onGoToLine }) {
+export default function SidePane({ note, notes = [], onOpenNote, cursor = null, onGoToLine, onNewFlowNote }) {
   const backlinks = useMemo(() => buildBacklinks(notes), [notes])
   const entries = note ? (backlinks.get(note.id) ?? []) : []
   const titles = useMemo(() => new Map(notes.map((n) => [n.id, titleFromPath(n.path)])), [notes])
@@ -50,6 +50,7 @@ export default function SidePane({ note, notes = [], onOpenNote, cursor = null, 
           body={note.body}
           cursor={cursor}
           onGoTo={(target) => onGoToLine?.(note.id, target)}
+          onNewFlowNote={onNewFlowNote}
         />
       )}
       <section className="rb-side__section">

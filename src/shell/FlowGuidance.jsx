@@ -24,7 +24,7 @@ function labelOf(flow, id) {
   return flow.nodes?.find((node) => node.id === id)?.label ?? id
 }
 
-export default function FlowGuidance({ flowKey, body, cursor, onGoTo }) {
+export default function FlowGuidance({ flowKey, body, cursor, onGoTo, onNewFlowNote }) {
   const flow = Object.hasOwn(FLOWS, flowKey) ? FLOWS[flowKey] : null
   const [guidance, setGuidance] = useState(loaded)
   const [failed, setFailed] = useState(false)
@@ -49,6 +49,15 @@ export default function FlowGuidance({ flowKey, body, cursor, onGoTo }) {
       {labelOf(flow, id)}
     </button>
   )
+  const flowButton = (key) => {
+    if (!Object.hasOwn(FLOWS, key)) return null
+    const { label } = FLOWS[key]
+    return (
+      <button type="button" className="rb-side__guidance-go" aria-label={`Create a new note from ${label}`} onClick={() => onNewFlowNote?.(key)}>
+        New note from flow: {label}
+      </button>
+    )
+  }
   const target = (id) => (lines.has(id) ? stageButton(id) : <span>{labelOf(flow, id)}</span>)
 
   const entry = stage ? guidance?.[flowKey]?.[stage] : null
@@ -73,6 +82,7 @@ export default function FlowGuidance({ flowKey, body, cursor, onGoTo }) {
                 <li key={index} className="rb-side__guidance-outcome">
                   <span className="rb-side__guidance-when">{outcome.when ?? 'Next'}</span>
                   {outcome.next ? <> {target(outcome.next)}</> : null}
+                  {outcome.flow ? <> {flowButton(outcome.flow)}</> : null}
                   {outcome.note ? <span className="rb-side__line">{outcome.note}</span> : null}
                 </li>
               ))}

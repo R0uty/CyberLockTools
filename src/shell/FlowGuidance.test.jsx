@@ -72,6 +72,35 @@ describe('FlowGuidance', () => {
     expect(screen.getByText('Success')).toBeTruthy()
   })
 
+  it('offers a new note from the suggested flow for an outcome that leads to another flow', async () => {
+    const body = bodyOf('login')
+    const lines = stageLines(body, 'login')
+    const onNewFlowNote = vi.fn()
+    render(<FlowGuidance flowKey="login" body={body} cursor={{ line: lines.get('next-step').line, text: '- [ ] Next Step' }} onGoTo={() => {}} onNewFlowNote={onNewFlowNote} />)
+    expect(await screen.findByText('Continue to Authorization Testing')).toBeTruthy()
+    const button = screen.getByRole('button', { name: 'Create a new note from Authorization Testing Flow' })
+    expect(button.textContent).toBe('New note from flow: Authorization Testing Flow')
+    fireEvent.click(button)
+    expect(onNewFlowNote).toHaveBeenCalledWith('authz')
+    const flows = FLOW_GUIDANCE.login['next-step'].outcomes.map((o) => o.flow)
+    expect(screen.getAllByRole('button', { name: /^Create a new note from / })).toHaveLength(flows.length)
+  })
+
+  it('renders an outcome whose flow is unknown as plain text', async () => {
+    const entry = FLOW_GUIDANCE.login['next-step']
+    const saved = entry.outcomes
+    entry.outcomes = [{ when: 'Continue somewhere', flow: 'nope' }]
+    try {
+      const body = bodyOf('login')
+      const lines = stageLines(body, 'login')
+      render(<FlowGuidance flowKey="login" body={body} cursor={{ line: lines.get('next-step').line, text: '- [ ] Next Step' }} onGoTo={() => {}} />)
+      expect(await screen.findByText('Continue somewhere')).toBeTruthy()
+      expect(screen.queryByRole('button', { name: /^Create a new note from / })).toBeNull()
+    } finally {
+      entry.outcomes = saved
+    }
+  })
+
   it('renders nothing for an unknown flow key', () => {
     const { container } = render(<FlowGuidance flowKey="nope" body="" cursor={null} onGoTo={() => {}} />)
     expect(container.textContent).toBe('')
@@ -91,6 +120,16 @@ describe('SidePane flow guidance', () => {
     expect(headings[0]).toBe('Flow guidance')
     fireEvent.click(screen.getByRole('button', { name: 'Go to Decode' }))
     expect(onGoToLine).toHaveBeenCalledWith('F.md', expect.objectContaining({ line: expect.any(Number), from: expect.any(Number), to: expect.any(Number) }))
+  })
+
+  it('forwards a new note from another flow', async () => {
+    const body = `---\nflow: login\n---\n${bodyOf('login')}`
+    const note = mk(body)
+    const lines = stageLines(note.body, 'login')
+    const onNewFlowNote = vi.fn()
+    render(<SidePane note={note} notes={[note]} cursor={{ line: lines.get('next-step').line, text: '- [ ] Next Step' }} onNewFlowNote={onNewFlowNote} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Create a new note from Session Testing Flow' }))
+    expect(onNewFlowNote).toHaveBeenCalledWith('session')
   })
 
   it.each([

@@ -837,7 +837,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
 
       {showSide && (
         <div className="rb-right">
-          <SidePane note={activeNote} notes={notes} onOpenNote={openNote} cursor={activeCursor} onGoToLine={goToLine} />
+          <SidePane note={activeNote} notes={notes} onOpenNote={openNote} cursor={activeCursor} onGoToLine={goToLine} onNewFlowNote={createFlowNote} />
         </div>
       )}
 

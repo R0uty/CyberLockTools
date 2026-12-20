@@ -27,7 +27,33 @@ describe('FLOW_GUIDANCE', () => {
           expect(stages, `${key}/${stageId} outcome next`).toContain(outcome.next)
           expect(outcome.next).not.toBe('start')
         }
+        if (outcome.flow !== undefined) {
+          expect(Object.hasOwn(FLOWS, outcome.flow), `${key}/${stageId} outcome flow ${outcome.flow}`).toBe(true)
+          expect(outcome.flow, `${key}/${stageId} outcome flow is another flow`).not.toBe(key)
+          expect(outcome.next, `${key}/${stageId} outcome has flow or next, not both`).toBeUndefined()
+        }
       }
+    }
+  })
+
+  it('gives every "Continue to" outcome a flow to start a note from', () => {
+    const outcomes = Object.values(FLOW_GUIDANCE).flatMap((stages) => Object.values(stages).flatMap((entry) => entry.outcomes))
+    const continues = outcomes.filter((outcome) => /^Continue to /.test(outcome.when ?? ''))
+    expect(continues).toHaveLength(28)
+    const expected = {
+      'API Testing': 'api',
+      'Authorization Testing': 'authz',
+      'Decode Flow': 'decode',
+      Discovery: 'discovery',
+      Exploitation: 'exploitation',
+      'Input Testing': 'input',
+      'Login Testing': 'login',
+      'Request Tampering': 'request',
+      'Response Analysis': 'response',
+      'Session Testing': 'session'
+    }
+    for (const outcome of continues) {
+      expect(outcome.flow, outcome.when).toBe(expected[outcome.when.replace(/^Continue to /, '')])
     }
   })
 
