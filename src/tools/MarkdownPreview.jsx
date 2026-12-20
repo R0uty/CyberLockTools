@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { copyText } from '../utils/clipboard'
 import { useSEO } from '../hooks/useSEO';
-import { renderMarkdown } from '../utils/markdownRender';
+import { blockRemoteImages, renderMarkdown } from '../utils/markdownRender';
 import '../styles/pages/MarkdownPreview.css';
 
 export default function MarkdownPreview() {
@@ -15,6 +15,8 @@ export default function MarkdownPreview() {
   const [copied, setCopied] = useState('');
 
   const html = renderMarkdown(markdown);
+  // Copy and download keep the images; only the preview here refuses to load remote ones.
+  const shownHtml = useMemo(() => blockRemoteImages(html), [html]);
 
   const copyToClipboard = (text, type) => {
     copyText(text);
@@ -187,7 +189,7 @@ ${html}
               </div>
               <div
                 className="markdown-preview-box"
-                dangerouslySetInnerHTML={{ __html: html }}
+                dangerouslySetInnerHTML={{ __html: shownHtml }}
               />
               <div className="button-group markdown-button-group">
                 <button
