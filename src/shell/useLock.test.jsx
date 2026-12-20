@@ -1,10 +1,12 @@
 /* @vitest-environment jsdom */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, renderHook } from '@testing-library/react'
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import { useLock } from './useLock.js'
+import { fakeChannels } from '../test/fakeChannels.js'
 
 afterEach(() => {
   cleanup()
+  vi.unstubAllGlobals()
 })
 
 const lockable = (extra = {}) => ({ encrypted: true, lockInfo: async () => ({ autoLockMinutes: 0 }), ...extra })
@@ -52,5 +54,37 @@ describe('useLock', () => {
     expect(result.current.canLock).toBe(false)
     expect(result.current.encrypted).toBe(false)
     expect(result.current.lockMode).toBe(null)
+  })
+
+  describe('when another tab locks', () => {
+    function otherTab() {
+      const channels = fakeChannels()
+      vi.stubGlobal('BroadcastChannel', channels.FakeChannel)
+      return new channels.FakeChannel('rootbook-lock')
+    }
+
+    it('settles its saves, then reloads', async () => {
+      const tab = otherTab()
+      const reload = vi.fn()
+      const settleSaves = vi.fn(async () => true)
+      renderHook(() => useLock({ store: lockable(), reload, settleSaves }))
+      tab.postMessage({ type: 'lock-change' })
+      await waitFor(() => expect(reload).toHaveBeenCalledOnce())
+      expect(settleSaves).toHaveBeenCalledOnce()
+      tab.close()
+    })
+
+    it('waits while a new recovery key is unsaved, then reloads once it is released', async () => {
+      const tab = otherTab()
+      const reload = vi.fn()
+      const { result } = renderHook(() => useLock({ store: lockable(), reload, settleSaves: async () => true }))
+      act(() => result.current.setLockHeld(true))
+      tab.postMessage({ type: 'lock-change' })
+      await new Promise((r) => setTimeout(r, 0))
+      expect(reload).not.toHaveBeenCalled()
+      act(() => result.current.setLockHeld(false))
+      await waitFor(() => expect(reload).toHaveBeenCalledOnce())
+      tab.close()
+    })
   })
 })
