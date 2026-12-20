@@ -1,11 +1,16 @@
 /* @vitest-environment jsdom */
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import { useVault } from './useVault.js'
 import { createMemoryStore } from '../vault/store.js'
 import { createNote } from '../vault/note.js'
+import { createNoteChannel } from '../vault/noteChannel.js'
+import { fakeChannels } from '../test/fakeChannels.js'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
 
 describe('useVault', () => {
   it('a save from a vault that is no longer open does not hijack the open vault', async () => {
@@ -117,5 +122,57 @@ describe('useVault', () => {
       expect((await store.getNote(one.id)).body).toBe('a [[Recon]] b')
       expect((await store.getNote(two.id)).body).toContain('[[recon|alias]]')
     })
+  })
+})
+
+describe('useVault across tabs', () => {
+  async function twoTabs() {
+    vi.stubGlobal('BroadcastChannel', fakeChannels().FakeChannel)
+    const store = createMemoryStore()
+    const v = await store.createVault({ name: 'a', kind: 'personal' })
+    const other = await store.createVault({ name: 'b', kind: 'personal' })
+    const tabA = renderHook(() => useVault(store, v.id, { channel: createNoteChannel() }))
+    const tabB = renderHook(() => useVault(store, v.id, { channel: createNoteChannel() }))
+    await waitFor(() => expect(tabA.result.current.loading).toBe(false))
+    await waitFor(() => expect(tabB.result.current.loading).toBe(false))
+    return { store, v, other, tabA, tabB }
+  }
+
+  it('reloads the list when another tab creates, saves or deletes a note', async () => {
+    const { tabA, tabB } = await twoTabs()
+    let note
+    await act(async () => { note = await tabA.result.current.createNoteAt('Recon.md', 'one') })
+    await waitFor(() => expect(tabB.result.current.notes.map((n) => n.body)).toEqual(['one']))
+    await act(async () => { note = await tabA.result.current.saveNote({ ...note, body: 'two' }) })
+    await waitFor(() => expect(tabB.result.current.notes[0]).toMatchObject({ body: 'two', rev: 2 }))
+    await act(() => tabA.result.current.deleteNote(note))
+    await waitFor(() => expect(tabB.result.current.notes).toEqual([]))
+  })
+
+  it('reloads after a rename in another tab', async () => {
+    const { tabA, tabB } = await twoTabs()
+    let note
+    await act(async () => { note = await tabA.result.current.createNoteAt('Recon.md') })
+    await act(() => tabA.result.current.renameNote(note, 'Scope.md'))
+    await waitFor(() => expect(tabB.result.current.notes.map((n) => n.path)).toEqual(['Scope.md']))
+  })
+
+  it('ignores changes to a vault it does not have open', async () => {
+    const { store, other, tabB } = await twoTabs()
+    const listNotes = vi.spyOn(store, 'listNotes')
+    createNoteChannel().announce(other.id)
+    await new Promise((r) => setTimeout(r, 0))
+    expect(listNotes).not.toHaveBeenCalled()
+    expect(tabB.result.current.notes).toEqual([])
+  })
+
+  it('stops listening when unmounted', async () => {
+    const { store, v, tabA, tabB } = await twoTabs()
+    tabA.unmount()
+    tabB.unmount()
+    const listNotes = vi.spyOn(store, 'listNotes')
+    createNoteChannel().announce(v.id)
+    await new Promise((r) => setTimeout(r, 0))
+    expect(listNotes).not.toHaveBeenCalled()
   })
 })

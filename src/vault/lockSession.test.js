@@ -1,26 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { announceLockChange, announceLockSettings, isNotesLocked, notSavedMessage, onLockChange, onLockSettings, setNotesLocked, startAutoLock } from './lockSession.js'
+import { fakeChannels } from '../test/fakeChannels.js'
 
-// An in-memory BroadcastChannel, so tests never reach other test workers.
-function fakeChannels() {
-  const open = new Set()
-  class FakeChannel {
-    constructor(name) {
-      this.name = name
-      this.onmessage = null
-      open.add(this)
-    }
-    postMessage(data) {
-      for (const other of open) {
-        if (other !== this && other.name === this.name) other.onmessage?.({ data })
-      }
-    }
-    close() {
-      open.delete(this)
-    }
-  }
-  return { FakeChannel, open }
-}
 
 describe('startAutoLock', () => {
   let target

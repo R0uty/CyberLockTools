@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createNote as buildNote } from '../vault/note.js'
 import { renameLinks } from '../vault/links.js'
+import { sharedNoteChannel } from '../vault/noteChannel.js'
 
 const UNTITLED = 'Untitled'
 
@@ -9,8 +10,9 @@ function candidatePath(folderPath, n) {
   return folderPath ? `${folderPath}/${name}` : name
 }
 
-// Loads and mutates the notes of one vault. Every write refreshes the list.
-export function useVault(store, vaultId) {
+// Loads and mutates the notes of one vault. Every write refreshes the list and tells other
+// tabs, which reload theirs when they have the same vault open.
+export function useVault(store, vaultId, { channel = sharedNoteChannel() } = {}) {
   const [state, setState] = useState({ vaultId: null, notes: [], error: null })
   const requestRef = useRef(0)
   const deletedRef = useRef(new Set())
@@ -52,6 +54,19 @@ export function useVault(store, vaultId) {
     refresh()
   }, [refresh])
 
+  useEffect(() => {
+    if (!vaultId) return undefined
+    return channel.subscribe((changed) => {
+      if (changed === vaultId) refresh()
+    })
+  }, [channel, vaultId, refresh])
+
+  // After a write: reload this tab's list and tell the others.
+  const written = useCallback((writtenVaultId = vaultId) => {
+    channel.announce(writtenVaultId)
+    return refresh()
+  }, [channel, vaultId, refresh])
+
   const createNote = useCallback(async (folderPath = '') => {
     const folder = String(folderPath ?? '').replace(/^\/+|\/+$/g, '')
     const existing = await store.listNotes(vaultId)
@@ -61,27 +76,27 @@ export function useVault(store, vaultId) {
       if (taken.has(path.toLowerCase())) continue
       try {
         const saved = await store.putNote(buildNote({ vaultId, path }))
-        await refresh()
+        await written()
         return saved
       } catch (err) {
         if (err?.code !== 'PATH_TAKEN') throw err
       }
     }
-  }, [store, vaultId, refresh])
+  }, [store, vaultId, written])
 
   const createNoteAt = useCallback(async (path, body = '') => {
     const saved = await store.putNote(buildNote({ vaultId, path, body }))
-    await refresh()
+    await written()
     return saved
-  }, [store, vaultId, refresh])
+  }, [store, vaultId, written])
 
   const saveNote = useCallback(async (note) => {
     // A pending autosave can flush after a delete; never resurrect the note.
     if (deletedRef.current.has(note.id)) return note
     const saved = await store.putNote(note)
-    await refresh()
+    await written(saved.vaultId)
     return saved
-  }, [store, refresh])
+  }, [store, written])
 
   // Renames a note, then rewrites links to it in the other notes of the vault.
   // Resolves to `{ saved, failed }`; `failed` counts other notes that could not be updated,
@@ -102,9 +117,9 @@ export function useVault(store, vaultId) {
     }
     const results = await Promise.allSettled(writes)
     const failed = unparsable + results.filter((r) => r.status === 'rejected').length
-    await refresh()
+    await written()
     return { saved, failed }
-  }, [store, vaultId, refresh])
+  }, [store, vaultId, written])
 
   const deleteNote = useCallback(async (note) => {
     deletedRef.current.add(note.id)
@@ -114,8 +129,8 @@ export function useVault(store, vaultId) {
       deletedRef.current.delete(note.id)
       throw err
     }
-    await refresh()
-  }, [store, refresh])
+    await written(note.vaultId)
+  }, [store, written])
 
   const current = state.vaultId === vaultId && Boolean(vaultId)
   return {
