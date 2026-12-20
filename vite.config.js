@@ -21,6 +21,8 @@ export default defineConfig({
     setupFiles: ['src/test/setup.js'],
     environment: 'node',
     env: { RB_COVERAGE: coverageRun ? '1' : '' },
+    // Instrumented code is several times slower, so a coverage run gets more time per test.
+    ...(coverageRun ? { testTimeout: 30000 } : {}),
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html'],

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { expectFast } from '../test/timing.js'
 import { layoutGraph } from './layout.js'
 
 const node = (id, degree = 0) => ({ id, title: id, path: `${id}.md`, degree })
@@ -112,8 +113,7 @@ describe('layoutGraph', () => {
     const graph = linkedGraph(1500, 2000)
     const start = performance.now()
     const map = layoutGraph(graph, OPTS)
-    // Coverage instrumentation makes this several times slower; `npm test` still checks it.
-    if (!process.env.RB_COVERAGE) expect(performance.now() - start).toBeLessThan(1500)
+    expectFast(performance.now() - start, 1500)
     expect(map.size).toBe(1500)
     for (const p of map.values()) expect(inBounds(p, OPTS)).toBe(true)
   })

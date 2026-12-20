@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { expectFast } from '../test/timing.js'
 import { searchNotes, normalizeQuery, relocate, SNIPPET_RADIUS, blockCacheSize } from './searchNotes.js'
 import { parseBlockBody } from '../blocks/blockFormat.js'
 
@@ -142,7 +143,7 @@ describe('searchNotes details', () => {
     const body = Array.from({ length: 2000 }, () => '```tool:x').join('\n') + '\nneedle'
     const t = performance.now()
     expect(searchNotes([n('1', 'x.md', body)], 'needle').totalMatches).toBe(1)
-    expect(performance.now() - t).toBeLessThan(200)
+    expectFast(performance.now() - t, 200)
   })
   it('emoji and matchCase with folding keep offsets', () => {
     const body = '😀 İ hit'

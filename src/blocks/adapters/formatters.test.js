@@ -1,6 +1,7 @@
 /* @vitest-environment jsdom */
 import { beforeAll, describe, expect, it } from 'vitest'
 import { loadAdapter } from '../adapters.js'
+import { expectFast } from '../../test/timing.js'
 
 const SLUGS = ['yaml', 'markdown', 'xml', 'sql-format', 'csv', 'css']
 const A = {}
@@ -38,7 +39,7 @@ describe('yaml', () => {
     for (const mode of ['format', 'to-json']) {
       const { result, ms } = timed('yaml', { text: repeat('- name: Alice\n  age: 30\n'), mode })
       expect(result.output.length).toBeGreaterThan(100_000)
-      expect(ms).toBeLessThan(2000)
+      expectFast(ms, 2000)
     }
   })
 })
@@ -64,7 +65,7 @@ describe('markdown', () => {
   it('handles about 200 kB in under 2 s', () => {
     const { result, ms } = timed('markdown', { text: repeat('## Title\n\nSome *text* with `code` and [a link](https://example.com).\n\n') })
     expect(result.output).toContain('<h2>Title</h2>')
-    expect(ms).toBeLessThan(2000)
+    expectFast(ms, 2000)
   })
 })
 
@@ -90,7 +91,7 @@ describe('xml', () => {
     for (const mode of ['format', 'minify']) {
       const { result, ms } = timed('xml', { text: `<root>${body}</root>`, mode })
       expect(result.output.length).toBeGreaterThan(100_000)
-      expect(ms).toBeLessThan(2000)
+      expectFast(ms, 2000)
     }
   })
 })
@@ -117,7 +118,7 @@ describe('sql-format', () => {
     for (const mode of ['format', 'minify']) {
       const { result, ms } = timed('sql-format', { text, mode })
       expect(result.output.length).toBeGreaterThan(100_000)
-      expect(ms).toBeLessThan(2000)
+      expectFast(ms, 2000)
     }
   })
 })
@@ -157,7 +158,7 @@ describe('csv', () => {
       const { result, ms } = timed('csv', { text, mode })
       expect(result.error).toBeUndefined()
       expect(result.output.length).toBeGreaterThan(50_000)
-      expect(ms).toBeLessThan(2000)
+      expectFast(ms, 2000)
     }
   })
 })
@@ -179,7 +180,7 @@ describe('css', () => {
     for (const mode of ['format', 'minify']) {
       const { result, ms } = timed('css', { text, mode })
       expect(result.output.length).toBeGreaterThan(100_000)
-      expect(ms).toBeLessThan(2000)
+      expectFast(ms, 2000)
     }
   })
 })

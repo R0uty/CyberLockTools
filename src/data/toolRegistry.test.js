@@ -24,15 +24,17 @@ describe('tool registry consistency', () => {
     expect(() => buildToolComponentsFromModules(TOOL_MODULE_LOADERS, (loader) => loader)).not.toThrow()
   })
 
+  // Loading some 40 tool modules cold can pass 5 s on a CI runner: they load in parallel,
+  // with a longer timeout.
   it('loads every mapped tool module successfully', async () => {
     const componentLoaders = getComponentLoadersByName(TOOL_MODULE_LOADERS)
-
-    for (const [toolTitle, componentName] of Object.entries(TOOL_COMPONENT_KEYS)) {
-      const loader = componentLoaders[componentName]
-      expect(loader, `Missing module loader for ${toolTitle} (${componentName})`).toBeTypeOf('function')
-
-      const module = await loader()
-      expect(module.default, `Missing default export for ${toolTitle} (${componentName})`).toBeTruthy()
+    const entries = Object.entries(TOOL_COMPONENT_KEYS)
+    for (const [toolTitle, componentName] of entries) {
+      expect(componentLoaders[componentName], `Missing module loader for ${toolTitle} (${componentName})`).toBeTypeOf('function')
     }
-  })
+    const modules = await Promise.all(entries.map(([, componentName]) => componentLoaders[componentName]()))
+    entries.forEach(([toolTitle, componentName], i) => {
+      expect(modules[i].default, `Missing default export for ${toolTitle} (${componentName})`).toBeTruthy()
+    })
+  }, 30000)
 })
