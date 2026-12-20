@@ -59,5 +59,43 @@ export function runStoreContract(name, makeStore) {
       expect(await store.getMeta('migration')).toEqual({ v: 1 })
       expect(await store.getMeta('missing')).toBeUndefined()
     })
+    describe('revisions', () => {
+      it('stores a new note at rev 1 and bumps it on each save', async () => {
+        const n = await store.putNote(createNote({ vaultId: vault.id, path: 'x.md', body: '1' }))
+        expect(n.rev).toBe(1)
+        const u = await store.putNote({ ...n, body: '2' })
+        expect(u.rev).toBe(2)
+        expect((await store.getNote(n.id)).rev).toBe(2)
+        expect((await store.listNotes(vault.id))[0].rev).toBe(2)
+      })
+      it('rejects a save based on an old revision and keeps the stored note', async () => {
+        const n = await store.putNote(createNote({ vaultId: vault.id, path: 'x.md', body: 'first' }))
+        await store.putNote({ ...n, body: 'other tab' })
+        await expect(store.putNote({ ...n, body: 'stale' })).rejects.toMatchObject({
+          code: 'CONFLICT',
+          message: 'This note was changed in another tab.',
+        })
+        const stored = await store.getNote(n.id)
+        expect(stored.body).toBe('other tab')
+        expect(stored.rev).toBe(2)
+      })
+      it('rejects a save of a note deleted since it was loaded', async () => {
+        const n = await store.putNote(createNote({ vaultId: vault.id, path: 'x.md' }))
+        await store.deleteNote(n.id)
+        await expect(store.putNote({ ...n, body: 'late' })).rejects.toMatchObject({ code: 'CONFLICT' })
+        expect(await store.getNote(n.id)).toBeNull()
+      })
+      it('treats a missing rev as 0', async () => {
+        const n = await store.putNote(createNote({ vaultId: vault.id, path: 'x.md' }))
+        const { rev: _rev, ...noRev } = n
+        await expect(store.putNote({ ...noRev, body: 'stale' })).rejects.toMatchObject({ code: 'CONFLICT' })
+      })
+      it('checks the revision before the path', async () => {
+        const a = await store.putNote(createNote({ vaultId: vault.id, path: 'a.md' }))
+        await store.putNote(createNote({ vaultId: vault.id, path: 'b.md' }))
+        await store.putNote({ ...a, body: 'newer' })
+        await expect(store.putNote({ ...a, path: 'b.md' })).rejects.toMatchObject({ code: 'CONFLICT' })
+      })
+    })
   })
 }

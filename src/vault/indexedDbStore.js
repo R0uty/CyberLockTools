@@ -1,5 +1,5 @@
 import { normalizePath } from './note.js'
-import { createMemoryStore } from './store.js'
+import { conflictError, createMemoryStore, nextRevision } from './store.js'
 import { openNote, openVault, sealNote, sealVault, unlock as unlockLock } from './lockCrypto.js'
 
 /** @typedef {import('./store.js').VaultStore} VaultStore */
@@ -95,7 +95,7 @@ const run = runTransaction
  * and a tab still in encrypted mode never writes sealed records after another tab turned it
  * off, or turned it off and on again with a new secret (records sealed under the old secret
  * would never open again). A plain read, no crypto. `write(tx, flags)` may set `flags.taken`
- * on a path clash.
+ * on a path clash, or `flags.conflict` (and abort) when the stored revision moved on.
  */
 function lockMismatch(stored, lockId) {
   if (lockId === null) return stored === undefined ? null : 'on'
@@ -104,7 +104,7 @@ function lockMismatch(stored, lockId) {
 }
 
 async function guardedWrite(db, storeNames, lockId, write) {
-  const flags = { mismatch: null, taken: false }
+  const flags = { mismatch: null, taken: false, conflict: false }
   try {
     await run(db, [...storeNames, 'meta'], 'readwrite', (tx) => {
       const check = tx.objectStore('meta').get('lock')
@@ -119,6 +119,7 @@ async function guardedWrite(db, storeNames, lockId, write) {
     })
   } catch (err) {
     if (flags.mismatch) throw lockedElsewhere(flags.mismatch)
+    if (flags.conflict) throw conflictError()
     throw err
   }
   return flags
@@ -234,11 +235,18 @@ function makeStore(db, session) {
           const read = store.get(note.id)
           read.onsuccess = () => {
             const existing = read.result
+            const rev = nextRevision(existing, note)
+            if (rev === null) {
+              flags.conflict = true
+              tx.abort()
+              return
+            }
             const candidate = {
               ...structuredClone(note),
               path,
               createdAt: existing ? existing.createdAt : note.createdAt,
               updatedAt: new Date().toISOString(),
+              rev,
             }
             // Unique vault_path index: a clash means a different note owns this path.
             putOrFlag(store, candidate, flags).onsuccess = () => {
@@ -298,15 +306,31 @@ function makeStore(db, session) {
         const why = lockMismatch(await getMeta('lock'), lockId)
         throw why ? lockedElsewhere(why) : err
       }
+      // Checked early to skip the sealing, and again inside the write transaction.
+      const rev = nextRevision(existingRec, note)
+      if (rev === null) throw conflictError()
       const candidate = {
         ...structuredClone(note),
         path,
         createdAt: existing ? existing.createdAt : note.createdAt,
         updatedAt: new Date().toISOString(),
+        rev,
       }
       const sealed = await sealNote(session, candidate)
       // Unique vault_pathMac index: a clash means a different note owns this path.
-      const flags = await guardedWrite(db, ['notes'], lockId, (tx, flags) => putOrFlag(tx.objectStore('notes'), sealed, flags))
+      const flags = await guardedWrite(db, ['notes'], lockId, (tx, flags) => {
+        const store = tx.objectStore('notes')
+        const read = store.get(note.id)
+        read.onsuccess = () => {
+          // `rev` sits beside the sealed blob, so this check needs no decryption.
+          if (nextRevision(read.result, note) !== rev) {
+            flags.conflict = true
+            tx.abort()
+            return
+          }
+          putOrFlag(store, sealed, flags)
+        }
+      })
       if (flags.taken) throw pathTaken(path)
       return candidate
     },

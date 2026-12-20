@@ -307,17 +307,21 @@ export async function pathMac(session, vaultId, path) {
 }
 
 // note.path must already be normalised. Everything except id and vaultId goes in the blob.
+// `rev` stays in plain text beside the blob, so a write can compare it inside its transaction.
 export async function sealNote(session, note) {
-  const { id, vaultId, pathMac: _stale, ...rest } = note
+  const { id, vaultId, pathMac: _stale, rev, ...rest } = note
   return {
     id,
     vaultId,
     pathMac: await pathMac(session, vaultId, note.path),
+    ...(rev === undefined ? {} : { rev }),
     ...(await seal(session, rest, noteAad(id, vaultId))),
   }
 }
 
 export async function openNote(session, rec) {
   if (!isObject(rec)) throw fail('LOCK_DAMAGED')
-  return { id: rec.id, vaultId: rec.vaultId, ...(await open(session, rec, noteAad(rec.id, rec.vaultId))) }
+  const opened = { id: rec.id, vaultId: rec.vaultId, ...(await open(session, rec, noteAad(rec.id, rec.vaultId))) }
+  if (rec.rev !== undefined) opened.rev = rec.rev
+  return opened
 }

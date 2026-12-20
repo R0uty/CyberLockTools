@@ -1,5 +1,25 @@
 import { normalizePath } from './note.js'
 
+export const CONFLICT_MESSAGE = 'This note was changed in another tab.'
+
+/** A save based on an old revision, or of a note deleted since it was loaded. */
+export function conflictError() {
+  const err = new Error(CONFLICT_MESSAGE)
+  err.code = 'CONFLICT'
+  return err
+}
+
+const revOf = (record) => (Number.isInteger(record?.rev) ? record.rev : 0)
+
+/**
+ * The revision a save of `note` over `existing` (the stored record, or undefined) is written
+ * at, or null when `note` is based on another revision than the stored one.
+ */
+export function nextRevision(existing, note) {
+  if (revOf(note) !== revOf(existing)) return null
+  return revOf(existing) + 1
+}
+
 /**
  * @typedef {import('./note.js').Note} Note
  *
@@ -16,7 +36,9 @@ import { normalizePath } from './note.js'
  * @property {(vaultId: string) => Promise<Note[]>} listNotes sorted by path (locale compare)
  * @property {(id: string) => Promise<Note | null>} getNote
  * @property {(note: Note) => Promise<Note>} putNote upsert; normalizes path, sets updatedAt,
- *   keeps createdAt of an existing record; rejects with code 'PATH_TAKEN' on a path clash in the vault
+ *   keeps createdAt of an existing record, writes `rev` one above the stored one (1 when new);
+ *   rejects with code 'CONFLICT' when `note.rev` (missing = 0) is not the stored rev, or is above 0
+ *   for a note that is no longer stored, and with 'PATH_TAKEN' on a path clash in the vault
  * @property {(id: string) => Promise<void>} deleteNote
  * @property {(key: string) => Promise<any>} getMeta
  * @property {(key: string, value: any) => Promise<void>} setMeta
@@ -62,6 +84,8 @@ export function createMemoryStore() {
 
     async putNote(note) {
       const path = normalizePath(note.path)
+      const rev = nextRevision(notes.get(note.id), note)
+      if (rev === null) throw conflictError()
       for (const other of notes.values()) {
         if (other.id !== note.id && other.vaultId === note.vaultId && other.path === path) {
           const err = new Error(`Path already exists: ${path}`)
@@ -75,6 +99,7 @@ export function createMemoryStore() {
         path,
         createdAt: existing ? existing.createdAt : note.createdAt,
         updatedAt: new Date().toISOString(),
+        rev,
       }
       notes.set(stored.id, stored)
       return structuredClone(stored)

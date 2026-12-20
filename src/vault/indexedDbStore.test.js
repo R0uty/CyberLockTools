@@ -298,3 +298,50 @@ describe('vault lock', () => {
     newer.close()
   })
 })
+
+describe('note revisions', () => {
+  it('accepts a save without rev over a record written before revisions', async () => {
+    const factory = new IDBFactory()
+    const store = await createIndexedDbStore({ dbName: 'legacy', indexedDB: factory })
+    const vault = await store.createVault({ name: 'a', kind: 'personal' })
+    const legacy = { ...createNote({ vaultId: vault.id, path: 'old.md', body: 'v0' }) }
+    await new Promise((resolve) => {
+      const tx = store._db.transaction('notes', 'readwrite')
+      tx.objectStore('notes').put(legacy)
+      tx.oncomplete = resolve
+    })
+    const loaded = await store.getNote(legacy.id)
+    expect(loaded.rev).toBeUndefined()
+    expect((await store.putNote({ ...loaded, body: 'v1' })).rev).toBe(1)
+  })
+
+  it('keeps rev in plain text beside the sealed blob', async () => {
+    const { store, factory, dbName } = await encryptedStore()
+    const vault = await store.createVault({ name: 'a', kind: 'personal' })
+    const n = await store.putNote(createNote({ vaultId: vault.id, path: 'x.md', body: 'secret' }))
+    await store.putNote({ ...n, body: 'secret 2' })
+    const db = await rawOpen(factory, dbName)
+    const [rec] = await rawAll(db, 'notes')
+    db.close()
+    expect(rec.rev).toBe(2)
+    expect(rec.body).toBeUndefined()
+  })
+
+  for (const [name, make] of [
+    ['plain', () => createIndexedDbStore({ dbName: `t-${crypto.randomUUID()}`, indexedDB: new IDBFactory() })],
+    ['encrypted', async () => (await encryptedStore()).store],
+  ]) {
+    it(`lets only one of two saves from the same revision through (${name})`, async () => {
+      const store = await make()
+      const vault = await store.createVault({ name: 'a', kind: 'personal' })
+      const n = await store.putNote(createNote({ vaultId: vault.id, path: 'x.md', body: 'base' }))
+      const results = await Promise.allSettled([
+        store.putNote({ ...n, body: 'tab A' }),
+        store.putNote({ ...n, body: 'tab B' }),
+      ])
+      expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1)
+      expect(results.find((r) => r.status === 'rejected').reason.code).toBe('CONFLICT')
+      expect((await store.getNote(n.id)).rev).toBe(2)
+    })
+  }
+})

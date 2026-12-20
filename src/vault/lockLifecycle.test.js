@@ -65,7 +65,7 @@ async function snapshot(store) {
   for (const v of vaults) notes.push(...(await store.listNotes(v.id)))
   return {
     vaults,
-    notes: notes.map(({ id, vaultId, path, body, createdAt }) => ({ id, vaultId, path, body, createdAt })),
+    notes: notes.map(({ id, vaultId, path, body, createdAt, rev }) => ({ id, vaultId, path, body, createdAt, rev })),
   }
 }
 
