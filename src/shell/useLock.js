@@ -17,6 +17,8 @@ export function useLock({ store, initialLockMode = null, reload, settleSaves }) 
   // Bumped when this tab or another changes a lock setting, so the auto-lock timer restarts with it.
   const [lockInfoNonce, setLockInfoNonce] = useState(0)
   const lockingRef = useRef(false)
+  // Shown on the Lock now button while saves settle; stays on until the reload on success.
+  const [locking, setLocking] = useState(false)
   // True while the lock dialog shows a new recovery key not yet marked saved (the old key no
   // longer works): auto-lock pauses and Lock now refuses, so a reload cannot lose it.
   const [lockHeld, setLockHeld] = useState(false)
@@ -32,9 +34,11 @@ export function useLock({ store, initialLockMode = null, reload, settleSaves }) 
       return
     }
     lockingRef.current = true
+    setLocking(true)
     const saved = await settleSaves()
     if (saved !== true && !force) {
       lockingRef.current = false
+      setLocking(false)
       showFeedback(saved?.unsaved ? notSavedMessage(saved.unsaved, 'lock') : NOT_LOCKED, 'error')
       return
     }
@@ -111,5 +115,5 @@ export function useLock({ store, initialLockMode = null, reload, settleSaves }) 
   // For the lock dialog after it changed a lock setting in this tab.
   const lockInfoChanged = () => setLockInfoNonce((n) => n + 1)
 
-  return { encrypted, canLock, lockMode, setLockMode, lockNow, setLockHeld, lockInfoChanged }
+  return { encrypted, canLock, lockMode, setLockMode, lockNow, locking, setLockHeld, lockInfoChanged }
 }

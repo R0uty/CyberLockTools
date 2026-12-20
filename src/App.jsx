@@ -8,6 +8,7 @@ import { createNote } from './vault/note.js'
 import { readWorkspaceCases } from './utils/labWorkspace'
 import { showFeedback } from './utils/feedback'
 import { onLockChange, setNotesLocked } from './vault/lockSession.js'
+import { reloadPage } from './utils/reloadPage.js'
 
 const WELCOME_INTRO = `# Welcome to Rootbook
 
@@ -58,8 +59,6 @@ async function bootVault(store, readCases) {
 
   return { store, migrated, migrationError, lockMode }
 }
-
-const reloadPage = () => window.location.reload()
 
 export default function App({ openStore = openVaultStore, readCases = readWorkspaceCases, reload = reloadPage }) {
   const [boot, setBoot] = useState(null)
@@ -135,7 +134,7 @@ export default function App({ openStore = openVaultStore, readCases = readWorksp
             Not saved: storage unavailable in this browser. Notes will be lost when you close the tab.
           </p>
         ) : null}
-        <Shell store={boot.store} storageKind={boot.store.kind} initialLockMode={boot.lockMode} />
+        <Shell store={boot.store} storageKind={boot.store.kind} initialLockMode={boot.lockMode} reload={reload} />
       </>
     )
   }

@@ -32,6 +32,18 @@ describe('useLock', () => {
     expect(reload).toHaveBeenCalledOnce()
   })
 
+  it('reports locking while saves settle, and stops when a save fails', async () => {
+    let finish
+    const settleSaves = vi.fn(() => new Promise((resolve) => { finish = resolve }))
+    const { result } = renderHook(() => useLock({ store: lockable(), reload: vi.fn(), settleSaves }))
+    expect(result.current.locking).toBe(false)
+    let pending
+    act(() => { pending = result.current.lockNow() })
+    expect(result.current.locking).toBe(true)
+    await act(async () => { finish(false); await pending })
+    expect(result.current.locking).toBe(false)
+  })
+
   it('auto-lock (force) reloads even when a save failed', async () => {
     const reload = vi.fn()
     const { result } = renderHook(() => useLock({ store: lockable(), reload, settleSaves: async () => false }))

@@ -249,3 +249,16 @@
     outline: 2px solid Highlight;
   }
 }
+
+/* The dialog's main action: the same rubric fill as the unlock screen's primary button. */
+.rb-shell .rb-lock-dialog .rb-lock-dialog__primary {
+  color: var(--page);
+  background: var(--rubric);
+  border-color: var(--rubric);
+}
+
+.rb-shell .rb-lock-dialog .rb-lock-dialog__primary:disabled {
+  color: var(--ink-faint);
+  background: transparent;
+  border-color: var(--rule-control);
+}

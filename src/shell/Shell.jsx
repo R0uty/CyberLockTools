@@ -22,6 +22,7 @@ import { resolveLink } from '../vault/links.js'
 import { engagementFolderName, engagementFor, engagementTemplate, findEngagements, findingTemplate } from '../vault/engagement.js'
 import { titleForSlug } from '../blocks/toolSlugs.js'
 import { showFeedback } from '../utils/feedback'
+import { reloadPage } from '../utils/reloadPage.js'
 import '../styles/shell/shell.css'
 
 const ReportView = lazy(() => import('../report/ReportView.jsx'))
@@ -39,7 +40,6 @@ function errorText(err, fallback) {
 }
 
 // Reloading drops every decrypted copy: React state, the editor, search and graph caches.
-const reloadPage = () => window.location.reload()
 
 // How long locking waits for saves before it gives up.
 const DAMAGED = 'Some notes could not be decrypted and are hidden.'
@@ -108,7 +108,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
   const activeNoteIdRef = useRef(null)
   const saves = useNoteSaves({ store, vault, activeNoteIdRef })
   const { drafts, flushRef, keepUnsaved, settleSaves } = saves
-  const { encrypted, canLock, lockMode, setLockMode, lockNow, setLockHeld, lockInfoChanged } = useLock({
+  const { encrypted, canLock, lockMode, setLockMode, lockNow, locking, setLockHeld, lockInfoChanged } = useLock({
     store,
     initialLockMode,
     reload,
@@ -592,7 +592,9 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
               </button>
             )}
             {encrypted && (
-              <button type="button" className="rb-button" onClick={() => lockNow()}>Lock now</button>
+              <button type="button" className="rb-button" onClick={() => lockNow()} disabled={locking} aria-busy={locking}>
+                {locking ? 'Locking…' : 'Lock now'}
+              </button>
             )}
           </div>
           {vaultsError && <p className="rb-error" role="alert">{vaultsError}</p>}
