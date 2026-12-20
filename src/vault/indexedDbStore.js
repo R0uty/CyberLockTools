@@ -1,5 +1,5 @@
 import { normalizePath } from './note.js'
-import { conflictError, createMemoryStore, nextRevision } from './store.js'
+import { byPath, conflictError, createMemoryStore, nextRevision } from './store.js'
 import { openNote, openVault, sealNote, sealVault, unlock as unlockLock } from './lockCrypto.js'
 
 /** @typedef {import('./store.js').VaultStore} VaultStore */
@@ -138,7 +138,6 @@ function putOrFlag(store, record, flags) {
 }
 
 const byCreatedAt = (a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0)
-const byPath = (a, b) => a.path.localeCompare(b.path)
 
 /**
  * @param {IDBDatabase} db

@@ -6,6 +6,9 @@ import { createMemoryStore } from '../vault/store.js'
 import { createNote } from '../vault/note.js'
 import { createNoteChannel } from '../vault/noteChannel.js'
 import { fakeChannels } from '../test/fakeChannels.js'
+import { IDBFactory } from 'fake-indexeddb'
+import { createIndexedDbStore } from '../vault/indexedDbStore.js'
+import { createLock } from '../vault/lockCrypto.js'
 
 afterEach(() => {
   cleanup()
@@ -122,6 +125,74 @@ describe('useVault', () => {
       expect((await store.getNote(one.id)).body).toBe('a [[Recon]] b')
       expect((await store.getNote(two.id)).body).toContain('[[recon|alias]]')
     })
+  })
+})
+
+describe('useVault saveNote', () => {
+  const stores = [
+    ['memory', async () => createMemoryStore()],
+    ['plain IndexedDB', () => createIndexedDbStore({ dbName: `t-${crypto.randomUUID()}`, indexedDB: new IDBFactory() })],
+    ['encrypted IndexedDB', async () => {
+      const indexedDB = new IDBFactory()
+      const plain = await createIndexedDbStore({ dbName: 'locked', indexedDB })
+      const { record, session } = await createLock('correct horse battery', { iterations: 1000, autoLockMinutes: 5 })
+      await plain.setMeta('lock', record)
+      plain._db.close()
+      return createIndexedDbStore({ dbName: 'locked', indexedDB, session })
+    }],
+  ]
+
+  for (const [name, make] of stores) {
+    it(`updates the saved note in place without reloading the vault (${name})`, async () => {
+      const store = await make()
+      const v = await store.createVault({ name: 'a', kind: 'personal' })
+      const b = await store.putNote(createNote({ vaultId: v.id, path: 'b.md', body: 'b' }))
+      await store.putNote(createNote({ vaultId: v.id, path: 'c.md', body: 'c' }))
+      const { result } = renderHook(() => useVault(store, v.id))
+      await waitFor(() => expect(result.current.loading).toBe(false))
+      const listNotes = vi.spyOn(store, 'listNotes')
+
+      await act(() => result.current.saveNote({ ...b, path: 'a.md', body: 'moved' }))
+
+      expect(listNotes).not.toHaveBeenCalled()
+      listNotes.mockRestore()
+      expect(result.current.notes).toEqual(await store.listNotes(v.id))
+      expect(result.current.notes.map((n) => n.path)).toEqual(['a.md', 'c.md'])
+    })
+  }
+
+  it('adds a saved note the list did not have yet', async () => {
+    const store = createMemoryStore()
+    const v = await store.createVault({ name: 'a', kind: 'personal' })
+    const { result } = renderHook(() => useVault(store, v.id))
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    await act(() => result.current.saveNote(createNote({ vaultId: v.id, path: 'new.md', body: 'x' })))
+    expect(result.current.notes.map((n) => n.path)).toEqual(['new.md'])
+  })
+
+  it('a reload already under way when a save lands does not bring back the old version', async () => {
+    const store = createMemoryStore()
+    const v = await store.createVault({ name: 'a', kind: 'personal' })
+    const note = await store.putNote(createNote({ vaultId: v.id, path: 'x.md', body: 'old' }))
+    const { result } = renderHook(() => useVault(store, v.id))
+    await waitFor(() => expect(result.current.loading).toBe(false))
+
+    // A reload (as from another tab's message) reads the list before the save, answers after.
+    const realList = store.listNotes.bind(store)
+    let release
+    vi.spyOn(store, 'listNotes').mockImplementationOnce(async (id) => {
+      const before = await realList(id)
+      await new Promise((r) => { release = r })
+      return before
+    })
+    let reload
+    act(() => { reload = result.current.refresh() })
+    await waitFor(() => expect(release).toBeTypeOf('function'))
+    await act(() => result.current.saveNote({ ...note, body: 'new' }))
+    release()
+    await act(() => reload)
+
+    await waitFor(() => expect(result.current.notes[0]).toMatchObject({ body: 'new', rev: 2 }))
   })
 })
 

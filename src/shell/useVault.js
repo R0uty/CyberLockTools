@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { createNote as buildNote } from '../vault/note.js'
 import { renameLinks } from '../vault/links.js'
 import { sharedNoteChannel } from '../vault/noteChannel.js'
+import { byPath } from '../vault/store.js'
 
 const UNTITLED = 'Untitled'
 
@@ -10,11 +11,15 @@ function candidatePath(folderPath, n) {
   return folderPath ? `${folderPath}/${name}` : name
 }
 
-// Loads and mutates the notes of one vault. Every write refreshes the list and tells other
-// tabs, which reload theirs when they have the same vault open.
+// Loads and mutates the notes of one vault. Every write tells other tabs, which reload their
+// list when they have the same vault open. A save puts the saved note into this tab's list
+// instead of reloading it, so autosave does not read (or decrypt) the whole vault; the
+// rarer writes reload.
 export function useVault(store, vaultId, { channel = sharedNoteChannel() } = {}) {
   const [state, setState] = useState({ vaultId: null, notes: [], error: null })
   const requestRef = useRef(0)
+  // The reload still waiting for its list, or 0.
+  const pendingRef = useRef(0)
   const deletedRef = useRef(new Set())
   const openVaultRef = useRef(vaultId)
 
@@ -33,9 +38,13 @@ export function useVault(store, vaultId, { channel = sharedNoteChannel() } = {})
         .catch(() => [])
     }
     const request = ++requestRef.current
+    pendingRef.current = request
     const isLatest = () => request === requestRef.current && vaultId === openVaultRef.current
     return Promise.resolve()
       .then(() => store.listNotes(vaultId))
+      .finally(() => {
+        if (pendingRef.current === request) pendingRef.current = 0
+      })
       .then(
         (notes) => {
           if (isLatest()) setState({ vaultId, notes, error: null })
@@ -67,6 +76,19 @@ export function useVault(store, vaultId, { channel = sharedNoteChannel() } = {})
     return refresh()
   }, [channel, vaultId, refresh])
 
+  // Puts a saved note into the open vault's list, keeping the list's order.
+  const putInList = useCallback((saved) => {
+    if (saved.vaultId !== openVaultRef.current) return
+    setState((prev) => {
+      if (prev.vaultId !== saved.vaultId || prev.error) return prev
+      const notes = prev.notes.filter((n) => n.id !== saved.id)
+      notes.push(saved)
+      return { ...prev, notes: notes.sort(byPath) }
+    })
+    // A reload that read the list before this save would put the old version back: read again.
+    if (pendingRef.current) refresh()
+  }, [refresh])
+
   const createNote = useCallback(async (folderPath = '') => {
     const folder = String(folderPath ?? '').replace(/^\/+|\/+$/g, '')
     const existing = await store.listNotes(vaultId)
@@ -95,9 +117,10 @@ export function useVault(store, vaultId, { channel = sharedNoteChannel() } = {})
     // A pending autosave can flush after a delete; never resurrect the note.
     if (deletedRef.current.has(note.id)) return note
     const saved = await store.putNote(note)
-    await written(saved.vaultId)
+    channel.announce(saved.vaultId)
+    putInList(saved)
     return saved
-  }, [store, written])
+  }, [store, channel, putInList])
 
   // Renames a note, then rewrites links to it in the other notes of the vault.
   // Resolves to `{ saved, failed }`; `failed` counts other notes that could not be updated,

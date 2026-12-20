@@ -9,6 +9,9 @@ export function conflictError() {
   return err
 }
 
+/** The order every store lists notes in, and the order a list patched in place keeps. */
+export const byPath = (a, b) => a.path.localeCompare(b.path)
+
 const revOf = (record) => (Number.isInteger(record?.rev) ? record.rev : 0)
 
 /**
@@ -73,7 +76,7 @@ export function createMemoryStore() {
     async listNotes(vaultId) {
       return [...notes.values()]
         .filter((n) => n.vaultId === vaultId)
-        .sort((a, b) => a.path.localeCompare(b.path))
+        .sort(byPath)
         .map((n) => structuredClone(n))
     },
 
