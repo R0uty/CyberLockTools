@@ -74,7 +74,7 @@ export const FLOW_GUIDANCE = {
       ]
     },
     'inspect-claims': {
-      text: 'If you started with "Start with key confusion / kid abuse": Inspect alg, kid, and key identifiers to see whether the implementation could accept a mismatched key type or attacker-controlled key lookup. Capture the original header and payload before changing claims so you can compare access decisions cleanly. If you started with "Start with alg:none / unsigned token": Confirm whether the token header already hints at alg:none or whether the server trusts unsigned tokens when the signature is removed. Capture the original header and payload before changing claims so you can compare access decisions cleanly. If you started with "Start with weak HMAC secret": Inspect the signing algorithm, issuer, and claim structure so you can judge whether an HMAC secret attack is realistic and worth cracking. Capture the original header and payload before changing claims so you can compare access decisions cleanly.',
+      text: 'If you started with "Start with key confusion / kid abuse": Inspect alg, kid, and key identifiers to see whether the implementation could accept a mismatched key type or attacker-controlled key lookup. If you started with "Start with alg:none / unsigned token": Confirm whether the token header already hints at alg:none or whether the server trusts unsigned tokens when the signature is removed. If you started with "Start with weak HMAC secret": Inspect the signing algorithm, issuer, and claim structure so you can judge whether an HMAC secret attack is realistic and worth cracking. Capture the original header and payload before changing claims so you can compare access decisions cleanly.',
       why: 'JWT weaknesses are only meaningful when the token structure, algorithm choice, and trust assumptions are understood first.',
       signal: 'Header, claims, and signature details clearly indicate what attack class is realistic for this token.',
       outcomes: [
@@ -1207,16 +1207,16 @@ export const FLOW_GUIDANCE = {
       signal: 'The chosen follow-up is directly justified by prior observed behavior and recorded evidence.',
       outcomes: [
         {
-          when: 'Continue to Input Testing'
+          when: 'Continue to input testing'
         },
         {
-          when: 'Continue to Request Tampering'
+          when: 'Continue to request tampering'
         },
         {
-          when: 'Continue to Authorization Testing'
+          when: 'Continue to authorization testing'
         },
         {
-          when: 'Continue to Session Testing'
+          when: 'Continue to session testing'
         }
       ]
     }
@@ -1291,16 +1291,16 @@ export const FLOW_GUIDANCE = {
       signal: 'The chosen follow-up is directly justified by prior observed behavior and recorded evidence.',
       outcomes: [
         {
-          when: 'Continue to Login Testing'
+          when: 'Continue to login testing'
         },
         {
-          when: 'Continue to API Testing'
+          when: 'Continue to API testing'
         },
         {
-          when: 'Continue to Authorization Testing'
+          when: 'Continue to authorization testing'
         },
         {
-          when: 'Continue to Request Tampering'
+          when: 'Continue to request tampering'
         }
       ]
     }
@@ -1386,10 +1386,10 @@ export const FLOW_GUIDANCE = {
       signal: 'The chosen follow-up is directly justified by prior observed behavior and recorded evidence.',
       outcomes: [
         {
-          when: 'Continue to Login Testing'
+          when: 'Continue to login testing'
         },
         {
-          when: 'Continue to Authorization Testing'
+          when: 'Continue to authorization testing'
         }
       ]
     }
@@ -1453,10 +1453,10 @@ export const FLOW_GUIDANCE = {
       signal: 'The chosen follow-up is directly justified by prior observed behavior and recorded evidence.',
       outcomes: [
         {
-          when: 'Continue to Request Tampering'
+          when: 'Continue to request tampering'
         },
         {
-          when: 'Continue to Response Analysis'
+          when: 'Continue to response analysis'
         }
       ]
     }
@@ -1534,10 +1534,10 @@ export const FLOW_GUIDANCE = {
       signal: 'The chosen follow-up is directly justified by prior observed behavior and recorded evidence.',
       outcomes: [
         {
-          when: 'Continue to Authorization Testing'
+          when: 'Continue to authorization testing'
         },
         {
-          when: 'Continue to Exploitation'
+          when: 'Continue to exploitation'
         }
       ]
     }
@@ -1601,10 +1601,10 @@ export const FLOW_GUIDANCE = {
       signal: 'The chosen follow-up is directly justified by prior observed behavior and recorded evidence.',
       outcomes: [
         {
-          when: 'Continue to Authorization Testing'
+          when: 'Continue to authorization testing'
         },
         {
-          when: 'Continue to Session Testing'
+          when: 'Continue to session testing'
         },
         {
           when: 'Continue to Decode Flow'
@@ -1671,10 +1671,10 @@ export const FLOW_GUIDANCE = {
       signal: 'The chosen follow-up is directly justified by prior observed behavior and recorded evidence.',
       outcomes: [
         {
-          when: 'Continue to Authorization Testing'
+          when: 'Continue to authorization testing'
         },
         {
-          when: 'Continue to Exploitation'
+          when: 'Continue to exploitation'
         }
       ]
     }
@@ -1752,7 +1752,7 @@ export const FLOW_GUIDANCE = {
       signal: 'The chosen follow-up is directly justified by prior observed behavior and recorded evidence.',
       outcomes: [
         {
-          when: 'Continue to Exploitation'
+          when: 'Continue to exploitation'
         }
       ]
     }
@@ -1898,16 +1898,16 @@ export const FLOW_GUIDANCE = {
       signal: 'The chosen follow-up is directly justified by prior observed behavior and recorded evidence.',
       outcomes: [
         {
-          when: 'Continue to Login Testing'
+          when: 'Continue to login testing'
         },
         {
-          when: 'Continue to API Testing'
+          when: 'Continue to API testing'
         },
         {
-          when: 'Continue to Discovery'
+          when: 'Continue to discovery'
         },
         {
-          when: 'Continue to Input Testing'
+          when: 'Continue to input testing'
         }
       ]
     }
@@ -1984,10 +1984,10 @@ export const FLOW_GUIDANCE = {
       signal: 'The chosen follow-up is directly justified by prior observed behavior and recorded evidence.',
       outcomes: [
         {
-          when: 'Continue to Authorization Testing'
+          when: 'Continue to authorization testing'
         },
         {
-          when: 'Continue to Exploitation'
+          when: 'Continue to exploitation'
         }
       ]
     }
@@ -2059,10 +2059,10 @@ export const FLOW_GUIDANCE = {
       signal: 'The chosen follow-up is directly justified by prior observed behavior and recorded evidence.',
       outcomes: [
         {
-          when: 'Continue to Exploitation'
+          when: 'Continue to exploitation'
         },
         {
-          when: 'Continue to Request Tampering'
+          when: 'Continue to request tampering'
         }
       ]
     }
