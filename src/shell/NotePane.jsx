@@ -121,7 +121,8 @@ export default function NotePane({
       const above = text.slice(text.lastIndexOf('\n', from - 2) + 1, Math.max(from - 1, 0))
       const at = from > 0 && !/^\s*(`{3,}|~{3,})\s*$/.test(above) ? from - 1 : from
       api.selectRange(at, at, { scrollTo: from })
-    } else api.selectRange(from, to)
+    } else if (reveal.caret) api.selectRange(to, to)
+    else api.selectRange(from, to)
     onRevealedRef.current?.(reveal.nonce)
   }, [reveal, note.id, mode, editorTick, apiRef])
 

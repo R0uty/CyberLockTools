@@ -1375,8 +1375,7 @@ body {
 
 .rb-side__guidance-label {
   margin: 10px 0 2px;
-  font-variant: small-caps;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
   color: var(--ink-faint);
 }
 
@@ -1398,7 +1397,7 @@ body {
 .rb-side__guidance-go {
   padding: 1px 6px;
   border: 1px solid var(--rule);
-  border-radius: 3px;
+  border-radius: 2px;
   background: transparent;
   color: inherit;
   font: inherit;

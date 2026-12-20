@@ -45,7 +45,7 @@ export default function FlowGuidance({ flowKey, body, cursor, onGoTo }) {
   if (!flow) return null
 
   const stageButton = (id) => (
-    <button type="button" className="rb-side__guidance-go" onClick={() => onGoTo?.(lines.get(id))}>
+    <button type="button" className="rb-side__guidance-go" aria-label={`Go to ${labelOf(flow, id)}`} onClick={() => onGoTo?.(lines.get(id))}>
       {labelOf(flow, id)}
     </button>
   )

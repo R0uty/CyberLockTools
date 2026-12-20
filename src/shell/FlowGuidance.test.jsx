@@ -28,7 +28,7 @@ describe('FlowGuidance', () => {
     expect(screen.getByText(g.text)).toBeTruthy()
     expect(screen.getByText('Why this matters')).toBeTruthy()
     expect(screen.getByText('A real signal')).toBeTruthy()
-    const button = screen.getByRole('button', { name: labelOf('decode', g.outcomes[0].next) })
+    const button = screen.getByRole('button', { name: `Go to ${labelOf('decode', g.outcomes[0].next)}` })
     fireEvent.click(button)
     expect(onGoTo).toHaveBeenCalledWith(lines.get(g.outcomes[0].next))
   })
@@ -39,7 +39,7 @@ describe('FlowGuidance', () => {
     const onGoTo = vi.fn()
     render(<FlowGuidance flowKey="decode" body={body} cursor={{ line: lines.get('result').line, text: '- [ ] Result' }} onGoTo={onGoTo} />)
     expect(await screen.findByText('Readable text')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: labelOf('decode', 'success') }))
+    fireEvent.click(screen.getByRole('button', { name: 'Go to Success' }))
     expect(onGoTo).toHaveBeenCalledWith(lines.get('success'))
   })
 
@@ -51,7 +51,7 @@ describe('FlowGuidance', () => {
     expect(await screen.findByText(FLOWS.decode.summary)).toBeTruthy()
     expect(screen.getByText('Put the cursor on a checklist item to see its guidance.')).toBeTruthy()
     for (const [id, target] of lines) {
-      fireEvent.click(screen.getByRole('button', { name: labelOf('decode', id) }))
+      fireEvent.click(screen.getByRole('button', { name: `Go to ${labelOf('decode', id)}` }))
       expect(onGoTo).toHaveBeenLastCalledWith(target)
     }
     expect(screen.getAllByRole('button')).toHaveLength(lines.size)
@@ -68,7 +68,7 @@ describe('FlowGuidance', () => {
     expect(lines.has('success')).toBe(false)
     render(<FlowGuidance flowKey="decode" body={body} cursor={{ line: lines.get('result').line, text: '- [ ] Result' }} onGoTo={() => {}} />)
     expect(await screen.findByText('Readable text')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Success' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Go to Success' })).toBeNull()
     expect(screen.getByText('Success')).toBeTruthy()
   })
 
@@ -89,7 +89,7 @@ describe('SidePane flow guidance', () => {
     expect(await screen.findByRole('heading', { name: 'Flow guidance' })).toBeTruthy()
     const headings = screen.getAllByRole('heading').map((h) => h.textContent)
     expect(headings[0]).toBe('Flow guidance')
-    fireEvent.click(screen.getByRole('button', { name: 'Decode' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Go to Decode' }))
     expect(onGoToLine).toHaveBeenCalledWith('F.md', expect.objectContaining({ line: expect.any(Number), from: expect.any(Number), to: expect.any(Number) }))
   })
 

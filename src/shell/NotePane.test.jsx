@@ -390,6 +390,13 @@ describe('SidePane', () => {
       expect(sel()).toEqual([11, 17])
     })
 
+    it('a caret reveal leaves a collapsed selection at the end of the item', async () => {
+      const onRevealed = vi.fn()
+      render(<NotePane note={note} {...props} reveal={{ ...reveal, caret: true }} onRevealed={onRevealed} />)
+      await waitFor(() => expect(onRevealed).toHaveBeenCalledWith(1))
+      expect(sel()).toEqual([17, 17])
+    })
+
     it('applies a reveal given before the lazy editor mounts', async () => {
       const onRevealed = vi.fn()
       render(<NotePane note={note} {...props} reveal={reveal} onRevealed={onRevealed} />)

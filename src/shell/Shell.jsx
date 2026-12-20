@@ -2,6 +2,7 @@ import React, { lazy, Suspense, useCallback, useEffect, useMemo, useReducer, use
 // Legacy styles and tokens first: the components below pull in shell.css, which must come after App.css.
 import '../styles/app/App.css'
 import '../styles/shell/tokens.css'
+import { nextCursor } from './cursorState.js'
 import FileTree from './FileTree.jsx'
 import NotePane from './NotePane.jsx'
 import SidePane from './SidePane.jsx'
@@ -177,7 +178,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
   const activeNoteId = activeNote?.id ?? null
   // A cursor reported for another note is stale: treat it as cleared.
   const activeCursor = cursor && cursor.noteId === activeNoteId ? cursor : null
-  const reportCursor = useCallback((noteId, line, text) => setCursor({ noteId, line, text }), [])
+  const reportCursor = useCallback((noteId, line, text) => setCursor((prev) => nextCursor(prev, noteId, line, text)), [])
 
   const openTab = useCallback((tab) => {
     dispatch({ type: 'open', tab })
@@ -242,7 +243,8 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
     revealNonceRef.current += 1
     // The item's text lets the note's reveal path find it again if the body has moved on since.
     const text = String(note.body ?? '').slice(target.from, target.to)
-    setReveal({ noteId, from: target.from, to: target.to, text, line: target.line, block: false, nonce: revealNonceRef.current })
+    // caret: land at the end of the item, not select it (a keystroke would overwrite the label).
+    setReveal({ noteId, from: target.from, to: target.to, text, line: target.line, block: false, caret: true, nonce: revealNonceRef.current })
   }
 
   // A pending reveal never outlives its note being the open one.
