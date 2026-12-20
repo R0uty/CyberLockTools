@@ -520,7 +520,7 @@ describe('NotePane revisions', () => {
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ body: 'mine', rev: 3 }))
     vi.useRealTimers()
     await waitFor(() => expect(getEditorText('Note text')).toBe('from the other tab'))
-    expect(screen.getByText('Your version was saved as “F-03 (conflict 2026-12-20 0905)”')).toBeTruthy()
+    expect(screen.getByText('Conflict copy saved')).toBeTruthy()
   })
 
   it('hands text over on close at the revision the save in flight wrote', async () => {

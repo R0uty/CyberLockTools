@@ -31,7 +31,8 @@ function openNote(note, draft, draftRev) {
   return { id: note.id, body: restored ? draft : note.body, restored, rev: restored && draftRev !== undefined ? draftRev : revOf(note) }
 }
 
-const conflictStatus = ({ copyTitle }) => `Your version was saved as “${copyTitle}”`
+// Short: the notice names the copy, and a long status would crowd the Edit/Preview switch.
+const CONFLICT_SAVED = 'Conflict copy saved'
 
 function notSaved(err) {
   return `Not saved: ${err?.message || 'unknown error'}`
@@ -154,7 +155,7 @@ export default function NotePane({
         const saved = await onSaveRef.current({ ...target, body: pending.body, rev: session.rev })
         if (saved?.conflict) {
           // Kept as a copy; the stored version is shown once nothing else is pending.
-          if (sessionRef.current === session) setStatus(conflictStatus(saved.conflict))
+          if (sessionRef.current === session) setStatus(CONFLICT_SAVED)
         } else {
           if (Number.isInteger(saved?.rev)) session.rev = saved.rev
           if (sessionRef.current === session && !pendingRef.current) setStatus(SAVED)
