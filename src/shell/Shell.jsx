@@ -14,14 +14,14 @@ import { setTheme } from './theme.js'
 import { flowTemplate, flowToolSlugs } from '../vault/flowTemplates.js'
 import { blockTextFor, buildCommands, LIBRARY, VIEW_LABELS } from './palette.js'
 import { useVault } from './useVault.js'
+import { useNoteSaves } from './useNoteSaves.js'
+import { useLock } from './useLock.js'
 import { loadWorkspace, saveWorkspace, tabKey, workspaceReducer } from './workspace.js'
 import { parseFrontmatter, sanitizeFileName, titleFromPath } from '../vault/note.js'
 import { resolveLink } from '../vault/links.js'
 import { engagementFolderName, engagementFor, engagementTemplate, findEngagements, findingTemplate } from '../vault/engagement.js'
 import { titleForSlug } from '../blocks/toolSlugs.js'
-import { announceLockChange, notSavedMessage, onLockChange, onLockSettings, startAutoLock } from '../vault/lockSession.js'
 import { showFeedback } from '../utils/feedback'
-import { conflictPath } from '../vault/conflict.js'
 import '../styles/shell/shell.css'
 
 const ReportView = lazy(() => import('../report/ReportView.jsx'))
@@ -42,32 +42,12 @@ function errorText(err, fallback) {
 const reloadPage = () => window.location.reload()
 
 // How long locking waits for saves before it gives up.
-const LOCK_WAIT_MS = 5000
-const NOT_LOCKED = 'Could not save your changes, so Rootbook did not lock. Try again.'
 const DAMAGED = 'Some notes could not be decrypted and are hidden.'
-const KEY_UNSAVED = 'Save your new recovery key first, so Rootbook did not lock.'
 
 export default function Shell({ store, storageKind, reload = reloadPage, initialLockMode = null }) {
-  const encrypted = Boolean(store.encrypted)
-  // Only the IndexedDB store can be locked; the memory store has no lockInfo.
-  const canLock = typeof store.lockInfo === 'function'
   const [workspace, dispatch] = useReducer(workspaceReducer, undefined, () => loadWorkspace())
   const [vaults, setVaults] = useState(null)
   const [vaultsError, setVaultsError] = useState(null)
-  // Which lock dialog is open: null, 'setup', 'manage', or 'change' (after a recovery-key
-  // unlock, so the dialog opens at once and asks for a new passphrase).
-  const [lockMode, setLockMode] = useState(canLock ? initialLockMode : null)
-  // Bumped when this tab or another changes a lock setting, so the auto-lock timer restarts with it.
-  const [lockInfoNonce, setLockInfoNonce] = useState(0)
-  // Set by the open note: saves pending text and waits for the save in flight.
-  const flushRef = useRef(null)
-  // Saves and renames still running, including those of notes already closed.
-  const writesRef = useRef(new Set())
-  const lockingRef = useRef(false)
-  // True while the lock dialog shows a new recovery key not yet marked saved (the old key no
-  // longer works): auto-lock pauses and Lock now refuses, so a reload cannot lose it.
-  const [lockHeld, setLockHeld] = useState(false)
-  const lockHeldRef = useRef(false)
   // null, 'backup' or 'restore': which backup dialog is open.
   const [backupMode, setBackupMode] = useState(null)
   const [newVaultOpen, setNewVaultOpen] = useState(false)
@@ -79,10 +59,6 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
   const [clientName, setClientName] = useState('')
   const [chosenEngagement, setChosenEngagement] = useState('')
   const [drawerOpen, setDrawerOpen] = useState(false)
-  // Text of notes whose save failed after they were closed, by note id. Restored when the note opens again.
-  const [drafts, setDrafts] = useState({})
-  const draftsRef = useRef(drafts)
-  const conflictCopiesRef = useRef(new Map())
   // `{ canInsert }` while the command palette is open, else null.
   const [palette, setPalette] = useState(null)
   const paletteOpenRef = useRef(false)
@@ -129,6 +105,15 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
 
   const vault = useVault(store, vaultId)
   const { notes, loading: notesLoading, error: notesError } = vault
+  const activeNoteIdRef = useRef(null)
+  const saves = useNoteSaves({ store, vault, activeNoteIdRef })
+  const { drafts, flushRef, keepUnsaved, settleSaves } = saves
+  const { encrypted, canLock, lockMode, setLockMode, lockNow, setLockHeld, lockInfoChanged } = useLock({
+    store,
+    initialLockMode,
+    reload,
+    settleSaves,
+  })
 
   // Prune only once notes are loaded for the vault the workspace points at.
   useEffect(() => {
@@ -148,156 +133,15 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
     showFeedback(DAMAGED, 'error')
   }, [store, vaults, notes])
 
-  // Saves pending text, waits for every save in flight, then tries once more to save the
-  // drafts of closed notes whose save failed (a reload would drop them), all within
-  // LOCK_WAIT_MS. Resolves true when everything saved, `{ unsaved: [titles] }` when only
-  // closed-note drafts would not save, else false.
-  const settleSaves = async () => {
-    const earlier = [...writesRef.current]
-    let timer
-    const timeout = new Promise((resolve) => {
-      timer = setTimeout(() => resolve(false), LOCK_WAIT_MS)
-    })
-    const work = (async () => {
-      let flushed
-      try {
-        flushed = (await flushRef.current?.()) !== false
-      } catch {
-        flushed = false
-      }
-      const results = await Promise.allSettled([...earlier, ...writesRef.current])
-      if (!flushed) return false
-      // A save that failed just now hands its text over as a draft a moment later.
-      await new Promise((resolve) => setTimeout(resolve, 0))
-      const unsaved = await saveDrafts()
-      if (unsaved.length > 0) return { unsaved }
-      return results.every((result) => result.status === 'fulfilled')
-    })()
-    try {
-      return await Promise.race([work, timeout])
-    } finally {
-      clearTimeout(timer)
-    }
-  }
-
-  // Saves each closed note's draft once; resolves to the titles of those that would not save.
-  // The open note's draft is left to its pane, whose text may be newer.
-  const saveDrafts = async () => {
-    const openId = flushRef.current ? activeNoteIdRef.current : null
-    const ids = Object.keys(draftsRef.current).filter((id) => id !== openId)
-    const titles = await Promise.all(ids.map(async (id) => {
-      const draft = draftsRef.current[id]
-      if (draft === undefined) return null
-      let note = null
-      try {
-        note = await store.getNote(id)
-        if (!note) {
-          // Deleted meanwhile: there is nothing left to restore the draft into.
-          updateDrafts(withoutDraft(id))
-          return null
-        }
-        // Against the revision the draft was typed on: a newer one makes it a conflict copy.
-        await saveNote({ ...note, body: draft.body, rev: draft.rev })
-        return null
-      } catch {
-        return note ? titleFromPath(note.path) : 'Note'
-      }
-    }))
-    return titles.filter((title) => title !== null)
-  }
-
-  // Saves what was just typed, tells other tabs, then reloads into the unlock screen.
-  // Lock now stays open when a save fails or takes too long, so no text is dropped;
-  // auto-lock (`force`) locks after the bounded wait whatever happened.
-  const lockNow = async ({ force = false } = {}) => {
-    if (lockingRef.current) return
-    if (lockHeldRef.current) {
-      if (!force) showFeedback(KEY_UNSAVED, 'error')
-      return
-    }
-    lockingRef.current = true
-    const saved = await settleSaves()
-    if (saved !== true && !force) {
-      lockingRef.current = false
-      showFeedback(saved?.unsaved ? notSavedMessage(saved.unsaved, 'lock') : NOT_LOCKED, 'error')
-      return
-    }
-    announceLockChange()
-    reload()
-  }
-
   // "Back up vault first" in the lock dialog: close it and open the backup dialog.
   const openBackupFromLock = () => {
     setLockMode(null)
     setBackupMode('backup')
   }
 
-  const reloadRef = useRef(reload)
-  const lockNowRef = useRef(null)
   useEffect(() => {
-    reloadRef.current = reload
-    lockNowRef.current = lockNow
-    lockHeldRef.current = lockHeld
     modalOpenRef.current = Boolean(lockMode || backupMode)
   })
-
-  // Another tab locked, or turned the lock on or off: reload so this tab never writes in the old
-  // mode. Its own pending saves get the bounded wait first; it reloads whatever happened, and
-  // never announces again (that would bounce between tabs).
-  // While a new recovery key is unsaved the reload waits (pendingFollowRef) until it is released:
-  // the old key no longer works, so reloading now would lose the only copy of the new one.
-  const followRef = useRef(null)
-  const followingRef = useRef(false)
-  const pendingFollowRef = useRef(false)
-  useEffect(() => {
-    followRef.current = async () => {
-      if (lockHeldRef.current) {
-        pendingFollowRef.current = true
-        return
-      }
-      if (followingRef.current) return
-      followingRef.current = true
-      lockingRef.current = true
-      try {
-        await settleSaves()
-      } catch {
-        // Reload anyway: the lock changed under this tab.
-      }
-      reloadRef.current()
-    }
-  })
-  useEffect(() => onLockChange(() => followRef.current?.()), [])
-  useEffect(() => {
-    if (lockHeld || !pendingFollowRef.current) return
-    pendingFollowRef.current = false
-    followRef.current?.()
-  }, [lockHeld])
-  // Another tab changed the passphrase, recovery key or auto-lock time: the vault secret is the
-  // same, so keep running and only restart the auto-lock timer with the stored time.
-  useEffect(() => onLockSettings(() => setLockInfoNonce((n) => n + 1)), [])
-
-  useEffect(() => {
-    // Paused while a new recovery key is unsaved; a fresh timer starts once it is released.
-    if (!encrypted || typeof store.lockInfo !== 'function' || lockHeld) return undefined
-    let live = true
-    let stop = () => {}
-    store.lockInfo().then(
-      (info) => {
-        if (!live) return
-        stop = startAutoLock({
-          minutes: info?.autoLockMinutes ?? 0,
-          onIdle: () => {
-            if (!lockHeldRef.current) lockNowRef.current?.({ force: true })
-          },
-        })
-      },
-      () => {},
-    )
-    return () => {
-      live = false
-      stop()
-    }
-  }, [store, encrypted, lockInfoNonce, lockHeld])
 
   const notesById = useMemo(() => new Map(notes.map((note) => [note.id, note])), [notes])
 
@@ -326,7 +170,6 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
 
   const activeTab = workspace.tabs.find((tab) => tabKey(tab) === workspace.activeKey) ?? null
   const activeNote = activeTab?.kind === 'note' ? notesById.get(activeTab.noteId) ?? null : null
-  const activeNoteIdRef = useRef(null)
   useEffect(() => {
     activeNoteIdRef.current = activeNote?.id ?? null
   })
@@ -643,91 +486,16 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
     [palette, notes, vaultId, encrypted, canLock],
   )
 
-  const updateDrafts = (change) => {
-    draftsRef.current = change(draftsRef.current)
-    setDrafts(draftsRef.current)
-  }
-
-  const withoutDraft = (noteId) => (current) => {
-    if (!(noteId in current)) return current
-    const { [noteId]: _dropped, ...rest } = current
-    return rest
-  }
-
-  // A draft remembers the revision its text is based on.
-  const keepUnsaved = (note, body) => {
-    updateDrafts((current) => ({ ...current, [note.id]: { body, rev: note.rev } }))
-  }
-
-  // Lock now waits for these before it reloads.
-  const track = (promise) => {
-    const writes = writesRef.current
-    writes.add(promise)
-    const done = () => writes.delete(promise)
-    promise.then(done, done)
-    return promise
-  }
-
-  // Text that clashed with a newer version (or a deletion) in another tab is kept as a new
-  // note next to it. Resolves with the stored note (or the given one, if deleted) marked
-  // `conflict: { copyTitle, deleted }`.
-  // Text typed on while a clashing save ran clashes again with the same stored version:
-  // it updates the copy already made for that version (`noteId:rev` → copy), with no new notice.
-  const keepConflictCopy = async (note) => {
-    const stored = await store.getNote(note.id)
-    const key = `${note.id}:${stored ? stored.rev : 'deleted'}`
-    const earlier = conflictCopiesRef.current.get(key)
-    const result = (copyTitle) => ({ ...(stored ?? note), conflict: { copyTitle, deleted: !stored } })
-    if (earlier) {
-      try {
-        const updated = await vault.saveNote({ ...earlier, body: note.body })
-        conflictCopiesRef.current.set(key, updated)
-        return result(titleFromPath(updated.path))
-      } catch {
-        // The copy changed or went away meanwhile: make a new one.
-      }
-    }
-    const now = new Date()
-    let copy = null
-    for (let n = 1; !copy; n += 1) {
-      try {
-        copy = await vault.createNoteAt(conflictPath(note.path, now, n), note.body, note.vaultId)
-      } catch (err) {
-        if (err?.code !== 'PATH_TAKEN' || n >= 50) throw err
-      }
-    }
-    conflictCopiesRef.current.set(key, copy)
-    const copyTitle = titleFromPath(copy.path)
-    const what = stored ? 'changed' : 'deleted'
-    showFeedback(`“${titleFromPath(note.path)}” was ${what} in another tab. Your version was saved as “${copyTitle}”.`, 'error', 8000)
-    return result(copyTitle)
-  }
-
-  // A save clears the draft only if no newer draft was kept while it ran.
-  const saveNote = async (note) => {
-    const draftAtStart = draftsRef.current[note.id]
-    const saved = await track(Promise.resolve().then(() => vault.saveNote(note)).catch((err) => {
-      if (err?.code !== 'CONFLICT') throw err
-      return keepConflictCopy(note)
-    }))
-    if (draftAtStart !== undefined && draftsRef.current[note.id] === draftAtStart) {
-      updateDrafts(withoutDraft(note.id))
-    }
-    return saved
-  }
-
   const renameNote = async (note, path) => {
     setShellError(null)
-    const { saved, failed } = await track(
-      Promise.resolve().then(() => vault.renameNote(note, path, new Set(Object.keys(draftsRef.current)))),
-    )
+    const { saved, failed } = await saves.renameNote(note, path)
     if (failed > 0) setShellError(`Renamed, but links in ${failed} notes could not be updated`)
     return saved
   }
 
   const deleteNote = async (note) => {
     await vault.deleteNote(note)
-    updateDrafts(withoutDraft(note.id))
+    saves.forgetDraft(note.id)
     dispatch({ type: 'close', key: tabKey({ kind: 'note', noteId: note.id }) })
   }
 
@@ -984,7 +752,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
                   note={activeNote}
                   draft={drafts[activeNote.id]?.body}
                   draftRev={drafts[activeNote.id]?.rev}
-                  onSave={saveNote}
+                  onSave={saves.saveNote}
                   onRename={renameNote}
                   onDelete={deleteNote}
                   onUnsaved={keepUnsaved}
@@ -1076,7 +844,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
             store={store}
             onClose={() => setLockMode(null)}
             onBackup={vaultId ? openBackupFromLock : undefined}
-            onLockInfoChange={() => setLockInfoNonce((n) => n + 1)}
+            onLockInfoChange={lockInfoChanged}
             onRecordsRemoved={loadVaults}
             beforeChange={settleSaves}
             onHoldLock={setLockHeld}

@@ -1,0 +1,56 @@
+/* @vitest-environment jsdom */
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, renderHook } from '@testing-library/react'
+import { useLock } from './useLock.js'
+
+afterEach(() => {
+  cleanup()
+})
+
+const lockable = (extra = {}) => ({ encrypted: true, lockInfo: async () => ({ autoLockMinutes: 0 }), ...extra })
+
+describe('useLock', () => {
+  it('Lock now reloads once every save has settled', async () => {
+    const reload = vi.fn()
+    const settleSaves = vi.fn(async () => true)
+    const { result } = renderHook(() => useLock({ store: lockable(), reload, settleSaves }))
+    await act(() => result.current.lockNow())
+    expect(settleSaves).toHaveBeenCalledOnce()
+    expect(reload).toHaveBeenCalledOnce()
+  })
+
+  it('Lock now stays open when a save fails, and can be tried again', async () => {
+    const reload = vi.fn()
+    const settleSaves = vi.fn(async () => false)
+    const { result } = renderHook(() => useLock({ store: lockable(), reload, settleSaves }))
+    await act(() => result.current.lockNow())
+    expect(reload).not.toHaveBeenCalled()
+    settleSaves.mockResolvedValue(true)
+    await act(() => result.current.lockNow())
+    expect(reload).toHaveBeenCalledOnce()
+  })
+
+  it('auto-lock (force) reloads even when a save failed', async () => {
+    const reload = vi.fn()
+    const { result } = renderHook(() => useLock({ store: lockable(), reload, settleSaves: async () => false }))
+    await act(() => result.current.lockNow({ force: true }))
+    expect(reload).toHaveBeenCalledOnce()
+  })
+
+  it('refuses to lock while a new recovery key is unsaved', async () => {
+    const reload = vi.fn()
+    const settleSaves = vi.fn(async () => true)
+    const { result } = renderHook(() => useLock({ store: lockable(), reload, settleSaves }))
+    act(() => result.current.setLockHeld(true))
+    await act(() => result.current.lockNow())
+    expect(settleSaves).not.toHaveBeenCalled()
+    expect(reload).not.toHaveBeenCalled()
+  })
+
+  it('a store without lockInfo cannot lock and opens no lock dialog', () => {
+    const { result } = renderHook(() => useLock({ store: {}, initialLockMode: 'change', reload: vi.fn(), settleSaves: vi.fn() }))
+    expect(result.current.canLock).toBe(false)
+    expect(result.current.encrypted).toBe(false)
+    expect(result.current.lockMode).toBe(null)
+  })
+})
