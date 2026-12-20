@@ -12,6 +12,9 @@ function loadGuidance() {
     loading = import('../data/flowGuidance.js').then((mod) => {
       loaded = mod.FLOW_GUIDANCE
       return loaded
+    }, (err) => {
+      loading = null // let a later mount try again
+      throw err
     })
   }
   return loading

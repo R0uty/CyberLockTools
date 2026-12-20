@@ -1,10 +1,8 @@
-import React, { Suspense, useMemo } from 'react'
+import React, { useMemo } from 'react'
 import { buildBacklinks, closesFence, openFence } from '../vault/links.js'
+import FlowGuidance from './FlowGuidance.jsx'
 import { parseFrontmatter, titleFromPath } from '../vault/note.js'
 import '../styles/shell/shell.css'
-
-// Lazy, so the flow definitions stay out of the startup bundle.
-const FlowGuidance = React.lazy(() => import('./FlowGuidance.jsx'))
 
 const HIDDEN_PROPERTIES = new Set(['snapshot'])
 const HEADING = /^(#{1,2})\s+(.+?)\s*#*\s*$/
@@ -47,14 +45,12 @@ export default function SidePane({ note, notes = [], onOpenNote, cursor = null, 
   return (
     <aside className="rb-side" aria-label="Note details">
       {flowKey && note && (
-        <Suspense fallback={null}>
-          <FlowGuidance
-            flowKey={flowKey}
-            body={note.body}
-            cursor={cursor}
-            onGoTo={(target) => onGoToLine?.(note.id, target)}
-          />
-        </Suspense>
+        <FlowGuidance
+          flowKey={flowKey}
+          body={note.body}
+          cursor={cursor}
+          onGoTo={(target) => onGoToLine?.(note.id, target)}
+        />
       )}
       <section className="rb-side__section">
         <h2 className="rb-side__heading">Properties</h2>
