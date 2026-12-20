@@ -1,6 +1,6 @@
 # ADR-0001: Redesign as Rootbook, a local-first security workbook
 
-**Status:** Proposed
+**Status:** Accepted (direction A, built through phase 3a; see "As built" for where the stack differs)
 **Date:** 2026-12-08
 **Deciders:** r0uty
 
@@ -91,6 +91,23 @@ B is easiest to build, but it trades away the one property that sets the product
 | Graph view | d3-force on canvas | Backlink graph per vault |
 | Sync (phase 3) | WebCrypto AES-GCM per note. Vault key wrapped by a key derived with Argon2id. Server: Postgres for routing metadata plus object storage for ciphertext. | The server never sees plaintext |
 | Auth (phase 3) | Passkeys (WebAuthn) first, email magic link as fallback | No passwords to leak |
+
+## As built (2026-12-20)
+
+Phases 0 to 3a shipped with option A, but several stack choices above changed on the way. The table records what the code uses and why, so the proposed stack is not read as current.
+
+| Concern | Proposed | Built | Why it changed |
+|---|---|---|---|
+| Local store | SQLite-WASM on OPFS | IndexedDB directly, behind the `VaultStore` interface (`src/vault/store.js`), with shared contract tests for the memory and IndexedDB stores | Enough for vaults of hundreds of notes, and no WASM download. SQLite stays possible behind the same interface. |
+| State | Zustand | React state and hooks (`useVault`, a workspace reducer) | No state needed to live outside React, since nothing runs in a worker. |
+| Search | SQLite FTS5 in a Web Worker | Exact, in-memory search over the open vault (`src/search/searchNotes.js`) | Fast enough at the sizes in use, and needs no index to keep in step. |
+| Graph view | d3-force on canvas | Own seeded force layout drawn as SVG, in a lazy Graph tab, capped at 1500 notes | No dependency, and dots are real elements for focus and keyboard use. |
+| Key derivation | Argon2id | PBKDF2-SHA256, 600,000 iterations (WebCrypto) for the encrypted backup and the vault lock | Built into every browser; Argon2id needs a WASM dependency. Revisit for sync. |
+| Encryption at rest | Only for sync | Opt-in vault lock: every vault and note sealed with AES-256-GCM in IndexedDB | Pentest notes are sensitive on disk too, not only on a server. |
+| Folder export | A plain folder of `.md` files | A dated `.zip` of the vault's Markdown in its folders, from an own stored-only zip writer | Browsers download files, not folders. |
+| Edits in two tabs | Not planned | Each note has a revision; a stale save becomes a "(conflict …)" copy, and tabs announce changes on a `BroadcastChannel` | Needed before sync; also fixed silent overwrites between tabs. |
+
+Sync and accounts (phase 3b) are still open; the hosting comparison is ADR-0002.
 
 ## Consequences
 

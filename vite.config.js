@@ -1,6 +1,9 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
+// Coverage instrumentation slows code down, so timing checks are skipped in a coverage run.
+const coverageRun = process.argv.includes('--coverage')
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
@@ -16,6 +19,7 @@ export default defineConfig({
     include: ['src/**/*.test.{js,jsx}'],
     setupFiles: ['src/test/setup.js'],
     environment: 'node',
+    env: { RB_COVERAGE: coverageRun ? '1' : '' },
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html'],
@@ -23,13 +27,22 @@ export default defineConfig({
         'src/utils/**/*.js',
         'src/pages/FlowMap.jsx',
         'src/pages/flowMapMachine.js',
-        'src/pages/ToolGuides.jsx'
+        'src/pages/ToolGuides.jsx',
+        // Encryption, backup and export: what a regression would cost most.
+        'src/vault/**/*.{js,jsx}',
+        'src/backup/**/*.{js,jsx}',
+        'src/export/**/*.{js,jsx}'
       ],
+      exclude: ['**/*.test.{js,jsx}', 'src/vault/storeContract.js'],
       thresholds: {
         statements: 70,
         branches: 50,
         functions: 55,
         lines: 70,
+        // Set a little under the coverage these had on 2026-12-20, so shrinking tests fail CI.
+        'src/vault/**': { statements: 95, branches: 88, functions: 92, lines: 95 },
+        'src/backup/**': { statements: 90, branches: 88, functions: 85, lines: 90 },
+        'src/export/**': { statements: 98, branches: 80, functions: 98, lines: 98 },
       }
     }
   }

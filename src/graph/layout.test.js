@@ -112,7 +112,8 @@ describe('layoutGraph', () => {
     const graph = linkedGraph(1500, 2000)
     const start = performance.now()
     const map = layoutGraph(graph, OPTS)
-    expect(performance.now() - start).toBeLessThan(1500)
+    // Coverage instrumentation makes this several times slower; `npm test` still checks it.
+    if (!process.env.RB_COVERAGE) expect(performance.now() - start).toBeLessThan(1500)
     expect(map.size).toBe(1500)
     for (const p of map.values()) expect(inBounds(p, OPTS)).toBe(true)
   })
