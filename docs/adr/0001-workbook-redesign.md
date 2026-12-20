@@ -11,7 +11,7 @@ R0uty's Cyber Lab (repo: CyberLockTools) is a React 19 + Vite SPA with five loos
 | Today | Count | Where |
 |---|---|---|
 | In-browser tools and payload generators | 40 | `src/tools`, logic in `src/utils` (pure, tested) |
-| Flow Map testing workflows | 26 | `src/data/flowMapConfig.js`, `src/pages/flowMapMachine.js` |
+| Flow Map testing workflows | 26 | `src/data/flowMapConfig.js` (FLOWS), `src/data/flowGuidance.js`, `src/shell/FlowGuidance.jsx` |
 | Pentest tool guides | 19 | `src/data/toolGuides.js` |
 | Agent skills | 51 | `src/pages/Skills.jsx` |
 | Lab Notes case files | n/a | localStorage, `src/pages/LabNotes.jsx` |
