@@ -73,6 +73,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
   const leftRef = useRef(null)
   // The hit to select in a note: `{ noteId, from, to, text, line, nonce }`; cleared once applied.
   const [reveal, setReveal] = useState(null)
+  const [cursor, setCursor] = useState(null)
   const revealNonceRef = useRef(0)
 
   const loadVaults = useCallback(() => (
@@ -173,6 +174,10 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
   useEffect(() => {
     activeNoteIdRef.current = activeNote?.id ?? null
   })
+  const activeNoteId = activeNote?.id ?? null
+  // A cursor reported for another note is stale: treat it as cleared.
+  const activeCursor = cursor && cursor.noteId === activeNoteId ? cursor : null
+  const reportCursor = useCallback((noteId, line, text) => setCursor({ noteId, line, text }), [])
 
   const openTab = useCallback((tab) => {
     dispatch({ type: 'open', tab })
@@ -767,6 +772,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
                   linkNotes={notes}
                   reveal={reveal}
                   onRevealed={onRevealed}
+                  onCursorLine={reportCursor}
                 />
               ) : null}
               {activeTab.kind === 'note' && !activeNote ? (
@@ -820,7 +826,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
 
       {showSide && (
         <div className="rb-right">
-          <SidePane note={activeNote} notes={notes} onOpenNote={openNote} />
+          <SidePane note={activeNote} notes={notes} onOpenNote={openNote} cursor={activeCursor} />
         </div>
       )}
 

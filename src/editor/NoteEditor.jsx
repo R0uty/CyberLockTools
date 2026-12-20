@@ -56,7 +56,7 @@ function insertAsBlock(view, text) {
   })
 }
 
-export default function NoteEditor({ value, onChange, apiRef, onOpenTool, onOpenLink, linkNotes, extensions, label, onReady }) {
+export default function NoteEditor({ value, onChange, apiRef, onOpenTool, onOpenLink, linkNotes, extensions, label, onReady, onCursorLine }) {
   const hostRef = useRef(null)
   const viewRef = useRef(null)
   const onChangeRef = useRef(onChange)
@@ -66,6 +66,8 @@ export default function NoteEditor({ value, onChange, apiRef, onOpenTool, onOpen
   const initialRef = useRef({ value, extensions, label, canOpenTool: Boolean(onOpenTool) })
   const emittedRef = useRef([])
   const onReadyRef = useRef(onReady)
+  const onCursorLineRef = useRef(onCursorLine)
+  const lastCursorRef = useRef(null)
 
   useEffect(() => {
     onChangeRef.current = onChange
@@ -73,10 +75,19 @@ export default function NoteEditor({ value, onChange, apiRef, onOpenTool, onOpen
     onOpenLinkRef.current = onOpenLink
     linkNotesRef.current = linkNotes
     onReadyRef.current = onReady
+    onCursorLineRef.current = onCursorLine
   })
 
   useEffect(() => {
     const { value: initial, extensions: extra, label: initialLabel, canOpenTool } = initialRef.current
+    // Called only when the cursor's line number or that line's text differs from the last report.
+    const reportCursorLine = (state) => {
+      const line = state.doc.lineAt(state.selection.main.head)
+      const last = lastCursorRef.current
+      if (last && last.line === line.number && last.text === line.text) return
+      lastCursorRef.current = { line: line.number, text: line.text }
+      onCursorLineRef.current?.(line.number, line.text)
+    }
     const view = new EditorView({
       parent: hostRef.current,
       state: EditorState.create({
@@ -104,12 +115,15 @@ export default function NoteEditor({ value, onChange, apiRef, onOpenTool, onOpen
               if (emitted.length > MAX_UNECHOED) emitted.shift()
               onChangeRef.current(text)
             }
+            if (update.docChanged || update.selectionSet) reportCursorLine(update.state)
           }),
           ...(extra || []),
         ],
       }),
     })
     viewRef.current = view
+    lastCursorRef.current = null
+    reportCursorLine(view.state)
     return () => {
       view.destroy()
       viewRef.current = null

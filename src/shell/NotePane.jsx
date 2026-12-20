@@ -39,7 +39,7 @@ function notSaved(err) {
 }
 
 export default function NotePane({
-  note, draft, draftRev, onSave, onRename, onDelete, onUnsaved, editorApiRef, onOpenTool, onOpenLink, onOpenReport, linkExists, linkNotes, autosaveMs = 400, reveal, onRevealed,
+  note, draft, draftRev, onSave, onRename, onDelete, onUnsaved, editorApiRef, onOpenTool, onOpenLink, onOpenReport, linkExists, linkNotes, autosaveMs = 400, reveal, onRevealed, onCursorLine,
   // Shell's handle to save now before locking: set to `() => Promise<void>` while mounted.
   flushRef: lockFlushRef,
 }) {
@@ -452,6 +452,7 @@ export default function NotePane({
             onReady={() => setEditorTick((n) => n + 1)}
             onOpenTool={onOpenTool}
             onOpenLink={onOpenLink}
+            onCursorLine={onCursorLine ? (line, text) => onCursorLine(note.id, line, text) : undefined}
             linkNotes={linkNotes}
             label="Note text"
           />

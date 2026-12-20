@@ -561,4 +561,13 @@ describe('NotePane revisions', () => {
     unmount()
     await waitFor(() => expect(onUnsaved).toHaveBeenCalledWith(expect.objectContaining({ id: 'n1', rev: 3 }), 'typed', expect.any(Error)))
   })
+
+  it('reports the cursor line with the note id', async () => {
+    const onCursorLine = vi.fn()
+    render(<NotePane note={{ ...base, body: 'abc\n- [ ] Decode' }} onSave={vi.fn()} onRename={vi.fn()} onDelete={vi.fn()} onCursorLine={onCursorLine} />)
+    await screen.findByLabelText('Note text')
+    expect(onCursorLine).toHaveBeenCalledWith('n1', 1, 'abc')
+    act(() => { getEditorView('Note text').dispatch({ selection: { anchor: 6 } }) })
+    expect(onCursorLine).toHaveBeenLastCalledWith('n1', 2, '- [ ] Decode')
+  })
 })

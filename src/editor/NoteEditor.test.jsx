@@ -197,4 +197,32 @@ describe('NoteEditor', () => {
     expect(onChange).toHaveBeenLastCalledWith('- [x] a\n\nend')
     expect(getEditorView('Note text').state.selection.main.head).toBe(before)
   })
+
+  describe('onCursorLine', () => {
+    it('reports the cursor line once at mount, then on line or text changes only', () => {
+      const onCursorLine = vi.fn()
+      render(<NoteEditor value={'abc\n- [ ] Decode'} onChange={() => {}} label="Note text" onCursorLine={onCursorLine} />)
+      expect(onCursorLine).toHaveBeenCalledTimes(1)
+      expect(onCursorLine).toHaveBeenLastCalledWith(1, 'abc')
+      const view = getEditorView('Note text')
+      act(() => { view.dispatch({ changes: { from: 3, insert: 'd' } }) })
+      expect(onCursorLine).toHaveBeenCalledTimes(2)
+      expect(onCursorLine).toHaveBeenLastCalledWith(1, 'abcd')
+      // An edit on another line does not change the cursor line.
+      act(() => { view.dispatch({ changes: { from: view.state.doc.length, insert: '!' }, selection: { anchor: 1 } }) })
+      expect(onCursorLine).toHaveBeenCalledTimes(2)
+    })
+
+    it('reports a move to another line, and not a repeated selection', () => {
+      const onCursorLine = vi.fn()
+      render(<NoteEditor value={'abc\n- [ ] Decode'} onChange={() => {}} label="Note text" onCursorLine={onCursorLine} />)
+      const view = getEditorView('Note text')
+      act(() => { view.dispatch({ selection: { anchor: 6 } }) })
+      expect(onCursorLine).toHaveBeenCalledTimes(2)
+      expect(onCursorLine).toHaveBeenLastCalledWith(2, '- [ ] Decode')
+      act(() => { view.dispatch({ selection: { anchor: 6 } }) })
+      act(() => { view.dispatch({ selection: { anchor: 8 } }) })
+      expect(onCursorLine).toHaveBeenCalledTimes(2)
+    })
+  })
 })
