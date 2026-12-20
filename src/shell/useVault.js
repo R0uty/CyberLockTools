@@ -84,9 +84,10 @@ export function useVault(store, vaultId, { channel = sharedNoteChannel() } = {})
     }
   }, [store, vaultId, written])
 
-  const createNoteAt = useCallback(async (path, body = '') => {
-    const saved = await store.putNote(buildNote({ vaultId, path, body }))
-    await written()
+  // `inVault` defaults to the open vault.
+  const createNoteAt = useCallback(async (path, body = '', inVault = vaultId) => {
+    const saved = await store.putNote(buildNote({ vaultId: inVault, path, body }))
+    await written(inVault)
     return saved
   }, [store, vaultId, written])
 

@@ -1066,6 +1066,20 @@ describe('Shell lock', () => {
     }
   })
 
+  it('a closed note’s draft that another tab overtook is kept as a conflict copy on Lock now', async () => {
+    const store = encryptedStore()
+    const reload = vi.fn()
+    const { note, control } = await closedNoteWithFailedDraft(store, reload)
+    control.failing = false
+    const stored = await store.getNote(note.id)
+    await store.putNote({ ...stored, body: '# F-03 from the other tab' })
+    fireEvent.click(screen.getByRole('button', { name: 'Lock now' }))
+    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1))
+    expect((await store.getNote(note.id)).body).toBe('# F-03 from the other tab')
+    const copy = (await store.listNotes(note.vaultId)).find((n) => n.path.startsWith('F-03 (conflict '))
+    expect(copy.body).toBe('closed draft text')
+  })
+
   it('auto-lock still locks when a closed note’s draft will not save', async () => {
     const store = encryptedStore(1)
     const reload = vi.fn()
@@ -1437,5 +1451,49 @@ describe('Shell lock', () => {
     expect(reload).not.toHaveBeenCalled()
     expect((await openVaultStore({ dbName, indexedDB: factory })).locked).toBe(true)
     expect(getEditorText('Note text')).toBe('must not be lost')
+  })
+
+  describe('another tab changed the open note', () => {
+    function feedbackMessages() {
+      const seen = []
+      const onFeedback = (event) => seen.push(event.detail.message)
+      window.addEventListener('app-feedback', onFeedback)
+      return { seen, stop: () => window.removeEventListener('app-feedback', onFeedback) }
+    }
+
+    it('keeps the clashing text as a conflict copy and shows the newer version', async () => {
+      const { store, v } = await setup()
+      fireEvent.click(await screen.findByRole('treeitem', { name: 'F-03' }))
+      await screen.findByLabelText('Note text')
+      const [stored] = await store.listNotes(v.id)
+      await store.putNote({ ...stored, body: '# F-03 from the other tab' })
+      const feedback = feedbackMessages()
+      setEditorText('Note text', 'my unsaved text')
+      await waitFor(async () => expect((await store.listNotes(v.id)).length).toBe(2))
+      const notes = await store.listNotes(v.id)
+      const copy = notes.find((n) => n.id !== stored.id)
+      expect(copy.path).toMatch(/^Findings\/F-03 \(conflict \d{4}-\d\d-\d\d \d{4}\)\.md$/)
+      expect(copy.body).toBe('my unsaved text')
+      expect((await store.getNote(stored.id)).body).toBe('# F-03 from the other tab')
+      await waitFor(() => expect(getEditorText('Note text')).toBe('# F-03 from the other tab'))
+      expect(feedback.seen[0]).toMatch(/^“F-03” was changed in another tab\. Your version was saved as “F-03 \(conflict /)
+      feedback.stop()
+    })
+
+    it('keeps text typed into a note deleted in another tab', async () => {
+      const { store, v } = await setup()
+      fireEvent.click(await screen.findByRole('treeitem', { name: 'F-03' }))
+      await screen.findByLabelText('Note text')
+      const [stored] = await store.listNotes(v.id)
+      await store.deleteNote(stored.id)
+      const feedback = feedbackMessages()
+      setEditorText('Note text', 'still mine')
+      await waitFor(async () => expect((await store.listNotes(v.id)).length).toBe(1))
+      const [copy] = await store.listNotes(v.id)
+      expect(copy.id).not.toBe(stored.id)
+      expect(copy.body).toBe('still mine')
+      expect(feedback.seen[0]).toMatch(/^“F-03” was deleted in another tab\./)
+      feedback.stop()
+    })
   })
 })

@@ -48,7 +48,7 @@ The same applies to:
 - text saved when a note is closed, and
 - drafts of closed notes. Each draft keeps the revision it was based on.
 
-Renaming a note from the tree first saves the open note's pending text, so the link rewrite does not clash with it.
+A rename sends the pane's base revision too, so renaming over a newer version fails with the conflict message instead of overwriting it. Only the open note can be renamed, so the link rewrites in other notes never meet unsaved text in this tab.
 
 ## Threat model note
 

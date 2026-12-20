@@ -42,6 +42,7 @@ The tools themselves, the flows and the reference library are public and need no
   - Auto-lock saves pending edits first, but if that save fails it locks anyway, so an unsaved draft can be lost.
   - Record counts, sizes, ids and which vault a note belongs to stay visible.
   - The old Lab Notes page cannot save snapshots while the lock is on, because they would be plain text in `localStorage`.
+  - Each note's revision number (how many times it was saved) is stored in plain text beside its sealed record, so a save can be checked against it without decrypting. It is not authenticated: changing it can only cause a needless conflict copy or let one stale save through, never reveal or alter note text.
   - If the passphrase and the recovery key are both lost, every note in this browser is gone. Rootbook cannot recover it, by design.
 - PBKDF2 is weaker than Argon2id against an attacker with GPUs. A 12-character minimum and the advice to use several random words are the mitigation.
 - The backup file reveals its approximate size, so roughly how much is in the vault.

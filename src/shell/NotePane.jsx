@@ -23,22 +23,27 @@ function folderOf(path) {
   return index === -1 ? '' : path.slice(0, index + 1)
 }
 
-function openNote(note, draft) {
+const revOf = (note) => (Number.isInteger(note?.rev) ? note.rev : 0)
+
+// `rev` is the revision the opened text is based on: a restored draft's own, else the note's.
+function openNote(note, draft, draftRev) {
   const restored = draft !== undefined
-  return { id: note.id, body: restored ? draft : note.body, restored }
+  return { id: note.id, body: restored ? draft : note.body, restored, rev: restored && draftRev !== undefined ? draftRev : revOf(note) }
 }
+
+const conflictStatus = ({ copyTitle }) => `Your version was saved as “${copyTitle}”`
 
 function notSaved(err) {
   return `Not saved: ${err?.message || 'unknown error'}`
 }
 
 export default function NotePane({
-  note, draft, onSave, onRename, onDelete, onUnsaved, editorApiRef, onOpenTool, onOpenLink, onOpenReport, linkExists, linkNotes, autosaveMs = 400, reveal, onRevealed,
+  note, draft, draftRev, onSave, onRename, onDelete, onUnsaved, editorApiRef, onOpenTool, onOpenLink, onOpenReport, linkExists, linkNotes, autosaveMs = 400, reveal, onRevealed,
   // Shell's handle to save now before locking: set to `() => Promise<void>` while mounted.
   flushRef: lockFlushRef,
 }) {
   const title = titleFromPath(note.path)
-  const [opened, setOpened] = useState(() => openNote(note, draft))
+  const [opened, setOpened] = useState(() => openNote(note, draft, draftRev))
   const [syncedPath, setSyncedPath] = useState(note.path)
   const [body, setBody] = useState(opened.body)
   const [name, setName] = useState(title)
@@ -61,7 +66,7 @@ export default function NotePane({
     setName(title)
   }
   if (opened.id !== note.id) {
-    const next = openNote(note, draft)
+    const next = openNote(note, draft, draftRev)
     setOpened(next)
     setBody(next.body)
     setMode('edit')
@@ -137,24 +142,34 @@ export default function NotePane({
     const session = sessionRef.current
     if (!pending || !session || busyRef.current) return
     pendingRef.current = null
-    const target = noteRef.current
     setStatus(SAVING)
+    const prior = savingRef.current
     // `let`, because a save that throws synchronously reaches `finally` before the assignment.
     let saving
     saving = (async () => {
+      // One save at a time, each based on the revision the one before it wrote.
+      if (prior) await prior
+      const target = noteRef.current
       try {
-        await onSaveRef.current({ ...target, body: pending.body })
-        if (sessionRef.current === session && !pendingRef.current) setStatus(SAVED)
+        const saved = await onSaveRef.current({ ...target, body: pending.body, rev: session.rev })
+        if (saved?.conflict) {
+          // Kept as a copy; the stored version is shown once nothing else is pending.
+          if (sessionRef.current === session) setStatus(conflictStatus(saved.conflict))
+        } else {
+          if (Number.isInteger(saved?.rev)) session.rev = saved.rev
+          if (sessionRef.current === session && !pendingRef.current) setStatus(SAVED)
+        }
       } catch (err) {
         if (sessionRef.current === session) {
           if (!pendingRef.current) pendingRef.current = pending
           setStatus(notSaved(err))
         } else if (!session.handedOff) {
           // The note was closed while this save ran, and no newer text was handed off after it.
-          reportUnsaved(target, pending.body, err)
+          reportUnsaved({ ...target, rev: session.rev }, pending.body, err)
         }
       } finally {
         if (savingRef.current === saving) savingRef.current = null
+        if (sessionRef.current === session) adoptRef.current()
       }
     })()
     savingRef.current = saving
@@ -164,6 +179,25 @@ export default function NotePane({
   useEffect(() => {
     flushRef.current = flush
   })
+
+  // Shows a newer stored version (saved in another tab) when no text of ours is waiting.
+  const adopt = () => {
+    const session = sessionRef.current
+    const current = noteRef.current
+    if (!session || current.id !== session.noteId) return
+    if (pendingRef.current || savingRef.current || busyRef.current) return
+    if (revOf(current) <= session.rev) return
+    session.rev = revOf(current)
+    bodyRef.current = current.body
+    setBody(current.body)
+  }
+  const adoptRef = useRef(adopt)
+  useEffect(() => {
+    adoptRef.current = adopt
+  })
+  useEffect(() => {
+    adoptRef.current()
+  }, [note])
 
   const schedule = () => {
     clearTimeout(timerRef.current)
@@ -177,7 +211,7 @@ export default function NotePane({
   // A layout effect, so the session ends in the same commit that shows the next note.
   // Its cleanup runs on note change or unmount, before the refs above update.
   useLayoutEffect(() => {
-    const session = { handedOff: false }
+    const session = { handedOff: false, noteId: opened.id, rev: opened.rev }
     sessionRef.current = session
     bodyRef.current = opened.body
     busyRef.current = false
@@ -194,22 +228,27 @@ export default function NotePane({
       session.handedOff = true
       const save = onSaveRef.current
       const unsaved = onUnsavedRef.current
+      const prior = savingRef.current
+      // Against the session's revision, read once the save in flight has written its own.
       const write = (target) => {
+        const based = { ...target, rev: session.rev }
         let result
         try {
-          result = Promise.resolve(save({ ...target, body: pending.body }))
+          result = Promise.resolve(save({ ...based, body: pending.body }))
         } catch (err) {
           result = Promise.reject(err)
         }
         result.catch((err) => {
-          if (unsaved) unsaved(target, pending.body, err)
+          if (unsaved) unsaved(based, pending.body, err)
           else console.error('Rootbook: could not save note on close', err)
         })
       }
       // A rename in flight decides the path the text is saved under.
       const renaming = renamingRef.current
+      const target = noteRef.current
       if (renaming) renaming.then(write)
-      else write(noteRef.current)
+      else if (prior) prior.then(() => write(target))
+      else write(target)
     }
   }, [opened])
 
@@ -284,7 +323,8 @@ export default function NotePane({
       if (savingRef.current) await savingRef.current
       const latestBody = isOpen() ? bodyRef.current : startBody
       try {
-        const renamed = await onRename({ ...before, body: latestBody }, newPath)
+        const renamed = await onRename({ ...before, body: latestBody, rev: session.rev }, newPath)
+        if (Number.isInteger(renamed?.rev)) session.rev = renamed.rev
         const after = { ...before, ...(renamed || {}), path: newPath }
         if (isOpen()) noteRef.current = after
         return after

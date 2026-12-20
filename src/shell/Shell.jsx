@@ -21,6 +21,7 @@ import { engagementFolderName, engagementFor, engagementTemplate, findEngagement
 import { titleForSlug } from '../blocks/toolSlugs.js'
 import { announceLockChange, notSavedMessage, onLockChange, onLockSettings, startAutoLock } from '../vault/lockSession.js'
 import { showFeedback } from '../utils/feedback'
+import { conflictPath } from '../vault/conflict.js'
 import '../styles/shell/shell.css'
 
 const ReportView = lazy(() => import('../report/ReportView.jsx'))
@@ -184,8 +185,8 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
     const openId = flushRef.current ? activeNoteIdRef.current : null
     const ids = Object.keys(draftsRef.current).filter((id) => id !== openId)
     const titles = await Promise.all(ids.map(async (id) => {
-      const body = draftsRef.current[id]
-      if (body === undefined) return null
+      const draft = draftsRef.current[id]
+      if (draft === undefined) return null
       let note = null
       try {
         note = await store.getNote(id)
@@ -194,7 +195,8 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
           updateDrafts(withoutDraft(id))
           return null
         }
-        await saveNote({ ...note, body })
+        // Against the revision the draft was typed on: a newer one makes it a conflict copy.
+        await saveNote({ ...note, body: draft.body, rev: draft.rev })
         return null
       } catch {
         return note ? titleFromPath(note.path) : 'Note'
@@ -651,8 +653,9 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
     return rest
   }
 
+  // A draft remembers the revision its text is based on.
   const keepUnsaved = (note, body) => {
-    updateDrafts((current) => ({ ...current, [note.id]: body }))
+    updateDrafts((current) => ({ ...current, [note.id]: { body, rev: note.rev } }))
   }
 
   // Lock now waits for these before it reloads.
@@ -664,10 +667,33 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
     return promise
   }
 
+  // Text that clashed with a newer version (or a deletion) in another tab is kept as a new
+  // note next to it. Resolves with the stored note (or the given one, if deleted) marked
+  // `conflict: { copyTitle, deleted }`.
+  const keepConflictCopy = async (note) => {
+    const stored = await store.getNote(note.id)
+    const now = new Date()
+    let copy = null
+    for (let n = 1; !copy; n += 1) {
+      try {
+        copy = await vault.createNoteAt(conflictPath(note.path, now, n), note.body, note.vaultId)
+      } catch (err) {
+        if (err?.code !== 'PATH_TAKEN' || n >= 50) throw err
+      }
+    }
+    const copyTitle = titleFromPath(copy.path)
+    const what = stored ? 'changed' : 'deleted'
+    showFeedback(`“${titleFromPath(note.path)}” was ${what} in another tab. Your version was saved as “${copyTitle}”.`, 'error', 8000)
+    return { ...(stored ?? note), conflict: { copyTitle, deleted: !stored } }
+  }
+
   // A save clears the draft only if no newer draft was kept while it ran.
   const saveNote = async (note) => {
     const draftAtStart = draftsRef.current[note.id]
-    const saved = await track(Promise.resolve().then(() => vault.saveNote(note)))
+    const saved = await track(Promise.resolve().then(() => vault.saveNote(note)).catch((err) => {
+      if (err?.code !== 'CONFLICT') throw err
+      return keepConflictCopy(note)
+    }))
     if (draftAtStart !== undefined && draftsRef.current[note.id] === draftAtStart) {
       updateDrafts(withoutDraft(note.id))
     }
@@ -940,7 +966,8 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
               {activeNote ? (
                 <NotePane
                   note={activeNote}
-                  draft={drafts[activeNote.id]}
+                  draft={drafts[activeNote.id]?.body}
+                  draftRev={drafts[activeNote.id]?.rev}
                   onSave={saveNote}
                   onRename={renameNote}
                   onDelete={deleteNote}

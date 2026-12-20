@@ -75,6 +75,7 @@ Press **Ctrl K** (**⌘ K** on macOS) anywhere, including inside the editor, to 
 
 All processing happens in the browser. No data is sent anywhere, and the app makes no network calls for your notes.
 
+- Rootbook can be open in several tabs. A note saved in one tab shows up in the others. If you were typing in a note that another tab changed or deleted, your text is kept as a new note named `<title> (conflict <date> <time>)` next to it, and Rootbook says so.
 - Notes and vaults are stored in IndexedDB on this device, as plain text unless the lock is on. If IndexedDB is unavailable, Rootbook falls back to memory and shows a "Not saved" banner, because notes are then lost when the tab closes.
 - The old Lab Notes localStorage key (`lab-workspace-cases`) is left untouched by the migration, which only copies cases into a vault. Turning on the lock is the exception: it imports any remaining cases and then removes the key.
 - Active Flow Map progress is stored in browser session storage so a workflow can resume after navigation or refresh.
