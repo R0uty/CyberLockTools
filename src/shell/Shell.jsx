@@ -236,6 +236,15 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
     openTab({ kind: 'note', noteId })
   }
 
+  const goToLine = (noteId, target) => {
+    const note = notesById.get(noteId)
+    if (!target || !note) return
+    revealNonceRef.current += 1
+    // The item's text lets the note's reveal path find it again if the body has moved on since.
+    const text = String(note.body ?? '').slice(target.from, target.to)
+    setReveal({ noteId, from: target.from, to: target.to, text, line: target.line, block: false, nonce: revealNonceRef.current })
+  }
+
   // A pending reveal never outlives its note being the open one.
   if (reveal && !(activeTab?.kind === 'note' && activeTab.noteId === reveal.noteId)) setReveal(null)
 
@@ -826,7 +835,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
 
       {showSide && (
         <div className="rb-right">
-          <SidePane note={activeNote} notes={notes} onOpenNote={openNote} cursor={activeCursor} />
+          <SidePane note={activeNote} notes={notes} onOpenNote={openNote} cursor={activeCursor} onGoToLine={goToLine} />
         </div>
       )}
 

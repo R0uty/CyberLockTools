@@ -1,7 +1,10 @@
-import React, { useMemo } from 'react'
+import React, { Suspense, useMemo } from 'react'
 import { buildBacklinks, closesFence, openFence } from '../vault/links.js'
 import { parseFrontmatter, titleFromPath } from '../vault/note.js'
 import '../styles/shell/shell.css'
+
+// Lazy, so the flow definitions stay out of the startup bundle.
+const FlowGuidance = React.lazy(() => import('./FlowGuidance.jsx'))
 
 const HIDDEN_PROPERTIES = new Set(['snapshot'])
 const HEADING = /^(#{1,2})\s+(.+?)\s*#*\s*$/
@@ -26,22 +29,33 @@ function outlineOf(content) {
   return headings
 }
 
-export default function SidePane({ note, notes = [], onOpenNote }) {
+export default function SidePane({ note, notes = [], onOpenNote, cursor = null, onGoToLine }) {
   const backlinks = useMemo(() => buildBacklinks(notes), [notes])
   const entries = note ? (backlinks.get(note.id) ?? []) : []
   const titles = useMemo(() => new Map(notes.map((n) => [n.id, titleFromPath(n.path)])), [notes])
 
-  const { properties, error, outline } = useMemo(() => {
+  const { properties, error, outline, flowKey } = useMemo(() => {
     const parsed = parseFrontmatter(note?.body)
     return {
       properties: Object.entries(parsed.data).filter(([key]) => !HIDDEN_PROPERTIES.has(key)),
       error: parsed.error,
       outline: outlineOf(parsed.content),
+      flowKey: typeof parsed.data.flow === 'string' && parsed.data.flow ? parsed.data.flow : null,
     }
   }, [note?.body])
 
   return (
     <aside className="rb-side" aria-label="Note details">
+      {flowKey && note && (
+        <Suspense fallback={null}>
+          <FlowGuidance
+            flowKey={flowKey}
+            body={note.body}
+            cursor={cursor}
+            onGoTo={(target) => onGoToLine?.(note.id, target)}
+          />
+        </Suspense>
+      )}
       <section className="rb-side__section">
         <h2 className="rb-side__heading">Properties</h2>
         {error ? (

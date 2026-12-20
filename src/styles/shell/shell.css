@@ -1353,3 +1353,62 @@ body {
   outline: 2px solid var(--lapis);
   outline-offset: 2px;
 }
+
+/* Flow guidance: the first margin note for a flow note */
+.rb-side__guidance-flow {
+  margin: 0 0 8px;
+  font-style: italic;
+  color: var(--ink-faint);
+}
+
+.rb-side__guidance-stage {
+  margin: 0 0 4px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.rb-side__guidance-text {
+  margin: 0 0 8px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.rb-side__guidance-label {
+  margin: 10px 0 2px;
+  font-variant: small-caps;
+  letter-spacing: 0.04em;
+  color: var(--ink-faint);
+}
+
+.rb-side__guidance-outcomes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rb-side__guidance-outcome {
+  padding: 4px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.rb-side__guidance-when {
+  margin-right: 4px;
+}
+
+.rb-side__guidance-go {
+  padding: 1px 6px;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.rb-side__guidance-go:hover {
+  background: color-mix(in srgb, var(--selected) 60%, transparent);
+}
+
+.rb-side__guidance-go:focus-visible {
+  outline-offset: 2px;
+}
