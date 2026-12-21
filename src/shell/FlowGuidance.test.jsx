@@ -77,7 +77,7 @@ describe('FlowGuidance', () => {
     const lines = stageLines(body, 'login')
     const onNewFlowNote = vi.fn()
     render(<FlowGuidance flowKey="login" body={body} cursor={{ line: lines.get('next-step').line, text: '- [ ] Next Step' }} onGoTo={() => {}} onNewFlowNote={onNewFlowNote} />)
-    expect(await screen.findByText('Continue to Authorization Testing')).toBeTruthy()
+    expect(await screen.findByText('Continue to authorization testing')).toBeTruthy()
     const button = screen.getByRole('button', { name: 'Create a new note from Authorization Testing Flow' })
     expect(button.textContent).toBe('New note from flow: Authorization Testing Flow')
     fireEvent.click(button)

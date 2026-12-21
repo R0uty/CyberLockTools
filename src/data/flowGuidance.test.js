@@ -41,19 +41,19 @@ describe('FLOW_GUIDANCE', () => {
     const continues = outcomes.filter((outcome) => /^Continue to /.test(outcome.when ?? ''))
     expect(continues).toHaveLength(28)
     const expected = {
-      'API Testing': 'api',
-      'Authorization Testing': 'authz',
-      'Decode Flow': 'decode',
-      Discovery: 'discovery',
-      Exploitation: 'exploitation',
-      'Input Testing': 'input',
-      'Login Testing': 'login',
-      'Request Tampering': 'request',
-      'Response Analysis': 'response',
-      'Session Testing': 'session'
+      'api testing': 'api',
+      'authorization testing': 'authz',
+      'decode flow': 'decode',
+      'discovery': 'discovery',
+      'exploitation': 'exploitation',
+      'input testing': 'input',
+      'login testing': 'login',
+      'request tampering': 'request',
+      'response analysis': 'response',
+      'session testing': 'session'
     }
     for (const outcome of continues) {
-      expect(outcome.flow, outcome.when).toBe(expected[outcome.when.replace(/^Continue to /, '')])
+      expect(outcome.flow, outcome.when).toBe(expected[outcome.when.replace(/^Continue to /, '').toLowerCase()])
     }
   })
 
