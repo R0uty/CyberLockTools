@@ -1,6 +1,6 @@
 # ADR-0002: Where accounts and encrypted sync run (phase 3b)
 
-**Status:** Proposed. The owner has answered the four questions (see "Owner's answers"); the exact local name and port, and acceptance, are still open.
+**Status:** Proposed. The owner has answered the four questions (see "Owner's answers") and chose `rootbook.home.arpa:8443`. It stays Proposed until the passkey spike ("Check before building") passes on every device.
 **Date:** 2026-12-21 (first draft 2026-12-20)
 **Deciders:** r0uty
 
@@ -21,7 +21,7 @@ What end-to-end encryption means for the server, and why it narrows the choice:
 1. **Who is sync for?** Just the owner, across their own devices. No public sign-up, no team, no billing.
 2. **Is a US host acceptable?** Yes, since only ciphertext would reach it. Now moot: the owner chose no third-party host at all (answer 3).
 3. **Budget and host:** not Cloudflare. Rootbook runs on the owner's own home server, the machine that already runs vasago, in its own Docker container on its own port. No monthly bill beyond that machine.
-4. **Reach and domain:** home LAN only, nothing exposed to the internet. A local name with the owner's own certificate authority (CA) installed on each device. The exact name is not chosen yet; `rootbook.home.arpa` is used below as a placeholder (`home.arpa` is reserved for home networks by RFC 8375; avoid `.local`, which mDNS uses).
+4. **Reach and domain:** home LAN only, nothing exposed to the internet. A local name with the owner's own certificate authority (CA) installed on each device. The owner chose **`https://rootbook.home.arpa:8443`** (`home.arpa` is reserved for home networks by RFC 8375; unlike `.local`, it does not clash with mDNS).
 
 **Assumption, to confirm:** the container serves both the static app and the sync API from **one origin** (one scheme, name and port). The owner said "on the same server as vasago, in its own Docker container", which this reads as one Rootbook container for both. One origin keeps the existing CSP (`connect-src 'self'`) working and avoids CORS.
 
@@ -30,7 +30,7 @@ What end-to-end encryption means for the server, and why it narrows the choice:
 **Run Rootbook, app and sync API, in one Docker container on the home server next to vasago, reachable on the home LAN only, over HTTPS on a local name signed by the owner's own CA. Registration closes after the owner's account exists.**
 
 - **Inside the container:** a small Node server (the API in "Shape of the server"), SQLite for the account, passkeys and manifests, encrypted objects as files on a mounted volume, and a reverse proxy (Caddy) that terminates TLS, serves the built static app and sets the security headers (see "HTTP security headers").
-- **Network:** the container publishes one port, bound explicitly to the server's LAN address (for example `192.168.1.10:8443:8443`, not `8443:8443`). Docker writes its own iptables rules, so a published port skips ufw-style host firewall rules; binding to the LAN address is what keeps it off any other interface. The router forwards nothing to it.
+- **Network:** the container publishes one port, bound explicitly to the server's LAN address (for example `192.168.1.10:8443:8443` with the server's real LAN address, not `8443:8443`). Docker writes its own iptables rules, so a published port skips ufw-style host firewall rules; binding to the LAN address is what keeps it off any other interface. The router forwards nothing to it.
 - **Name:** the LAN's DNS (router or local resolver) points the chosen name at the server. The name and port together are the origin, and the origin must not change (see "Consequences").
 - **Certificates:** a private root CA, **name-constrained** to the chosen name (or to `home.arpa`) so a leaked key cannot impersonate other sites, with its private key kept off the server (only the leaf certificate and its key go into the container). The root is installed on each device that syncs.
 - **Accounts:** one owner account. The first registration needs a one-time setup token printed in the container's log at first start; after that, `/passkey/register/*` accepts new passkeys only from a signed-in session (to add a second device). A LAN is not a trust boundary: guests and IoT devices share it.
@@ -141,10 +141,9 @@ Notes:
 
 ## Still open
 
-1. The exact local name and port (fixed once, see "Consequences").
-2. Confirm the one-origin assumption: one container serving both app and API.
-3. The passkey spike on every device that will sync ("Check before building").
-4. Accept this ADR.
+1. Confirm the one-origin assumption: one container serving both app and API.
+2. The passkey spike on every device that will sync ("Check before building").
+3. Accept this ADR, once the spike passes.
 
 ## Sources
 
