@@ -41,7 +41,7 @@ The tools themselves, the flows and the reference library are public and need no
   - Auto-lock depends on the tab running. A tab the browser has frozen or put to sleep locks only when it wakes.
   - Auto-lock saves pending edits first, but if that save fails it locks anyway, so an unsaved draft can be lost.
   - Record counts, sizes, ids and which vault a note belongs to stay visible.
-  - Cases saved by the old Lab Notes screen (now removed) stay in plain text in `localStorage` until the lock is turned on, which imports them into the vault and then deletes that copy.
+  - Cases saved by the old Lab Notes screen (now removed) may still sit in plain text in `localStorage` in a browser that used it. Rootbook no longer reads them; turning the lock on deletes that copy.
   - Each note's revision number (how many times it was saved) is stored in plain text beside its sealed record, so a save can be checked against it without decrypting. It is not authenticated: changing it can only cause a needless conflict copy or let one stale save through, never reveal or alter note text.
   - If the passphrase and the recovery key are both lost, every note in this browser is gone. Rootbook cannot recover it, by design.
 - PBKDF2 is weaker than Argon2id against an attacker with GPUs. A 12-character minimum and the advice to use several random words are the mitigation.

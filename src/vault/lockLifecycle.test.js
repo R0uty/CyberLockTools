@@ -3,13 +3,10 @@ import { IDBFactory } from 'fake-indexeddb'
 import { createIndexedDbStore, openVaultStore } from './indexedDbStore.js'
 import { createMemoryStore } from './store.js'
 import { createNote } from './note.js'
-import { LAB_NOTES_VAULT_ID, MIGRATION_KEY } from './migrateLabNotes.js'
-import { LAB_WORKSPACE_STORAGE_KEY, readWorkspaceCases } from '../utils/labWorkspace.js'
 import {
   changePassphrase,
   disableLock,
   findDamaged,
-  importRemainingLabNotes,
   newRecoveryKey,
   prepareLock,
   removeDamaged,
@@ -19,7 +16,6 @@ import {
 const PW = 'correct horse battery staple'
 const PW2 = 'another long passphrase here'
 const IT = { iterations: 1000 }
-const noCases = () => []
 
 async function code(promise) {
   try {
@@ -72,7 +68,7 @@ async function snapshot(store) {
 async function lockedStore() {
   const ctx = await seeded()
   const before = await snapshot(ctx.store)
-  const prepared = await prepareLock(ctx.store, PW, { ...IT, readCases: noCases })
+  const prepared = await prepareLock(ctx.store, PW, IT)
   await prepared.commit()
   const handle = await openVaultStore({ dbName: ctx.dbName, indexedDB: ctx.factory })
   const store = await handle.unlock(PW, 'passphrase')
@@ -94,7 +90,7 @@ describe('prepareLock / commit', () => {
   it('turns the lock on, keeping every vault and note and leaving no plain text', async () => {
     const { factory, dbName, store } = await seeded()
     const before = await snapshot(store)
-    const prepared = await prepareLock(store, PW, { ...IT, readCases: noCases })
+    const prepared = await prepareLock(store, PW, IT)
     expect(typeof prepared.recoveryKey).toBe('string')
     // Nothing changes before commit.
     expect((await reopen({ dbName, factory })).kind).toBe('indexeddb')
@@ -118,7 +114,7 @@ describe('prepareLock / commit', () => {
   it('leaves everything plain when the transaction fails part way', async () => {
     const { factory, dbName, store } = await seeded()
     const before = await snapshot(store)
-    const prepared = await prepareLock(store, PW, { ...IT, readCases: noCases })
+    const prepared = await prepareLock(store, PW, IT)
     expect(await code(prepared.commit({ failAt: 2 }))).toBe('COMMIT_FAILED')
 
     const again = await reopen({ dbName, factory })
@@ -138,8 +134,8 @@ describe('prepareLock / commit', () => {
   it('aborts with ALREADY_LOCKED when another tab turned the lock on first', async () => {
     const { factory, dbName, store } = await seeded()
     const other = await createIndexedDbStore({ dbName, indexedDB: factory })
-    const first = await prepareLock(store, PW, { ...IT, readCases: noCases })
-    const second = await prepareLock(other, PW2, { ...IT, readCases: noCases })
+    const first = await prepareLock(store, PW, IT)
+    const second = await prepareLock(other, PW2, IT)
     await first.commit()
     expect(await code(second.commit())).toBe('ALREADY_LOCKED')
     const unlocked = await (await reopen({ dbName, factory })).unlock(PW, 'passphrase')
@@ -151,7 +147,7 @@ describe('prepareLock / commit', () => {
     const other = await createIndexedDbStore({ dbName, indexedDB: factory })
     const [vault] = await store.listVaults()
     const [note] = await store.listNotes(vault.id)
-    const prepared = await prepareLock(store, PW, { ...IT, readCases: noCases })
+    const prepared = await prepareLock(store, PW, IT)
     const beforeWrite = () => other.putNote({ ...note, body: 'edited meanwhile' })
     expect(await code(prepared.commit({ beforeWrite }))).toBe('DATA_CHANGED')
     const again = await reopen({ dbName, factory })
@@ -160,7 +156,7 @@ describe('prepareLock / commit', () => {
     expect(await rawMeta(store._db, 'lock')).toBeUndefined()
   })
 
-  it('imports a Lab Notes case not yet in the vault and clears the old cases', async () => {
+  it('deletes the old plain-text Lab Notes cases when the lock goes on', async () => {
     const data = new Map()
     vi.stubGlobal('window', {
       localStorage: {
@@ -169,20 +165,13 @@ describe('prepareLock / commit', () => {
         removeItem: (k) => data.delete(k),
       },
     })
-    data.set(LAB_WORKSPACE_STORAGE_KEY, JSON.stringify([{ id: 'late', title: 'Late case', notes: 'found it', snapshot: {} }]))
-    expect(readWorkspaceCases()).toHaveLength(1)
+    data.set('lab-workspace-cases', JSON.stringify([{ id: 'late', title: 'Late case', notes: 'found it', snapshot: {} }]))
 
-    const { factory, dbName, store } = await seeded()
+    const { store } = await seeded()
     const prepared = await prepareLock(store, PW, IT)
     await prepared.commit()
 
-    expect(readWorkspaceCases()).toEqual([])
-    expect(data.has(LAB_WORKSPACE_STORAGE_KEY)).toBe(false)
-    const unlocked = await (await reopen({ dbName, factory })).unlock(PW, 'passphrase')
-    const note = await unlocked.getNote('case:late')
-    expect(note.vaultId).toBe(LAB_NOTES_VAULT_ID)
-    expect(note.path).toBe('Cases/Late case.md')
-    expect(note.body).toContain('found it')
+    expect(data.has('lab-workspace-cases')).toBe(false)
   })
 })
 
@@ -312,7 +301,7 @@ describe('a lock replaced in another tab', () => {
     // Another tab turns the lock off and on again with a new secret.
     await disableLock(ctx.store, PW)
     const plain = await reopen(ctx)
-    await (await prepareLock(plain, PW2, { ...IT, readCases: noCases })).commit()
+    await (await prepareLock(plain, PW2, IT)).commit()
     expect(await code(changePassphrase(byRecovery, { next: 'hijacked passphrase' }))).toBe('LOCK_CHANGED')
     expect(await code(newRecoveryKey(byRecovery))).toBe('LOCK_CHANGED')
     const unlocked = await (await reopen(ctx)).unlock(PW2, 'passphrase')
@@ -327,7 +316,7 @@ describe('a lock replaced in another tab', () => {
     // Tab B turns the lock off and on again with a new secret; tab A misses the reload.
     await disableLock(ctx.store, PW)
     const plain = await reopen(ctx)
-    await (await prepareLock(plain, PW2, { ...IT, readCases: noCases })).commit()
+    await (await prepareLock(plain, PW2, IT)).commit()
 
     expect(await code(tabA.createVault({ name: 'Stale', kind: 'personal' }))).toBe('LOCKED_ELSEWHERE')
     expect(await code(tabA.putNote({ ...note, body: 'stale text' }))).toBe('LOCKED_ELSEWHERE')
@@ -382,36 +371,6 @@ describe('newRecoveryKey and setAutoLock', () => {
     expect((await ctx.store.lockInfo()).autoLockMinutes).toBe(15)
     const { store } = await seeded()
     expect(await code(setAutoLock(store, 5))).toBe('NOT_LOCKED')
-  })
-})
-
-describe('importRemainingLabNotes', () => {
-  it('imports only missing cases, with free paths, and sets the migration marker', async () => {
-    const store = createMemoryStore()
-    await store.createVault({ id: LAB_NOTES_VAULT_ID, name: 'Lab Notes (imported)', kind: 'personal' })
-    await store.putNote(createNote({ id: 'case:a', vaultId: LAB_NOTES_VAULT_ID, path: 'Cases/Same.md', body: 'old' }))
-    const cases = [
-      { id: 'a', title: 'Same', snapshot: {} },
-      { id: 'b', title: 'Same', snapshot: {} },
-    ]
-    expect(await importRemainingLabNotes(store, () => cases)).toBe(1)
-    expect((await store.getNote('case:a')).body).toBe('old')
-    expect((await store.getNote('case:b')).path).toBe('Cases/Same (2).md')
-    expect(await store.getMeta(MIGRATION_KEY)).toBeTruthy()
-  })
-
-  it('creates the Lab Notes vault when missing and keeps an existing marker', async () => {
-    const store = createMemoryStore()
-    await store.setMeta(MIGRATION_KEY, { at: 'then', migrated: 4 })
-    expect(await importRemainingLabNotes(store, () => [{ id: 'x', title: 'X', snapshot: {} }])).toBe(1)
-    expect((await store.listVaults()).map((v) => v.id)).toContain(LAB_NOTES_VAULT_ID)
-    expect(await store.getMeta(MIGRATION_KEY)).toEqual({ at: 'then', migrated: 4 })
-  })
-
-  it('does nothing with no cases', async () => {
-    const store = createMemoryStore()
-    expect(await importRemainingLabNotes(store, () => [])).toBe(0)
-    expect(await store.listVaults()).toEqual([])
   })
 })
 
@@ -507,7 +466,7 @@ describe('findDamaged / removeDamaged', () => {
     const other = await (await reopen(ctx)).unlock(PW, 'passphrase')
     await disableLock(other, PW)
     const plain = await reopen(ctx)
-    await (await prepareLock(plain, PW2, { ...IT, readCases: noCases })).commit()
+    await (await prepareLock(plain, PW2, IT)).commit()
     const notesBefore = await rawAll(ctx.store._db, 'notes')
     expect(await code(findDamaged(ctx.store))).toBe('LOCK_CHANGED')
     expect(await code(removeDamaged(ctx.store))).toBe('LOCK_CHANGED')

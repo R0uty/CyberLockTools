@@ -1309,7 +1309,7 @@ describe('Shell lock', () => {
     const dbName = `s-${crypto.randomUUID()}`
     const plain = await createIndexedDbStore({ dbName, indexedDB: factory })
     await plain.createVault({ name: 'acme', kind: 'engagement' })
-    const prepared = await prepareLock(plain, 'correct horse battery staple', { iterations: 1000, readCases: () => [] })
+    const prepared = await prepareLock(plain, 'correct horse battery staple', { iterations: 1000 })
     await prepared.commit()
     const handle = await openVaultStore({ dbName, indexedDB: factory })
     const store = await handle.unlock('correct horse battery staple', 'passphrase')
@@ -1333,7 +1333,7 @@ describe('Shell lock', () => {
     const dbName = `s-${crypto.randomUUID()}`
     const plain = await createIndexedDbStore({ dbName, indexedDB: factory })
     await plain.createVault({ name: 'acme', kind: 'engagement' })
-    const prepared = await prepareLock(plain, LOCK_PW, { iterations: 1000, autoLockMinutes, readCases: () => [] })
+    const prepared = await prepareLock(plain, LOCK_PW, { iterations: 1000, autoLockMinutes })
     await prepared.commit()
     return (await openVaultStore({ dbName, indexedDB: factory })).unlock(LOCK_PW, 'passphrase')
   }
@@ -1434,7 +1434,7 @@ describe('Shell lock', () => {
     const plain = await createIndexedDbStore({ dbName, indexedDB: factory })
     const v = await plain.createVault({ name: 'acme', kind: 'engagement' })
     await plain.putNote(createNote({ vaultId: v.id, path: 'F-03.md', body: '# F-03' }))
-    const prepared = await prepareLock(plain, 'correct horse battery staple', { iterations: 1000, readCases: () => [] })
+    const prepared = await prepareLock(plain, 'correct horse battery staple', { iterations: 1000 })
     await prepared.commit()
     const store = await (await openVaultStore({ dbName, indexedDB: factory })).unlock('correct horse battery staple', 'passphrase')
     store.putNote = () => Promise.reject(new Error('disk full'))

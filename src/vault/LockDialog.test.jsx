@@ -19,7 +19,6 @@ const PW = 'correct horse battery staple'
 const PW2 = 'another long passphrase here'
 const ITER = 1000
 const WARNING = 'If you lose both your passphrase and your recovery key, every note in this browser is gone for good. Rootbook cannot recover it.'
-const noCases = () => []
 
 async function plainStore() {
   const factory = new IDBFactory()
@@ -32,7 +31,7 @@ async function plainStore() {
 
 async function lockedStore(method = 'passphrase') {
   const ctx = await plainStore()
-  const prepared = await lifecycle.prepareLock(ctx.store, PW, { iterations: ITER, readCases: noCases })
+  const prepared = await lifecycle.prepareLock(ctx.store, PW, { iterations: ITER })
   await prepared.commit()
   const handle = await openVaultStore({ dbName: ctx.dbName, indexedDB: ctx.factory })
   const store = await handle.unlock(method === 'recovery' ? prepared.recoveryKey : PW, method)
@@ -68,7 +67,7 @@ function listen() {
 }
 
 function renderDialog(props) {
-  const all = { onClose: vi.fn(), onBackup: vi.fn(), reload: vi.fn(), iterations: ITER, readCases: noCases, ...props }
+  const all = { onClose: vi.fn(), onBackup: vi.fn(), reload: vi.fn(), iterations: ITER, ...props }
   render(<LockDialog {...all} />)
   return all
 }
@@ -507,7 +506,7 @@ describe('LockDialog, damaged records', () => {
     const other = await (await reopen(ctx)).unlock(PW, 'passphrase')
     await lifecycle.disableLock(other, PW)
     const plain = await reopen(ctx)
-    await (await lifecycle.prepareLock(plain, PW2, { iterations: ITER, readCases: noCases })).commit()
+    await (await lifecycle.prepareLock(plain, PW2, { iterations: ITER })).commit()
     renderDialog({ mode: 'manage', store: ctx.store })
     expect((await screen.findByRole('alert')).textContent).toBe('The vault lock was changed in another tab. Reload to continue.')
     expect(screen.queryByText(/cannot be decrypted/)).toBeNull()

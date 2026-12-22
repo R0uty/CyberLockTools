@@ -62,7 +62,7 @@ const autoLockStatus = (minutes) => (minutes === 0 ? 'Auto-lock is off.' : `Auto
  * recovery-key unlock (`change`). Passphrases and recovery keys live only in this component's
  * state, are cleared as soon as the step that needed them ends, and go when it unmounts.
  */
-export default function LockDialog({ mode, store, onClose, onBackup, reload, onLockInfoChange, onRecordsRemoved, beforeChange, onHoldLock, iterations, readCases }) {
+export default function LockDialog({ mode, store, onClose, onBackup, reload, onLockInfoChange, onRecordsRemoved, beforeChange, onHoldLock, iterations }) {
   const [view, setView] = useState(FIRST_VIEW[mode] ?? 'main')
   const [current, setCurrent] = useState('')
   const [passphrase, setPassphrase] = useState('')
@@ -250,7 +250,7 @@ export default function LockDialog({ mode, store, onClose, onBackup, reload, onL
     const problem = passphraseProblem(passphrase, repeat)
     if (problem) return fail(problem)
     return attempt('Preparing…', async () => {
-      const prepared = await prepareLock(store, passphrase, { iterations, readCases })
+      const prepared = await prepareLock(store, passphrase, { iterations })
       if (cancelledRef.current) return
       commitRef.current = prepared.commit
       clearSecrets()

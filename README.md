@@ -10,7 +10,7 @@ A "Reading light" switch (Light, System or Lamplight) sets the page tone. It fol
 
 Rootbook is a web app where notes are the main surface and the security tools sit beside them. Notes are Markdown files grouped into vaults, shown in a three-pane shell with a file tree, tabs, and a preview.
 
-Status (phase 1): the shell has vaults, notes (autosave, preview, rename, delete), and the existing tools, flows, guides and skills reachable from the Library. Existing Lab Notes cases are copied into a vault named "Lab Notes (imported)" on first load. Notes link to each other with `[[links]]`, and the side pane lists backlinks. Sync comes in a later phase. See `docs/adr/0001-workbook-redesign.md`.
+Status (phase 1): the shell has vaults, notes (autosave, preview, rename, delete), and the existing tools, flows, guides and skills reachable from the Library. Notes link to each other with `[[links]]`, and the side pane lists backlinks. Sync comes in a later phase. See `docs/adr/0001-workbook-redesign.md`.
 
 ### Search
 
@@ -76,7 +76,7 @@ All processing happens in the browser. No data is sent anywhere, and the app mak
 
 - Rootbook can be open in several tabs. A note saved in one tab shows up in the others. If you were typing in a note that another tab changed or deleted, your text is kept as a new note named `<title> (conflict <date> <time>)` next to it, and Rootbook says so.
 - Notes and vaults are stored in IndexedDB on this device, as plain text unless the lock is on. If IndexedDB is unavailable, Rootbook falls back to memory and shows a "Not saved" banner, because notes are then lost when the tab closes.
-- The old Lab Notes localStorage key (`lab-workspace-cases`) is left untouched by the migration, which only copies cases into a vault. Turning on the lock is the exception: it imports any remaining cases and then removes the key.
+- Older versions copied the retired Lab Notes screen's cases into a vault named "Lab Notes (imported)"; that vault stays where it is, but nothing is imported any more. Turning on the lock deletes any plain-text copy still under the old `lab-workspace-cases` key.
 - Flow progress is the checkbox state inside the note, so a workflow resumes wherever the note is opened.
 - Clearing site data removes your notes.
 
@@ -131,7 +131,7 @@ GitHub Actions runs tests, lint, and a production build on Node.js 22 for every 
 
 ## Project structure
 
-- `src/vault` - the vault storage interface, its IndexedDB and memory stores, and the Lab Notes migration
+- `src/vault` - the vault storage interface, its IndexedDB and memory stores
 - `src/shell` - the three-pane shell: file tree, tabs, note pane, and the legacy views
 - `src/pages` - top-level pages such as Tools and Agent Skills
 - `src/tools` - one component per tool, loaded lazily

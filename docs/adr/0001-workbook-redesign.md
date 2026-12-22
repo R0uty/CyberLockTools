@@ -105,7 +105,7 @@ Phases 0 to 3a shipped with option A, but several stack choices above changed on
 | Key derivation | Argon2id | PBKDF2-SHA256, 600,000 iterations (WebCrypto) for the encrypted backup and the vault lock | Built into every browser; Argon2id needs a WASM dependency. Revisit for sync. |
 | Encryption at rest | Only for sync | Opt-in vault lock: every vault and note sealed with AES-256-GCM in IndexedDB | Pentest notes are sensitive on disk too, not only on a server. |
 | Folder export | A plain folder of `.md` files | A dated `.zip` of the vault's Markdown in its folders, from an own stored-only zip writer | Browsers download files, not folders. |
-| Classic Lab Notes screen | Retired once migrated | Removed. Its saved cases are still read at startup and when the lock is turned on, imported into "Lab Notes (imported)", and the plain-text copy is removed when the lock goes on | It was the last place notes were written as plain text in `localStorage`. |
+| Classic Lab Notes screen | Retired once migrated | Removed, and so is its import (2026-12-22). Cases imported earlier stay in "Lab Notes (imported)"; turning the lock on deletes any plain-text copy left in `localStorage` | It was the last place notes were written as plain text in `localStorage`. |
 | Classic Flow Map screen | Retired once flow templates cover it | Removed. Each stage's guidance shows in the side pane beside a flow note (`src/data/flowGuidance.js`). | The classic screen's guidance now lives beside the notes that use it. |
 | Edits in two tabs | Not planned | Each note has a revision; a stale save becomes a "(conflict …)" copy, and tabs announce changes on a `BroadcastChannel` | Needed before sync; also fixed silent overwrites between tabs. |
 

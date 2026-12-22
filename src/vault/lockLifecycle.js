@@ -8,12 +8,12 @@
 // tab can never leave plain and sealed records mixed or bring a removed lock back.
 
 import { passphraseProblem } from '../backup/backupFile.js'
-import { clearWorkspaceCases, readWorkspaceCases } from '../utils/labWorkspace.js'
+import { removeLocalValue } from '../utils/localStorage.js'
 import { runTransaction } from './indexedDbStore.js'
 import { createLock, openNote, openVault, rewrapPassphrase, rewrapRecovery, sealNote, sealVault, sessionMatches, unlock } from './lockCrypto.js'
-import { importRemainingLabNotes } from './migrateLabNotes.js'
-
-export { importRemainingLabNotes }
+// Where the retired Lab Notes screen kept its cases in plain text. Turning the lock on deletes
+// any copy still there, so no plain-text notes outlive the lock.
+const OLD_LAB_NOTES_KEY = 'lab-workspace-cases'
 
 export const AUTO_LOCK_CHOICES = [0, 5, 15, 60]
 
@@ -165,10 +165,10 @@ function swapLock(db, previous, next) {
  *
  * @param {object} store a plain IndexedDB store
  * @param {string} passphrase
- * @param {{ iterations?: number, autoLockMinutes?: number, readCases?: () => object[] }} [options]
+ * @param {{ iterations?: number, autoLockMinutes?: number }} [options]
  * @returns {Promise<{ recoveryKey: string, commit: (opts?: { failAt?: number, beforeWrite?: () => Promise<void> }) => Promise<void> }>}
  */
-export async function prepareLock(store, passphrase, { iterations, autoLockMinutes, readCases = readWorkspaceCases } = {}) {
+export async function prepareLock(store, passphrase, { iterations, autoLockMinutes } = {}) {
   if (store?.encrypted) throw coded('ALREADY_LOCKED')
   if (!isIndexedDb(store)) throw coded('NOT_INDEXEDDB', 'The vault lock needs browser storage (IndexedDB).', TypeError)
   weakCheck(passphrase)
@@ -181,13 +181,12 @@ export async function prepareLock(store, passphrase, { iterations, autoLockMinut
   // `beforeWrite` (test seam) runs after the records are read and sealed, before the write.
   async function commit({ failAt, beforeWrite } = {}) {
     if ((await readLock(db)) !== undefined) throw coded('ALREADY_LOCKED')
-    await importRemainingLabNotes(store, readCases)
     const raw = await readAll(db)
     const vaults = await Promise.all(raw.vaults.map((v) => sealVault(session, v)))
     const notes = await Promise.all(raw.notes.map((n) => sealNote(session, n)))
     await beforeWrite?.()
     await replaceAll(db, { expectLock: false, raw, vaults, notes, lock: record, lockCode: 'ALREADY_LOCKED', failAt })
-    clearWorkspaceCases()
+    removeLocalValue(OLD_LAB_NOTES_KEY)
   }
 
   return { recoveryKey, commit }

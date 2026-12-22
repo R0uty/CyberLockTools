@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import App from './App.jsx'
 import { createMemoryStore } from './vault/store.js'
-import { LAB_NOTES_VAULT_ID, MIGRATION_KEY } from './vault/migrateLabNotes.js'
+const LAB_NOTES_VAULT_ID = 'vault:lab-notes'
 
 const createMemoryStoreAs = (kind) => ({ ...createMemoryStore(), kind })
 
@@ -39,34 +39,10 @@ describe('App boot', () => {
   })
 
   it('boots into a welcome vault on first run', async () => {
-    render(<App openStore={async () => createMemoryStoreAs('indexeddb')} readCases={() => []} />)
+    render(<App openStore={async () => createMemoryStoreAs('indexeddb')} />)
     const boot = screen.getByText('Opening your vault…')
     expect(boot.getAttribute('role')).toBe('status')
     expect(await screen.findByRole('treeitem', { name: 'Welcome' })).toBeTruthy()
-  })
-
-  it('imports Lab Notes cases on boot', async () => {
-    render(
-      <App
-        openStore={async () => createMemoryStoreAs('indexeddb')}
-        readCases={() => [{ id: 'c1', title: 'Old case', tags: [], notes: '', snapshot: {} }]}
-      />
-    )
-    expect(await screen.findByRole('option', { name: 'Lab Notes (imported)' })).toBeTruthy()
-    expect(await screen.findByText('Imported 1 Lab Notes case files')).toBeTruthy()
-  })
-
-  it('still boots into a vault when the Lab Notes import fails', async () => {
-    render(
-      <App
-        openStore={async () => createMemoryStoreAs('indexeddb')}
-        readCases={() => {
-          throw new Error('bad data')
-        }}
-      />
-    )
-    expect(await screen.findByRole('treeitem', { name: 'Welcome' })).toBeTruthy()
-    expect(await screen.findByText('Could not import Lab Notes: bad data')).toBeTruthy()
   })
 
   it('shows a boot error and no status when the store cannot open', async () => {
@@ -75,7 +51,7 @@ describe('App boot', () => {
         openStore={async () => {
           throw new Error('disk full')
         }}
-        readCases={() => []}
+       
       />
     )
     const alert = await screen.findByRole('alert')
@@ -84,35 +60,15 @@ describe('App boot', () => {
   })
 
   it('shows not-saved banner on memory store', async () => {
-    render(<App openStore={async () => createMemoryStore()} readCases={() => []} />)
+    render(<App openStore={async () => createMemoryStore()} />)
     const banner = await screen.findByText(/Not saved: storage unavailable/)
     expect(banner.getAttribute('role')).toBe('alert')
-  })
-
-  it('creates My vault with Welcome alongside the Lab Notes import', async () => {
-    const store = createMemoryStoreAs('indexeddb')
-    render(
-      <App
-        openStore={async () => store}
-        readCases={() => [{ id: 'c1', title: 'Old case', tags: [], notes: '', snapshot: {} }]}
-      />
-    )
-    expect(await screen.findByRole('option', { name: 'My vault' })).toBeTruthy()
-    // A first-time Lab Notes user opens on My vault and sees Welcome.
-    expect(await screen.findByRole('treeitem', { name: 'Welcome' })).toBeTruthy()
-    const vaults = await store.listVaults()
-    expect(vaults.map((v) => v.name).sort()).toEqual(['Lab Notes (imported)', 'My vault'])
-    const mine = vaults.find((v) => v.name === 'My vault')
-    const [welcome] = await store.listNotes(mine.id)
-    expect(welcome.path).toBe('Welcome.md')
-    expect(welcome.body).toContain('were imported into "Lab Notes (imported)"')
   })
 
   it('creates My vault for a user who only has the Lab Notes import vault', async () => {
     const store = createMemoryStoreAs('indexeddb')
     await store.createVault({ id: LAB_NOTES_VAULT_ID, name: 'Lab Notes (imported)', kind: 'personal' })
-    await store.setMeta(MIGRATION_KEY, { at: 'earlier', migrated: 1 })
-    render(<App openStore={async () => store} readCases={() => []} />)
+    render(<App openStore={async () => store} />)
     expect(await screen.findByRole('option', { name: 'My vault' })).toBeTruthy()
     const mine = (await store.listVaults()).find((v) => v.name === 'My vault')
     const [welcome] = await store.listNotes(mine.id)
@@ -121,7 +77,7 @@ describe('App boot', () => {
 
   it('leaves out the import bullet when nothing was imported', async () => {
     const store = createMemoryStoreAs('indexeddb')
-    render(<App openStore={async () => store} readCases={() => []} />)
+    render(<App openStore={async () => store} />)
     await screen.findByRole('treeitem', { name: 'Welcome' })
     const [mine] = await store.listVaults()
     const [welcome] = await store.listNotes(mine.id)
@@ -132,7 +88,7 @@ describe('App boot', () => {
   it('does not add My vault when another vault already exists', async () => {
     const store = createMemoryStoreAs('indexeddb')
     await store.createVault({ name: 'acme', kind: 'engagement' })
-    render(<App openStore={async () => store} readCases={() => []} />)
+    render(<App openStore={async () => store} />)
     expect(await screen.findByRole('option', { name: 'acme' })).toBeTruthy()
     expect((await store.listVaults()).map((v) => v.name)).toEqual(['acme'])
   })
@@ -141,7 +97,7 @@ describe('App boot', () => {
     const store = createMemoryStoreAs('indexeddb')
     render(
       <React.StrictMode>
-        <App openStore={async () => store} readCases={() => []} />
+        <App openStore={async () => store} />
       </React.StrictMode>
     )
     await screen.findByRole('treeitem', { name: 'Welcome' })
@@ -161,7 +117,7 @@ describe('App boot', () => {
         return store
       }),
     }
-    render(<App openStore={async () => handle} readCases={() => []} />)
+    render(<App openStore={async () => handle} />)
     const field = await screen.findByLabelText('Passphrase')
     expect(screen.getByRole('heading', { name: 'Rootbook is locked' })).toBeTruthy()
     expect(listVaults).not.toHaveBeenCalled()
@@ -197,7 +153,7 @@ describe('App boot', () => {
     try {
       const handle = { kind: 'locked', locked: true, unlock: vi.fn() }
       const reload = vi.fn()
-      render(<App openStore={async () => handle} readCases={() => []} reload={reload} />)
+      render(<App openStore={async () => handle} reload={reload} />)
       await screen.findByLabelText('Passphrase')
       // The subscription is made in an effect after the screen renders.
       await waitFor(() => expect(open.size).toBe(1))
@@ -215,7 +171,7 @@ describe('App boot', () => {
   it('asks for a new passphrase after a recovery-key unlock', async () => {
     const store = { ...createMemoryStoreAs('indexeddb'), encrypted: true, lockInfo: async () => ({ autoLockMinutes: 0, unlockedBy: 'recovery' }) }
     const handle = { kind: 'locked', locked: true, unlock: vi.fn(async () => store) }
-    const { container } = render(<App openStore={async () => handle} readCases={() => []} />)
+    const { container } = render(<App openStore={async () => handle} />)
     fireEvent.click(await screen.findByRole('button', { name: 'Use recovery key instead' }))
     fireEvent.change(screen.getByLabelText('Recovery key'), { target: { value: 'KEY' } })
     fireEvent.click(screen.getByRole('button', { name: 'Unlock' }))
@@ -225,7 +181,7 @@ describe('App boot', () => {
   })
 
   it('offers no Lock now for a plain store', async () => {
-    render(<App openStore={async () => createMemoryStoreAs('indexeddb')} readCases={() => []} />)
+    render(<App openStore={async () => createMemoryStoreAs('indexeddb')} />)
     await screen.findByRole('treeitem', { name: 'Welcome' })
     expect(screen.queryByRole('button', { name: 'Lock now' })).toBeNull()
   })
@@ -237,7 +193,7 @@ describe('App boot', () => {
         openStore={async () => {
           throw Object.assign(new Error(message), { code: 'DB_BLOCKED' })
         }}
-        readCases={() => []}
+       
       />
     )
     expect((await screen.findByRole('alert')).textContent).toBe(message)
