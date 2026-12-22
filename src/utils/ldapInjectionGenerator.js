@@ -1,7 +1,7 @@
 // LDAP Injection Payload Generator - Educational Penetration Testing Tool
 // WARNING: For authorized testing and educational purposes only
 
-export const LDAP_INJECTION_CATEGORIES = {
+const LDAP_INJECTION_CATEGORIES = {
   AUTHENTICATION_BYPASS: 'Authentication Bypass',
   INFORMATION_DISCLOSURE: 'Information Disclosure',
   BLIND_INJECTION: 'Blind Injection',
@@ -9,7 +9,7 @@ export const LDAP_INJECTION_CATEGORIES = {
   SPECIAL_CHARS: 'Special Character Tests',
 };
 
-export const payloads = {
+const payloads = {
   AUTHENTICATION_BYPASS: [
     {
       name: 'Wildcard bypass',
@@ -228,5 +228,3 @@ export const LDAP_FILTER_SYNTAX = {
   SUBSTRING: '(attr=*value*)',
   PRESENT: '(attr=*)',
 };
-
-export const LEGAL_DISCLAIMER = `⚠️ LEGAL & ETHICAL DISCLAIMER: This tool is for AUTHORIZED SECURITY TESTING & EDUCATIONAL PURPOSES ONLY. Only use with explicit written authorization from the system owner. Unauthorized LDAP injection attacks are illegal and may result in criminal prosecution.`;

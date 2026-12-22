@@ -1,7 +1,7 @@
 // SSRF (Server-Side Request Forgery) Payload Generator - Educational Penetration Testing Tool
 // WARNING: For authorized testing and educational purposes only
 
-export const ssrfPayloads = {
+const ssrfPayloads = {
   cloudMetadata: {
     name: 'Cloud Metadata Services',
     description: 'Cloud provider instance metadata endpoints',
@@ -239,17 +239,3 @@ export const getAllCategories = () => {
 export const getPayloadsByCategory = (category) => {
   return Object.entries(ssrfPayloads).filter(([, group]) => group.category === category)
 }
-
-export const disclaimer = `
-⚠️  DISCLAIMER & LEGAL NOTICE ⚠️
-
-This tool is for AUTHORIZED SECURITY TESTING & EDUCATIONAL PURPOSES ONLY.
-
-SSRF (Server-Side Request Forgery) vulnerabilities allow attackers to make the server perform requests on their behalf. Only use this tool if you:
-✓ Have explicit written authorization from the system owner
-✓ Are testing your own systems or systems you own
-✓ Are in an authorized penetration testing engagement
-✓ Understand the legal implications in your jurisdiction
-
-Unauthorized use against systems you do not own is ILLEGAL.
-`

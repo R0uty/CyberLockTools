@@ -1,4 +1,4 @@
-export const SQL_INJECTION_CATEGORIES = {
+const SQL_INJECTION_CATEGORIES = {
   UNION_BASED: 'Union-Based',
   BOOLEAN_BLIND: 'Boolean-Based Blind',
   TIME_BASED_BLIND: 'Time-Based Blind',

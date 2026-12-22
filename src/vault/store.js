@@ -1,6 +1,6 @@
 import { normalizePath } from './note.js'
 
-export const CONFLICT_MESSAGE = 'This note was changed in another tab.'
+const CONFLICT_MESSAGE = 'This note was changed in another tab.'
 
 /** A save based on an old revision, or of a note deleted since it was loaded. */
 export function conflictError() {

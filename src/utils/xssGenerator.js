@@ -1,7 +1,7 @@
 // XSS (Cross-Site Scripting) Payload Generator - Educational Penetration Testing Tool
 // WARNING: For authorized testing and educational purposes only
 
-export const xssPayloads = {
+const xssPayloads = {
   storedXSS: {
     name: 'Stored XSS Payloads',
     description: 'XSS payloads stored in database and executed for all users',
@@ -271,32 +271,3 @@ export const getPayloadsByCategory = (category) => {
     ([, payload]) => payload.category === category
   )
 }
-
-export const disclaimer = `
-⚠️  DISCLAIMER & LEGAL NOTICE ⚠️
-
-XSS (Cross-Site Scripting) attacks can be extremely dangerous and result in:
-• Session hijacking and credential theft
-• Malware distribution
-• Website defacement
-• Stealing sensitive user data
-• Financial fraud and identity theft
-• Complete account compromise
-
-This tool is for AUTHORIZED SECURITY TESTING & EDUCATIONAL PURPOSES ONLY.
-
-Only use this tool if you:
-✓ Have explicit written authorization from the system owner
-✓ Are testing your own systems or systems you own
-✓ Are in an authorized penetration testing engagement
-✓ Understand the legal implications in your jurisdiction
-
-Unauthorized XSS attacks are ILLEGAL and may result in:
-• Criminal prosecution
-• Civil liability
-• Imprisonment
-• Significant fines
-• Permanent criminal record
-
-By using this tool, you acknowledge responsibility for your actions.
-`

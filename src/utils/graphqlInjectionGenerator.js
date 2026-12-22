@@ -1,4 +1,4 @@
-export const GRAPHQL_INJECTION_CATEGORIES = {
+const GRAPHQL_INJECTION_CATEGORIES = {
   INTROSPECTION: 'Introspection Queries',
   FIELD_ENUMERATION: 'Field Enumeration',
   MUTATION_ABUSE: 'Mutation Attacks',

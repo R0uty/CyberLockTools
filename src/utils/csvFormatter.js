@@ -3,7 +3,7 @@
  * @param {string} csvString - The CSV string to parse
  * @returns {object} Object with parsed data or error
  */
-export function parseCSV(csvString) {
+function parseCSV(csvString) {
   if (!csvString || typeof csvString !== 'string') {
     return {
       success: false,

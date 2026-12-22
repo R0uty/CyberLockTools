@@ -290,12 +290,6 @@ export const TOOL_COMPONENT_KEYS = {
   'Text to DSL': 'TextToDSL'
 }
 
-export function buildToolComponents(componentLibrary) {
-  return Object.fromEntries(
-    Object.entries(TOOL_COMPONENT_KEYS).map(([toolTitle, componentName]) => [toolTitle, componentLibrary[componentName]])
-  )
-}
-
 export function buildToolComponentsFromModules(moduleLoaders, toLazyComponent) {
   const componentLoaders = Object.fromEntries(
     Object.entries(moduleLoaders).map(([modulePath, moduleLoader]) => {

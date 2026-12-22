@@ -1,7 +1,7 @@
 // Path Traversal Payload Generator - Educational Penetration Testing Tool
 // WARNING: For authorized testing and educational purposes only
 
-export const PATH_TRAVERSAL_CATEGORIES = {
+const PATH_TRAVERSAL_CATEGORIES = {
   BASIC: 'Basic Traversal',
   ENCODING: 'Encoded Traversal',
   FILTER_BYPASS: 'Filter Bypass',
@@ -10,7 +10,7 @@ export const PATH_TRAVERSAL_CATEGORIES = {
   NULL_BYTE: 'Null Byte Injection',
 };
 
-export const payloads = {
+const payloads = {
   BASIC: [
     {
       name: 'Single level up',
@@ -284,5 +284,3 @@ export const QUICK_TEST_PAYLOADS = [
   '..\\..\\..\\Windows\\win.ini',
   '../../../etc/passwd%00',
 ];
-
-export const LEGAL_DISCLAIMER = `⚠️ LEGAL & ETHICAL DISCLAIMER: This tool is for AUTHORIZED SECURITY TESTING & EDUCATIONAL PURPOSES ONLY. Only use with explicit written authorization from the system owner. Unauthorized path traversal attacks are illegal and may result in criminal prosecution.`;

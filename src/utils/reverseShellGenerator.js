@@ -189,23 +189,3 @@ export const generatePayload = (template, lhost, lport) => {
     .replace(/{LHOST}/g, lhost)
     .replace(/{LPORT}/g, lport)
 }
-
-export const disclaimer = `
-⚠️  DISCLAIMER & LEGAL NOTICE ⚠️
-
-This tool is for AUTHORIZED SECURITY TESTING & EDUCATIONAL PURPOSES ONLY.
-
-Reverse shells can be dangerous tools. Only use this tool if you:
-✓ Have explicit written authorization from the system owner
-✓ Are testing your own systems or systems you own
-✓ Are in an authorized penetration testing engagement
-✓ Understand the legal implications in your jurisdiction
-
-Unauthorized access to computer systems is ILLEGAL and may result in:
-• Criminal prosecution
-• Civil liability
-• Imprisonment
-• Fines
-
-By using this tool, you acknowledge that you will use it responsibly and legally.
-`

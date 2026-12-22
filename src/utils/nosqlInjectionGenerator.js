@@ -1,4 +1,4 @@
-export const NOSQL_INJECTION_CATEGORIES = {
+const NOSQL_INJECTION_CATEGORIES = {
   AUTH_BYPASS: 'Authentication Bypass',
   OPERATOR_INJECTION: 'Operator Injection',
   REGEX_ENUMERATION: 'Regex & Blind Enumeration',

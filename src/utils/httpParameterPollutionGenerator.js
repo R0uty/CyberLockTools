@@ -1,4 +1,4 @@
-export const HTTP_PARAMETER_POLLUTION_CATEGORIES = {
+const HTTP_PARAMETER_POLLUTION_CATEGORIES = {
   GET_POLLUTION: 'GET Parameter Pollution',
   POST_POLLUTION: 'POST Parameter Pollution',
   COOKIE_POLLUTION: 'Cookie Pollution',

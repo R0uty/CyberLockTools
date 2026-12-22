@@ -7,7 +7,7 @@ import { lf } from './relocate.js'
 export { relocate } from './relocate.js'
 
 export const MAX_LINES = 200
-export const MAX_PER_NOTE = 20
+const MAX_PER_NOTE = 20
 export const SNIPPET_RADIUS = 60
 
 const NON_ASCII = /[^ -~\t\n\r]/

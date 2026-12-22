@@ -1,7 +1,7 @@
 // XML External Entity (XXE) Generator - Educational Penetration Testing Tool
 // WARNING: For authorized testing and educational purposes only
 
-export const xxePayloads = {
+const xxePayloads = {
   fileDisclosure: {
     name: 'File Disclosure / Local File Inclusion',
     description: 'Read local files from the server',
@@ -238,32 +238,3 @@ export const getPayloadsByCategory = (category) => {
     ([, payload]) => payload.category === category
   )
 }
-
-export const disclaimer = `
-⚠️  DISCLAIMER & LEGAL NOTICE ⚠️
-
-XXE (XML External Entity) attacks can be extremely dangerous and disruptive.
-This tool is for AUTHORIZED SECURITY TESTING & EDUCATIONAL PURPOSES ONLY.
-
-XXE attacks can:
-✓ Lead to data breaches and data exfiltration
-✓ Cause denial of service conditions
-✓ Enable remote code execution
-✓ Access internal systems and credentials
-✓ Result in significant financial and legal consequences
-
-Only use this tool if you:
-✓ Have explicit written authorization from the system owner
-✓ Are testing your own systems or systems you own
-✓ Are in an authorized penetration testing engagement
-✓ Understand the legal implications in your jurisdiction
-
-Unauthorized XXE attacks are ILLEGAL and may result in:
-• Criminal prosecution
-• Civil liability
-• Imprisonment
-• Significant fines
-• Permanent record
-
-By using this tool, you acknowledge responsibility for your actions.
-`

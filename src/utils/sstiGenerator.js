@@ -5,7 +5,7 @@ const PLACEHOLDER_MAP = {
   COMMAND: 'id'
 }
 
-export const sstiEngines = {
+const sstiEngines = {
   jinja2: {
     name: 'Jinja2 / Flask',
     family: 'Python',

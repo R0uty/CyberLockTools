@@ -6,11 +6,11 @@ const BRAND_NAME = 'Rootbook'
 // Legacy pages and tools still pass the old brand in their titles; show Rootbook instead.
 const OLD_BRAND = /R0uty(?:'|&apos;|&#39;|&#x27;|’|&rsquo;)s Cyber Lab/gi
 
-export function rebrand(text) {
+function rebrand(text) {
   return typeof text === 'string' ? text.replace(OLD_BRAND, BRAND_NAME) : text
 }
 
-export function pageTitle(title) {
+function pageTitle(title) {
   const clean = rebrand(title)
   if (!clean) return BRAND_NAME
   return clean.includes(BRAND_NAME) ? clean : `${clean} - ${BRAND_NAME}`

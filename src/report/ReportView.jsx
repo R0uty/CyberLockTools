@@ -4,9 +4,7 @@ import { renderPreview } from '../shell/previewHtml.js'
 import { FINDING_TITLE, REPORT_HEADINGS, buildReport, slugger } from './buildReport.js'
 import '../styles/pages/Report.css'
 
-// The brief asks for this helper to live (and be exported) here.
-// eslint-disable-next-line react-refresh/only-export-components
-export function downloadMarkdown(markdown, fileName) {
+function downloadMarkdown(markdown, fileName) {
   const url = URL.createObjectURL(new Blob([markdown], { type: 'text/markdown' }))
   const link = document.createElement('a')
   link.href = url

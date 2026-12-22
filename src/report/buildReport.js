@@ -210,7 +210,7 @@ const MAX_PASSES = 8
 // Removes what the preview sanitiser would drop: raw HTML (comments included) and
 // images whose URL is not data: or blob:. Repeats until nothing is left, since a
 // removal can join text into new HTML (`<<b>script>`).
-export function stripUnsafe(text) {
+function stripUnsafe(text) {
   let src = text
   let removed = false
   for (let pass = 0; ; pass++) {

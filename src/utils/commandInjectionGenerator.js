@@ -1,7 +1,7 @@
 // Command Injection Payload Generator - Educational Penetration Testing Tool
 // WARNING: For authorized testing and educational purposes only
 
-export const COMMAND_INJECTION_CATEGORIES = {
+const COMMAND_INJECTION_CATEGORIES = {
   BASIC: 'Basic Injection',
   BLIND: 'Blind Injection',
   FILTER_BYPASS: 'Filter Bypass',
@@ -11,7 +11,7 @@ export const COMMAND_INJECTION_CATEGORIES = {
   OOB: 'Out-of-Band',
 };
 
-export const payloads = {
+const payloads = {
   BASIC: [
     {
       name: 'Semicolon separator',
@@ -313,5 +313,3 @@ export const QUICK_TEST_PAYLOADS = [
   '& ping -n 5 127.0.0.1',
   '; echo vulnerable',
 ];
-
-export const LEGAL_DISCLAIMER = `⚠️ LEGAL & ETHICAL DISCLAIMER: This tool is for AUTHORIZED SECURITY TESTING & EDUCATIONAL PURPOSES ONLY. Only use with explicit written authorization from the system owner. Unauthorized command injection attacks are illegal and may result in criminal prosecution.`;

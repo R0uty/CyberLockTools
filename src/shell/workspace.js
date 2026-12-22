@@ -1,6 +1,6 @@
 import { readLocalValue, writeLocalValue } from '../utils/localStorage.js'
 
-export const WORKSPACE_STORAGE_KEY = 'rootbook-workspace-v1'
+const WORKSPACE_STORAGE_KEY = 'rootbook-workspace-v1'
 
 const GRAPH_SCOPES = ['around', 'whole']
 const VIEWS = ['tools', 'skills', 'tool-guides', 'about']
