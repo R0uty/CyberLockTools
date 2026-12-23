@@ -31,7 +31,8 @@ function downloadFile(fileName, data, type = 'application/json') {
 
 const FOCUSABLE = 'input, button, select, textarea, [tabindex]:not([tabindex="-1"])'
 
-// Passphrases live only in this component's state and are cleared when the work ends or fails.
+// Passphrases live only in this component's state. They are cleared when the work ends, and when
+// a backup fails; a failed restore keeps it, so a typo can be fixed or another file tried.
 export default function BackupDialog({
   mode,
   vault,
@@ -104,8 +105,10 @@ export default function BackupDialog({
   }
 
   const fail = (message) => {
-    setPassphrase('')
-    setRepeat('')
+    if (!restoring) {
+      setPassphrase('')
+      setRepeat('')
+    }
     setError(message)
   }
 

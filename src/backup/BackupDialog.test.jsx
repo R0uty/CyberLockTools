@@ -197,6 +197,21 @@ describe('BackupDialog, restore mode', () => {
     expect(onRestored).not.toHaveBeenCalled()
   })
 
+  it('keeps the passphrase after a failed restore, so it can be fixed or reused', async () => {
+    const { vault, notes } = await open()
+    choose(backupFileOf('not a backup'))
+    fill('Passphrase', PASS)
+    submit()
+    await screen.findByRole('alert')
+    expect(screen.getByLabelText('Passphrase').value).toBe(PASS)
+    const text = await encryptBackup(buildBackupPayload(vault, notes), PASS, { iterations: ITER })
+    choose(backupFileOf(text))
+    fill('Passphrase', PASS + 'x')
+    submit()
+    expect((await screen.findByRole('alert')).textContent).toBe('Wrong passphrase, or the file is damaged.')
+    expect(screen.getByLabelText('Passphrase').value).toBe(PASS + 'x')
+  })
+
   it('shows the not-a-backup error', async () => {
     await open()
     choose(backupFileOf('hello'))
