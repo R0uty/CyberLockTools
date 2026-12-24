@@ -102,6 +102,22 @@ describe('editing an image', () => {
     expect(await store.listImageNames(v.id)).toHaveLength(2)
   })
 
+  it.each(['Preview', 'another note'])('still says so after going to %s meanwhile', async (where) => {
+    const { store } = await shell(ref(A), { 'Other.md': ref(A) })
+    const real = store.listNotes
+    let release
+    const gate = new Promise((resolve) => { release = resolve })
+    const canvas = await openEditor()
+    fireEvent.keyDown(canvas, { key: 'ArrowRight' })
+    store.listNotes = async (id) => { await gate; return real(id) }
+    fireEvent.click(screen.getByRole('button', { name: 'Save image' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    if (where === 'Preview') fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
+    else fireEvent.click(screen.getByRole('treeitem', { name: 'Other' }))
+    release()
+    expect((await screen.findByRole('alert')).textContent).toMatch(/original is still stored/)
+  })
+
   it('keeps the original when a note could not be read', async () => {
     const { store, v } = await shell(ref(A))
     store.damagedCount = () => 1
@@ -141,6 +157,36 @@ describe('editing an image', () => {
   })
 })
 
+describe('a box that is drawn but not set', () => {
+  const fills = () => {
+    const calls = []
+    HTMLCanvasElement.prototype.getContext.mockImplementation(() => ({
+      drawImage() {}, clearRect() {}, strokeRect() {}, setLineDash() {}, fillRect: (...r) => calls.push(r),
+    }))
+    return calls
+  }
+
+  it('is saved too, so nothing shown covered ends up visible', async () => {
+    const calls = fills()
+    const { store, v } = await shell(ref(A))
+    const canvas = await openEditor()
+    fireEvent.keyDown(canvas, { key: 'ArrowRight' })
+    const save = screen.getByRole('button', { name: 'Save image' })
+    expect(save.disabled).toBe(false)
+    calls.length = 0
+    fireEvent.click(save)
+    await waitFor(async () => expect(await store.listImageNames(v.id)).not.toContain(A))
+    expect(calls).toContainEqual([80, 40, 40, 20])
+  })
+
+  it('is kept when the tool changes', async () => {
+    await shell(ref(A))
+    fireEvent.keyDown(await openEditor(), { key: 'ArrowRight' })
+    fireEvent.click(screen.getByLabelText('Crop'))
+    expect(screen.getByText('1 change')).toBeTruthy()
+  })
+})
+
 describe('the dialog', () => {
   it('draws with the pointer, undoes, and cancels without storing anything', async () => {
     const { store, v } = await shell(ref(A))
@@ -169,6 +215,11 @@ describe('the dialog', () => {
     fireEvent.keyDown(canvas, { key: 'Escape' })
     expect(screen.getByRole('dialog')).toBeTruthy()
     screen.getByLabelText('Cover').focus()
+    fireEvent.keyDown(document.activeElement, { key: 'Tab', shiftKey: true })
+    expect(document.activeElement.textContent).toBe('Cancel')
+    // A browser gives Tab only the chosen radio, so with Crop chosen that is the first stop.
+    fireEvent.click(screen.getByLabelText('Crop'))
+    screen.getByLabelText('Crop').focus()
     fireEvent.keyDown(document.activeElement, { key: 'Tab', shiftKey: true })
     expect(document.activeElement.textContent).toBe('Cancel')
     fireEvent.keyDown(canvas, { key: 'Escape' })

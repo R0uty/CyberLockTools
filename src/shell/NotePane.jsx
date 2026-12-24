@@ -47,6 +47,8 @@ export default function NotePane({
   note, store, draft, draftRev, onSave, onRename, onDelete, onUnsaved, editorApiRef, onOpenTool, onOpenLink, onOpenReport, linkExists, linkNotes, autosaveMs = 400, reveal, onRevealed, onCursorLine,
   // Deletes an image this note no longer uses; resolves true once it is gone, false when kept.
   onDropImage,
+  // Shows a message outside this pane, for when its note is no longer open.
+  onNotice,
   // Shell's handle to save now before locking: set to `() => Promise<void>` while mounted.
   flushRef: lockFlushRef,
 }) {
@@ -359,6 +361,7 @@ export default function NotePane({
     const api = apiRef.current
     const { vaultId } = note
     const original = editing
+    const session = sessionRef.current
     let name
     try {
       name = await addImage(store, vaultId, blob)
@@ -374,7 +377,9 @@ export default function NotePane({
     const saved = await settleRef.current?.()
     const gone = saved !== false && await onDropImage?.(vaultId, original)
     if (gone) images.forget(original)
-    else if (apiRef.current === api) setImageError(ORIGINAL_KEPT)
+    // Never lost: this may be the only word that something secret is still stored.
+    else if (sessionRef.current === session) setImageError(ORIGINAL_KEPT)
+    else onNotice?.(`“${title}”: ${ORIGINAL_KEPT}`)
   }
 
   const commitRename = () => {

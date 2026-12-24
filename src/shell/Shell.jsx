@@ -805,6 +805,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
                   onRename={renameNote}
                   onDelete={deleteNote}
                   onDropImage={dropImage}
+                  onNotice={setShellError}
                   onUnsaved={keepUnsaved}
                   editorApiRef={editorApiRef}
                   flushRef={flushRef}

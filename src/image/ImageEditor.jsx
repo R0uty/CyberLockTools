@@ -104,6 +104,9 @@ export default function ImageEditor({ store, vaultId, name, onSave, onClose }) {
     if (picture && canvasRef.current) paint(canvasRef.current, picture.element, picture.size, edits, draft, tool)
   }, [picture, edits, draft, tool])
 
+  // A box on screen counts even when it was not set with Enter: it already looks covered.
+  const shown = draft ? [...edits, { tool, rect: draft }] : edits
+
   const close = () => {
     if (!busy) onClose()
   }
@@ -153,7 +156,7 @@ export default function ImageEditor({ store, vaultId, name, onSave, onClose }) {
       if (draft) onPointerCancel()
       else close()
     } else if (event.key === 'Tab') {
-      const items = [...dialogRef.current.querySelectorAll(FOCUSABLE)].filter((el) => !el.disabled)
+      const items = [...dialogRef.current.querySelectorAll(FOCUSABLE)].filter((el) => !el.disabled && !(el.type === 'radio' && !el.checked))
       if (items.length === 0) return
       const first = items[0]
       const last = items[items.length - 1]
@@ -171,7 +174,7 @@ export default function ImageEditor({ store, vaultId, name, onSave, onClose }) {
     setBusy(true)
     setError('')
     try {
-      await onSave(await renderEdited(picture.element, picture.size, edits, picture.type))
+      await onSave(await renderEdited(picture.element, picture.size, shown, picture.type))
     } catch (err) {
       setError(err?.message || 'The image could not be saved.')
       setBusy(false)
@@ -179,8 +182,8 @@ export default function ImageEditor({ store, vaultId, name, onSave, onClose }) {
   }
 
   const choose = (next) => {
+    commit(draft)
     setTool(next)
-    setDraft(null)
   }
 
   return (
@@ -220,12 +223,12 @@ export default function ImageEditor({ store, vaultId, name, onSave, onClose }) {
         </p>
         {error && <p className="rb-backup__error" role="alert">{error}</p>}
         <p className="rb-image-edit__count" role="status">
-          {edits.length === 0 ? 'No changes yet' : `${edits.length} ${edits.length === 1 ? 'change' : 'changes'}`}
+          {shown.length === 0 ? 'No changes yet' : `${shown.length} ${shown.length === 1 ? 'change' : 'changes'}`}
         </p>
         <div className="rb-backup__actions">
-          <button type="button" className="rb-button" disabled={busy || edits.length === 0} onClick={() => setEdits(edits.slice(0, -1))}>Undo last</button>
+          <button type="button" className="rb-button" disabled={busy || shown.length === 0} onClick={() => (draft ? setDraft(null) : setEdits(edits.slice(0, -1)))}>Undo last</button>
           <button type="button" className="rb-button" disabled={busy} onClick={close}>Cancel</button>
-          <button type="button" className="rb-button rb-backup__submit" disabled={busy || !picture || edits.length === 0} onClick={save}>
+          <button type="button" className="rb-button rb-backup__submit" disabled={busy || !picture || shown.length === 0} onClick={save}>
             {busy ? 'Saving…' : 'Save image'}
           </button>
         </div>
