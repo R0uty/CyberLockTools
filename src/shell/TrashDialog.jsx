@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import Dialog from './Dialog.jsx'
 import { daysLeft, KEEP_DAYS } from '../vault/kept.js'
 import { titleFromPath } from '../vault/note.js'
@@ -17,6 +17,9 @@ export default function TrashDialog({ store, vault, unsavedTexts = [], onRestore
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
 
+  // Expiry runs once, on opening, with the unsaved text there was then.
+  const textsRef = useRef(unsavedTexts)
+
   const load = useCallback(async () => {
     const list = await store.listTrash(vault.id)
     setTrash({ ...list, now: Date.now() })
@@ -25,7 +28,7 @@ export default function TrashDialog({ store, vault, unsavedTexts = [], onRestore
   useEffect(() => {
     let live = true
     // Expiry is housekeeping: the trash still opens if it fails.
-    expireKept(store).catch(() => {}).then(() => (live ? load() : null)).catch((err) => {
+    expireKept(store, { texts: textsRef.current }).catch(() => {}).then(() => (live ? load() : null)).catch((err) => {
       if (live) setError(`Could not open the trash: ${err?.message || 'unknown error'}`)
     })
     return () => { live = false }
@@ -53,8 +56,9 @@ export default function TrashDialog({ store, vault, unsavedTexts = [], onRestore
   })
 
   const remove = (entries) => run(async () => {
-    await deleteForever(store, vault.id, entries, { texts: unsavedTexts })
-    return `Deleted ${plural(entries.length, 'note')} permanently.`
+    const imagesKept = await deleteForever(store, vault.id, entries, { texts: unsavedTexts })
+    const done = `Deleted ${plural(entries.length, 'note')} permanently.`
+    return imagesKept ? `${done} Their images are still stored, because another note could not be read and might use them.` : done
   })
 
   const ask = (question, entries) => (

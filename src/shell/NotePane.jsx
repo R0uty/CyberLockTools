@@ -393,13 +393,21 @@ export default function NotePane({
   // Saved at once, asking the store to keep the text it replaces as a version.
   const restoreVersion = async (text) => {
     const session = sessionRef.current
+    if ((await settleRef.current?.()) === false) return false
+    if (sessionRef.current !== session) return true
     setHistoryOpen(false)
-    if (renamingRef.current) await renamingRef.current
-    if ((await settleRef.current?.()) === false || sessionRef.current !== session) return
     handleBodyChange(text)
     pendingRef.current = { body: text, keep: true }
     clearTimeout(timerRef.current)
     flushRef.current()
+    return true
+  }
+
+  // Saved first, so the list includes the version that save may keep.
+  const openHistory = async () => {
+    const session = sessionRef.current
+    await settleRef.current?.()
+    if (sessionRef.current === session) setHistoryOpen(true)
   }
 
   const commitRename = () => {
@@ -551,7 +559,7 @@ export default function NotePane({
               />
             </>
           )}
-          {store && <button type="button" onClick={() => setHistoryOpen(true)}>History</button>}
+          {store && <button type="button" onClick={openHistory}>History</button>}
           {isEngagementNote && (
             <button type="button" onClick={() => onOpenReport?.(note.id)}>Open report</button>
           )}
@@ -601,7 +609,7 @@ export default function NotePane({
       )}
       {historyOpen && (
         <Suspense fallback={null}>
-          <HistoryDialog store={store} note={note} title={title} onRestore={restoreVersion} onClose={() => setHistoryOpen(false)} />
+          <HistoryDialog store={store} note={note} title={title} settle={() => settleRef.current?.()} onRestore={restoreVersion} onClose={() => setHistoryOpen(false)} />
         </Suspense>
       )}
       {editing && (

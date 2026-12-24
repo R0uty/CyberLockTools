@@ -6,8 +6,9 @@ import '../styles/shell/safety.css'
 
 const when = (iso) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'medium' })
 
-// The older versions of one note, shown as plain text. `onRestore(body)` puts one back.
-export default function HistoryDialog({ store, note, title, onRestore, onClose }) {
+// The older versions of one note, shown as plain text. `onRestore(body)` puts one back and
+// `settle()` saves the note's latest text; both resolve false when that text could not be saved.
+export default function HistoryDialog({ store, note, title, settle, onRestore, onClose }) {
   const [versions, setVersions] = useState(null)
   const [chosenId, setChosenId] = useState(null)
   const [confirming, setConfirming] = useState(false)
@@ -26,9 +27,16 @@ export default function HistoryDialog({ store, note, title, onRestore, onClose }
   const entries = versions?.entries ?? []
   const chosen = entries.find((entry) => entry.id === chosenId) ?? entries[0]
 
+  const restore = async () => {
+    setError('')
+    if ((await onRestore(chosen.note.body)) === false) setError('Not restored: your latest text could not be saved first.')
+  }
+
   const clear = async () => {
     setError('')
     try {
+      // A save still to come would put the text it replaces back into the history.
+      if ((await settle()) === false) throw new Error('your latest text is not saved yet')
       await store.clearVersions(note.id)
       setVersions({ entries: [], unreadable: 0 })
       setStatus('History cleared.')
@@ -74,7 +82,7 @@ export default function HistoryDialog({ store, note, title, onRestore, onClose }
           <>
             {chosen && (
               <>
-                <button type="button" className="rb-button rb-backup__submit" onClick={() => onRestore(chosen.note.body)}>Restore this version</button>
+                <button type="button" className="rb-button rb-backup__submit" onClick={restore}>Restore this version</button>
                 <button type="button" className="rb-button" onClick={() => copyText(chosen.note.body)}>Copy text</button>
               </>
             )}
