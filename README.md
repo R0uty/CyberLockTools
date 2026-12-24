@@ -22,13 +22,13 @@ Open the **Graph** tab from the Library or with **Open graph** in the palette (C
 
 ### Backup
 
-**Back up vault** (under the vault picker, or in the palette) saves every note in the open vault, with its path and dates, to one `.rootbook` file. The file is encrypted in your browser with a passphrase you choose (at least 12 characters), and nothing leaves the browser. If you lose the passphrase, nobody can open the backup, and Rootbook cannot recover it. **Restore backup** reads such a file and always creates a new vault with its notes; it never changes the vaults you already have. Edits still being saved are saved first; if one will not save, the backup stops and says which note.
+**Back up vault** (under the vault picker, or in the palette) saves every note in the open vault, with its path, dates and images, to one `.rootbook` file. The file is encrypted in your browser with a passphrase you choose (at least 12 characters), and nothing leaves the browser. If you lose the passphrase, nobody can open the backup, and Rootbook cannot recover it. **Restore backup** reads such a file and always creates a new vault with its notes; it never changes the vaults you already have. Edits still being saved are saved first; if one will not save, the backup stops and says which note.
 
 **Export as Markdown** (under the vault picker, or in the palette) downloads the open vault as a `.zip` of plain `.md` files in their folders, to open in Obsidian or any text editor. The export is **not encrypted**: anyone who gets the file can read every note in it. Notes that cannot be decrypted are left out, and the dialog says how many.
 
 ### Lock
 
-**Lock notes…** (under the vault picker, or **Lock notes with a passphrase** in the palette) encrypts every vault and note in this browser. You choose a passphrase (at least 12 characters) and save a recovery key, shown once. From then on Rootbook opens on an unlock screen; either one unlocks it. If you lose both your passphrase and your recovery key, every note in this browser is gone for good, and Rootbook cannot recover it, so make a backup first. **Lock now** locks at once, and Rootbook also locks itself after a time with no activity (15 minutes by default; 5, 60 or never in **Lock settings**). **Lock settings** also changes the passphrase, makes a new recovery key, or turns the lock off. The lock does not protect notes while Rootbook is unlocked.
+**Lock notes…** (under the vault picker, or **Lock notes with a passphrase** in the palette) encrypts every vault, note and image in this browser. You choose a passphrase (at least 12 characters) and save a recovery key, shown once. From then on Rootbook opens on an unlock screen; either one unlocks it. If you lose both your passphrase and your recovery key, every note in this browser is gone for good, and Rootbook cannot recover it, so make a backup first. **Lock now** locks at once, and Rootbook also locks itself after a time with no activity (15 minutes by default; 5, 60 or never in **Lock settings**). **Lock settings** also changes the passphrase, makes a new recovery key, or turns the lock off. The lock does not protect notes while Rootbook is unlocked.
 
 ### Notes and tool blocks
 
@@ -38,6 +38,10 @@ Open the **Graph** tab from the Library or with **Open graph** in the palette (C
 - **Open in tab** on a card opens the full tool in its own tab.
 - Notes link to each other with `[[Note name]]`, `[[Note name|alias]]` or `[[Note name#heading]]`. Click a link to open its note; a link to a note that does not exist yet creates it. Typing `[[` offers note names. The side pane lists the notes that link to the open note under **Backlinks**, and renaming a note rewrites links to it in your other notes. Links inside code blocks, tool blocks and frontmatter are not links.
 - A new note can start from any flow template, from the command palette (**New note from flow: ...**): it has a checklist of the flow's stages and a block for each tool it uses. In the editor, `- [ ]` task markers show as checkboxes you can click (or toggle with `Mod-Enter`); the preview shows their state but is read-only.
+
+### Images
+
+Paste or drop a screenshot into a note, or use **Add image** above it. PNG, JPEG, GIF and WebP work, up to 10 MB each. Images stay in this browser like your notes. The vault lock encrypts them, and backups, the Markdown export and the client report include the ones your notes use; a report with images downloads as a `.zip`. Deleting a note deletes the images only it used, and **Remove unused images** in the palette clears any others.
 
 ### Engagements, findings and reports
 

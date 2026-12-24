@@ -2,20 +2,24 @@ import React, { useEffect, useId, useRef, useState } from 'react'
 import { backupFileName, buildBackupPayload, restoreBackup } from './vaultBackup.js'
 import { decryptBackup, encryptBackup, MAX_BACKUP_BYTES, passphraseProblem } from './backupFile.js'
 import { buildMarkdownExport, exportFileName } from '../export/markdownExport.js'
+import { collectImages, unusedImages } from '../vault/images.js'
 import { notSavedMessage } from '../vault/lockSession.js'
 import '../styles/shell/shell.css'
 import '../styles/shell/backup.css'
 
-const BACKUP_TOO_LARGE = 'This vault is too large to back up as one file (over 100 MB).'
+const BACKUP_TOO_LARGE = 'This vault is too large to back up as one file (over 250 MB).'
 const NOTES_UNREADABLE = "Could not read the vault's notes."
 const HINT = 'Use four or more random words. Longer is stronger.'
-const TOO_LARGE = 'This file is too large to restore (over 100 MB).'
+const TOO_LARGE = 'This file is too large to restore (over 250 MB).'
 const WARNING = 'If you lose this passphrase, nobody can open this backup. Rootbook cannot recover it.'
-const EXPORT_INTRO = "Downloads this vault's notes as a .zip of Markdown files in their folders. Obsidian or any text editor can open them."
-const EXPORT_WARNING = 'This file is not encrypted. Anyone who gets it can read every note in this vault.'
-const TITLES = { backup: 'Back up vault', restore: 'Restore backup', export: 'Export as Markdown' }
+const EXPORT_INTRO = "Downloads this vault's notes and their images as a .zip of Markdown files in their folders. Obsidian or any text editor can open them."
+const EXPORT_WARNING = 'This file is not encrypted. Anyone who gets it can read every note and see every image in this vault.'
+const TITLES = { backup: 'Back up vault', restore: 'Restore backup', export: 'Export as Markdown', images: 'Remove unused images' }
 
 const noteCount = (n) => `${n} ${n === 1 ? 'note' : 'notes'}`
+const imageCount = (n) => `${n} ${n === 1 ? 'image' : 'images'}`
+const withImages = (notes, images) => (images > 0 ? `${noteCount(notes)} and ${imageCount(images)}` : noteCount(notes))
+const missingImages = (n) => (n > 0 ? ` ${imageCount(n)} used in notes could not be found or read and ${n === 1 ? 'was' : 'were'} left out.` : '')
 
 // Saves text or bytes as a file through a temporary link; the object URL is revoked a moment after the click.
 function downloadFile(fileName, data, type = 'application/json') {
@@ -46,6 +50,9 @@ export default function BackupDialog({
 }) {
   const restoring = mode === 'restore'
   const exporting = mode === 'export'
+  const cleaning = mode === 'images'
+  // Names of images no note uses, once counted (cleaning only).
+  const [unused, setUnused] = useState(null)
   const title = TITLES[mode] ?? TITLES.backup
   const [passphrase, setPassphrase] = useState('')
   const [repeat, setRepeat] = useState('')
@@ -104,12 +111,14 @@ export default function BackupDialog({
     setDone(message)
   }
 
+  // Returns null, so a step can end with `return fail(…)`.
   const fail = (message) => {
     if (!restoring) {
       setPassphrase('')
       setRepeat('')
     }
     setError(message)
+    return null
   }
 
   // Shell's settle-saves: true (or nothing) to go on, false when saves failed, or
@@ -133,11 +142,12 @@ export default function BackupDialog({
     } catch {
       return fail(NOTES_UNREADABLE)
     }
-    const text = await encryptBackup(buildBackupPayload(vault, notes), passphrase, { iterations })
+    const { images, missing } = await collectImages(store, vault.id, notes)
+    const text = await encryptBackup(buildBackupPayload(vault, notes, images), passphrase, { iterations })
     if (cancelledRef.current) return
     if (new Blob([text]).size > maxBytes) return fail(BACKUP_TOO_LARGE)
     download(backupFileName(), text)
-    finish(`Backed up ${noteCount(notes.length)}.${leftOut()}`)
+    finish(`Backed up ${withImages(notes.length, images.length)}.${leftOut()}${missingImages(missing)}`)
   }
 
   // Notes an encrypted store skipped because they would not decrypt.
@@ -157,10 +167,40 @@ export default function BackupDialog({
       return fail(NOTES_UNREADABLE)
     }
     const now = new Date()
-    const bytes = buildMarkdownExport(notes, now)
+    const { images, missing } = await collectImages(store, vault.id, notes)
+    const bytes = buildMarkdownExport(notes, now, images)
     if (cancelledRef.current) return
     download(exportFileName(now), bytes, 'application/zip')
-    finish(`Exported ${noteCount(notes.length)}.${leftOut()}`)
+    finish(`Exported ${withImages(notes.length, images.length)}.${leftOut()}${missingImages(missing)}`)
+  }
+
+  // Unused images of the vault, or null after `fail`. A note that cannot be read might use some.
+  const findUnused = async () => {
+    const unsaved = await unsavedProblem('check the images')
+    if (cancelledRef.current) return null
+    if (unsaved) return fail(unsaved)
+    let notes
+    try {
+      notes = await store.listNotes(vault.id)
+    } catch {
+      return fail(NOTES_UNREADABLE)
+    }
+    if (store.damagedCount?.(vault.id) > 0) return fail('Some notes could not be decrypted, so Rootbook cannot tell which images they use. Clear them in Lock settings first.')
+    return unusedImages(store, vault.id, notes.map((n) => n.body))
+  }
+
+  const runClean = async () => {
+    const found = await findUnused()
+    if (!found || cancelledRef.current) return
+    if (!unused) {
+      if (found.length === 0) finish('No unused images found.')
+      else setUnused(found)
+      return
+    }
+    // Only what was unused both when counted and now: another tab may have added one since.
+    const names = found.filter((name) => unused.includes(name))
+    await store.deleteImages(vault.id, names)
+    finish(`Removed ${imageCount(names.length)}.`)
   }
 
   const runRestore = async () => {
@@ -170,9 +210,9 @@ export default function BackupDialog({
     const payload = await decryptBackup(text, passphrase)
     // Once restoreBackup starts writing it finishes, so no half-made vault is left behind.
     if (cancelledRef.current) return
-    const { vault: created, restored, skipped } = await restoreBackup(store, payload)
+    const { vault: created, restored, skipped, images, imagesSkipped } = await restoreBackup(store, payload)
     onRestored(created.id)
-    finish(`Restored ${noteCount(restored)}.${skipped > 0 ? ` Skipped ${skipped}.` : ''}`)
+    finish(`Restored ${withImages(restored, images)}.${skipped > 0 ? ` Skipped ${skipped}.` : ''}${imagesSkipped > 0 ? ` ${imageCount(imagesSkipped)} could not be restored.` : ''}`)
   }
 
   const submit = async (event) => {
@@ -181,7 +221,7 @@ export default function BackupDialog({
     setError(null)
     setBusy(true)
     try {
-      await (restoring ? runRestore() : exporting ? runExport() : runBackup())
+      await (restoring ? runRestore() : exporting ? runExport() : cleaning ? runClean() : runBackup())
     } catch (err) {
       fail(err?.message || 'Something went wrong.')
     } finally {
@@ -213,7 +253,22 @@ export default function BackupDialog({
             </div>
           </>
         ) : (
-          exporting ? (
+          cleaning ? (
+          <form className="rb-backup__form" onSubmit={submit}>
+            <p className="rb-backup__hint">
+              {unused
+                ? `${imageCount(unused.length)} in this vault ${unused.length === 1 ? 'is' : 'are'} not used in any note. Removing ${unused.length === 1 ? 'it' : 'them'} cannot be undone.`
+                : 'Finds images in this vault that no note uses any more. You see how many before anything is removed.'}
+            </p>
+            {error && <p className="rb-error rb-backup__error" role="alert">{error}</p>}
+            <div className="rb-backup__actions">
+              <button type="submit" className="rb-button rb-backup__submit" disabled={busy} ref={firstRef}>
+                {busy ? (unused ? 'Removing…' : 'Checking…') : unused ? `Remove ${imageCount(unused.length)}` : 'Find unused images'}
+              </button>
+              <button type="button" className="rb-button" onClick={onClose}>Cancel</button>
+            </div>
+          </form>
+          ) : exporting ? (
           <form className="rb-backup__form" onSubmit={submit}>
             <p className="rb-backup__hint">{EXPORT_INTRO}</p>
             <p className="rb-backup__warning">{EXPORT_WARNING}</p>

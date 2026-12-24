@@ -15,6 +15,7 @@ import {
   parseCvss,
 } from '../vault/engagement.js'
 import { WIKILINK, resolveLink } from '../vault/links.js'
+import { imageNameFromHref } from '../vault/images.js'
 import { parseFrontmatter, sanitizeFileName, titleFromPath } from '../vault/note.js'
 
 // Builds the client report for one engagement as one Markdown string. Only named
@@ -142,7 +143,7 @@ function toolMarkdown(slug, body, onUnreadable) {
 // ---------- HTML and images ----------
 
 const isUnsafe = (token) =>
-  token.type === 'html' || (token.type === 'image' && !LOCAL_URL.test(token.href ?? ''))
+  token.type === 'html' || (token.type === 'image' && !LOCAL_URL.test(token.href ?? '') && !imageNameFromHref(token.href))
 
 function childrenOf(token) {
   if (token.type === 'table') {
@@ -208,7 +209,7 @@ function unsafeRangesIn(top, src, start, forceWhole) {
 const MAX_PASSES = 8
 
 // Removes what the preview sanitiser would drop: raw HTML (comments included) and
-// images whose URL is not data: or blob:. Repeats until nothing is left, since a
+// images that are neither stored in the vault nor data: or blob:. Repeats until nothing is left, since a
 // removal can join text into new HTML (`<<b>script>`).
 function stripUnsafe(text) {
   let src = text

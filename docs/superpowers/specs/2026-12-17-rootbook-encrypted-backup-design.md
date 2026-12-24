@@ -38,6 +38,8 @@ A vault lives in one browser on one machine. Clearing site data, a new laptop or
 
 ## File format (version 1)
 
+Version 2 (2026-12-24) adds images, and the size limit is now 250 MB: see `2026-12-24-rootbook-note-images-design.md`.
+
 A UTF-8 JSON file:
 
 ```json

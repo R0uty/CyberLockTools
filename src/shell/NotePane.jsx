@@ -2,6 +2,8 @@ import React, { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState 
 import { relocate } from '../search/relocate.js'
 import { sanitizeFileName, titleFromPath } from '../vault/note.js'
 import { findEngagements, noteType } from '../vault/engagement.js'
+import { IMAGE_ACCEPT, addImage, imageMarkdown } from '../vault/images.js'
+import { useNoteImages } from './useNoteImages.js'
 import '../styles/shell/shell.css'
 
 const NoteEditor = React.lazy(() => import('../editor/NoteEditor.jsx'))
@@ -39,7 +41,7 @@ function notSaved(err) {
 }
 
 export default function NotePane({
-  note, draft, draftRev, onSave, onRename, onDelete, onUnsaved, editorApiRef, onOpenTool, onOpenLink, onOpenReport, linkExists, linkNotes, autosaveMs = 400, reveal, onRevealed, onCursorLine,
+  note, store, draft, draftRev, onSave, onRename, onDelete, onUnsaved, editorApiRef, onOpenTool, onOpenLink, onOpenReport, linkExists, linkNotes, autosaveMs = 400, reveal, onRevealed, onCursorLine,
   // Shell's handle to save now before locking: set to `() => Promise<void>` while mounted.
   flushRef: lockFlushRef,
 }) {
@@ -58,6 +60,7 @@ export default function NotePane({
   const [renameError, setRenameError] = useState('')
   const [confirming, setConfirming] = useState(false)
   const [deleteError, setDeleteError] = useState('')
+  const [imageError, setImageError] = useState('')
   // The preview renderer loads on first use; `false` means the load failed.
   const [renderer, setRenderer] = useState(() => loadedRenderer)
 
@@ -75,6 +78,7 @@ export default function NotePane({
     setRenameError('')
     setConfirming(false)
     setDeleteError('')
+    setImageError('')
   }
 
   // The editor handle is shared with Shell when given; the pane needs one either way.
@@ -305,6 +309,37 @@ export default function NotePane({
     schedule()
   }
 
+  const images = useNoteImages(store, note.vaultId, body)
+  const fileInputRef = useRef(null)
+
+  // Stores the images first, then writes their Markdown where the cursor is.
+  const addImages = async (files) => {
+    const api = apiRef.current
+    const { vaultId } = note
+    setImageError('')
+    const added = []
+    let problem = ''
+    for (const file of files) {
+      try {
+        const name = await addImage(store, vaultId, file)
+        added.push({ name, text: imageMarkdown(name, file.name) })
+      } catch (err) {
+        problem = `Could not add image: ${err?.name === 'QuotaExceededError' ? 'this browser is out of storage space' : err?.message || 'unknown error'}`
+      }
+    }
+    if (added.length > 0) {
+      if (api && apiRef.current === api) {
+        api.insertText(added.map((image) => image.text).join('\n\n'))
+        api.focus()
+      } else {
+        // The editor closed meanwhile: nothing would point at them.
+        await store.deleteImages(vaultId, added.map((image) => image.name)).catch(() => {})
+        problem = 'Image not added: the editor closed before it was stored. Add it again.'
+      }
+    }
+    if (problem) setImageError(problem)
+  }
+
   const commitRename = () => {
     const value = name.trim()
     if (busyRef.current || !value || value === title) {
@@ -387,8 +422,8 @@ export default function NotePane({
   }, [mode, renderer])
 
   const previewHtml = useMemo(
-    () => (mode === 'preview' && renderer ? renderer(body, { resolve: linkExists }) : ''),
-    [mode, body, renderer, linkExists],
+    () => (mode === 'preview' && renderer ? renderer(body, { resolve: linkExists, imageUrl: images.urlFor }) : ''),
+    [mode, body, renderer, linkExists, images.urlFor],
   )
 
   const openPreviewLink = (event) => {
@@ -424,6 +459,25 @@ export default function NotePane({
               Preview
             </button>
           </div>
+          {store && mode === 'edit' && (
+            <>
+              <button type="button" onClick={() => fileInputRef.current?.click()}>Add image</button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept={IMAGE_ACCEPT}
+                multiple
+                hidden
+                aria-label="Image files"
+                onChange={(event) => {
+                  const files = [...event.target.files]
+                  // So the same file can be picked again.
+                  event.target.value = ''
+                  if (files.length > 0) addImages(files)
+                }}
+              />
+            </>
+          )}
           {isEngagementNote && (
             <button type="button" onClick={() => onOpenReport?.(note.id)}>Open report</button>
           )}
@@ -441,6 +495,7 @@ export default function NotePane({
           )}
         </div>
         {renameError && <p className="rb-note__error" role="alert">{renameError}</p>}
+        {imageError && <p className="rb-note__error" role="alert">{imageError}</p>}
         {deleteError && <p className="rb-note__error" role="alert">{deleteError}</p>}
       </header>
       {mode === 'edit' ? (
@@ -455,6 +510,8 @@ export default function NotePane({
             onOpenLink={onOpenLink}
             onCursorLine={onCursorLine ? (line, text) => onCursorLine(note.id, line, text) : undefined}
             linkNotes={linkNotes}
+            onImages={store ? addImages : undefined}
+            imageUrl={images.urlFor}
             label="Note text"
           />
         </Suspense>

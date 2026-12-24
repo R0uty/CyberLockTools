@@ -1,3 +1,4 @@
+import { restoreImage } from '../vault/images.js'
 import { createNote, normalizePath } from '../vault/note.js'
 
 const KINDS = ['engagement', 'ctf', 'personal']
@@ -6,7 +7,7 @@ const FALLBACK_NAME = 'Restored vault'
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 const isValidDate = (v) => typeof v === 'string' && !Number.isNaN(Date.parse(v))
 
-export function buildBackupPayload(vault, notes) {
+export function buildBackupPayload(vault, notes, images = []) {
   return {
     vault: { name: vault.name, kind: vault.kind, createdAt: vault.createdAt },
     notes: notes.map((n) => ({
@@ -15,6 +16,7 @@ export function buildBackupPayload(vault, notes) {
       createdAt: n.createdAt,
       updatedAt: n.updatedAt,
     })),
+    ...(images.length > 0 ? { images: images.map(({ name, data }) => ({ name, data })) } : {}),
     exportedAt: new Date().toISOString(),
   }
 }
@@ -62,5 +64,16 @@ export async function restoreBackup(store, payload) {
       skipped += 1
     }
   }
-  return { vault, restored, skipped }
+  // A new vault, so images keep their names and the notes need no rewriting.
+  let images = 0
+  let imagesSkipped = 0
+  for (const image of Array.isArray(source.images) ? source.images : []) {
+    try {
+      await restoreImage(store, vault.id, image)
+      images += 1
+    } catch {
+      imagesSkipped += 1
+    }
+  }
+  return { vault, restored, skipped, images, imagesSkipped }
 }

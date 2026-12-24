@@ -32,6 +32,8 @@ export function nextRevision(existing, note) {
  * @property {'engagement' | 'ctf' | 'personal'} kind
  * @property {string} createdAt ISO timestamp
  *
+ * @typedef {{ vaultId: string, name: string, type: string, data: Uint8Array }} StoredImage
+ *
  * @typedef {Object} VaultStore
  * @property {'memory' | 'indexeddb'} kind
  * @property {() => Promise<Vault[]>} listVaults sorted by createdAt
@@ -43,6 +45,11 @@ export function nextRevision(existing, note) {
  *   rejects with code 'CONFLICT' when `note.rev` (missing = 0) is not the stored rev, or is above 0
  *   for a note that is no longer stored, and with 'PATH_TAKEN' on a path clash in the vault
  * @property {(id: string) => Promise<void>} deleteNote
+ * @property {(image: StoredImage) => Promise<void>} putImage adds; an image is never changed, so
+ *   a name already in the vault rejects
+ * @property {(vaultId: string, name: string) => Promise<StoredImage | null>} getImage
+ * @property {(vaultId: string) => Promise<string[]>} listImageNames
+ * @property {(vaultId: string, names: string[]) => Promise<void>} deleteImages
  * @property {(key: string) => Promise<any>} getMeta
  * @property {(key: string, value: any) => Promise<void>} setMeta
  */
@@ -51,6 +58,8 @@ export function nextRevision(existing, note) {
 export function createMemoryStore() {
   const vaults = new Map()
   const notes = new Map()
+  const images = new Map()
+  const imageKey = (vaultId, name) => `${vaultId}/${name}`
   const meta = new Map()
 
   return {
@@ -110,6 +119,25 @@ export function createMemoryStore() {
 
     async deleteNote(id) {
       notes.delete(id)
+    },
+
+    async putImage({ vaultId, name, type, data }) {
+      const key = imageKey(vaultId, name)
+      if (images.has(key)) throw new Error('This image is already stored.')
+      images.set(key, { vaultId, name, type, data: data.slice() })
+    },
+
+    async getImage(vaultId, name) {
+      const image = images.get(imageKey(vaultId, name))
+      return image ? { ...image, data: image.data.slice() } : null
+    },
+
+    async listImageNames(vaultId) {
+      return [...images.values()].filter((i) => i.vaultId === vaultId).map((i) => i.name)
+    },
+
+    async deleteImages(vaultId, names) {
+      for (const name of names) images.delete(imageKey(vaultId, name))
     },
 
     async getMeta(key) {

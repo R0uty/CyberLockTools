@@ -10,7 +10,9 @@
 import { passphraseProblem } from '../backup/backupFile.js'
 import { removeLocalValue } from '../utils/localStorage.js'
 import { runTransaction } from './indexedDbStore.js'
-import { createLock, openNote, openVault, rewrapPassphrase, rewrapRecovery, sealNote, sealVault, sessionMatches, unlock } from './lockCrypto.js'
+import {
+  createLock, openImage, openNote, openVault, rewrapPassphrase, rewrapRecovery, sealImage, sealNote, sealVault, sessionMatches, unlock,
+} from './lockCrypto.js'
 // Where the retired Lab Notes screen kept its cases in plain text. Turning the lock on deletes
 // any copy still there, so no plain-text notes outlive the lock.
 const OLD_LAB_NOTES_KEY = 'lab-workspace-cases'
@@ -22,7 +24,7 @@ const MESSAGES = {
   ALREADY_LOCKED: 'The vault lock is already on.',
   LOCK_CHANGED: 'The vault lock was changed in another tab. Reload to continue.',
   DATA_CHANGED: 'Your notes changed while the lock was being set up. Try again.',
-  RECORDS_DAMAGED: 'Some notes cannot be decrypted. Remove them in Lock settings, then turn the lock off.',
+  RECORDS_DAMAGED: 'Some notes or images cannot be decrypted. Remove them in Lock settings, then turn the lock off.',
 }
 
 const RECOVERED_VAULT = 'Recovered notes'
@@ -48,10 +50,11 @@ const readLock = (db) => runTransaction(db, 'meta', 'readonly', (tx) => tx.objec
 
 function readAll(db) {
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(['vaults', 'notes'], 'readonly')
+    const tx = db.transaction(['vaults', 'notes', 'images'], 'readonly')
     const vaults = tx.objectStore('vaults').getAll()
     const notes = tx.objectStore('notes').getAll()
-    tx.oncomplete = () => resolve({ vaults: vaults.result, notes: notes.result })
+    const images = tx.objectStore('images').getAll()
+    tx.oncomplete = () => resolve({ vaults: vaults.result, notes: notes.result, images: images.result })
     tx.onabort = () => reject(tx.error ?? new Error('Transaction aborted'))
   })
 }
@@ -64,18 +67,25 @@ function unchanged(now, before) {
   return now.every((r) => seen.get(r.id) === JSON.stringify(r))
 }
 
+// Images are added or deleted, never changed, so the same names mean nothing changed.
+const imageKey = (vaultId, name) => `${vaultId}/${name}`
+function sameImages(keysNow, before) {
+  const seen = new Set(before.map((i) => imageKey(i.vaultId, i.name)))
+  return keysNow.length === before.length && keysNow.every(([vaultId, name]) => seen.has(imageKey(vaultId, name)))
+}
+
 /**
- * One readwrite transaction over vaults, notes and meta that replaces every record.
+ * One readwrite transaction over vaults, notes, images and meta that replaces every record.
  * Before any put it checks that meta 'lock' presence is `expectLock` (else `lockCode`) and
  * that every stored record still equals the raw copy read earlier (`raw`), else DATA_CHANGED,
  * so an edit saved in between is never overwritten. `failAt` (test seam) aborts with
  * COMMIT_FAILED after that many puts have succeeded.
  */
-function replaceAll(db, { expectLock, raw, vaults, notes, lock, lockCode, failAt }) {
+function replaceAll(db, { expectLock, raw, vaults, notes, images, lock, lockCode, failAt }) {
   return new Promise((resolve, reject) => {
     let staleCode = null
     let failed = false
-    const tx = db.transaction(['vaults', 'notes', 'meta'], 'readwrite')
+    const tx = db.transaction(['vaults', 'notes', 'images', 'meta'], 'readwrite')
     tx.oncomplete = () => resolve()
     tx.onabort = () => {
       if (staleCode) reject(coded(staleCode))
@@ -85,13 +95,19 @@ function replaceAll(db, { expectLock, raw, vaults, notes, lock, lockCode, failAt
     const meta = tx.objectStore('meta')
     const vaultStore = tx.objectStore('vaults')
     const noteStore = tx.objectStore('notes')
+    const imageStore = tx.objectStore('images')
     const lockRead = meta.get('lock')
+    const imagesNow = imageStore.getAllKeys()
     const vaultsNow = vaultStore.getAll()
     const notesNow = noteStore.getAll()
     notesNow.onsuccess = () => {
-      // Requests in one transaction complete in order, so the other two are done.
+      // Requests in one transaction complete in order, so the others are done.
       if ((lockRead.result !== undefined) !== expectLock) staleCode = lockCode
-      else if (!unchanged(vaultsNow.result, raw.vaults) || !unchanged(notesNow.result, raw.notes)) {
+      else if (
+        !unchanged(vaultsNow.result, raw.vaults) ||
+        !unchanged(notesNow.result, raw.notes) ||
+        !sameImages(imagesNow.result, raw.images)
+      ) {
         staleCode = 'DATA_CHANGED'
       }
       if (staleCode) {
@@ -110,6 +126,7 @@ function replaceAll(db, { expectLock, raw, vaults, notes, lock, lockCode, failAt
       }
       for (const v of vaults) counted(vaultStore.put(v))
       for (const n of notes) counted(noteStore.put(n))
+      for (const i of images) counted(imageStore.put(i))
       counted(lock === null ? meta.delete('lock') : meta.put(lock, 'lock'))
     }
   })
@@ -127,7 +144,11 @@ async function scanDamaged(session, raw) {
     const results = await Promise.allSettled(records.map((rec) => open(session, rec)))
     return records.filter((_, i) => results[i].status === 'rejected')
   }
-  return { vaults: await failing(raw.vaults, openVault), notes: await failing(raw.notes, openNote) }
+  return {
+    vaults: await failing(raw.vaults, openVault),
+    notes: await failing(raw.notes, openNote),
+    images: await failing(raw.images, openImage),
+  }
 }
 
 // Lock records are plain JSON; equal serialisations mean nobody rewrote it meanwhile.
@@ -160,8 +181,8 @@ function swapLock(db, previous, next) {
 
 /**
  * Creates the lock (the slow key derivation) up front so the recovery key can be shown
- * before anything is written. `commit()` then imports any remaining Lab Notes cases, seals
- * every vault and note in memory, and writes them and the lock in one transaction.
+ * before anything is written. `commit()` then seals every
+ * vault, note and image in memory, and writes them and the lock in one transaction.
  *
  * @param {object} store a plain IndexedDB store
  * @param {string} passphrase
@@ -184,8 +205,9 @@ export async function prepareLock(store, passphrase, { iterations, autoLockMinut
     const raw = await readAll(db)
     const vaults = await Promise.all(raw.vaults.map((v) => sealVault(session, v)))
     const notes = await Promise.all(raw.notes.map((n) => sealNote(session, n)))
+    const images = await Promise.all(raw.images.map((i) => sealImage(session, i)))
     await beforeWrite?.()
-    await replaceAll(db, { expectLock: false, raw, vaults, notes, lock: record, lockCode: 'ALREADY_LOCKED', failAt })
+    await replaceAll(db, { expectLock: false, raw, vaults, notes, images, lock: record, lockCode: 'ALREADY_LOCKED', failAt })
     removeLocalValue(OLD_LAB_NOTES_KEY)
   }
 
@@ -205,9 +227,10 @@ export async function disableLock(store, passphrase, { failAt, beforeWrite } = {
   const raw = await readAll(db)
   const vaults = await openAll(raw.vaults, (v) => openVault(session, v))
   const notes = await openAll(raw.notes, (n) => openNote(session, n))
-  if (!vaults || !notes) throw coded('RECORDS_DAMAGED')
+  const images = await openAll(raw.images, (i) => openImage(session, i))
+  if (!vaults || !notes || !images) throw coded('RECORDS_DAMAGED')
   await beforeWrite?.()
-  await replaceAll(db, { expectLock: true, raw, vaults, notes, lock: null, lockCode: 'LOCK_CHANGED', failAt })
+  await replaceAll(db, { expectLock: true, raw, vaults, notes, images, lock: null, lockCode: 'LOCK_CHANGED', failAt })
 }
 
 // Reads the lock fresh and returns it with a session proven to match it: from `current`
@@ -268,9 +291,9 @@ async function requireSameLock(store) {
 
 /**
  * Lists the sealed records in this browser that will not open with this session: every
- * vault and every note, not only those a listing happened to read.
+ * vault, note and image, not only those a listing happened to read.
  *
- * @returns {Promise<{ vaults: string[], notes: { id: string, vaultId: string }[] }>}
+ * @returns {Promise<{ vaults: string[], notes: { id: string, vaultId: string }[], images: { vaultId: string, name: string }[] }>}
  */
 export async function findDamaged(store) {
   requireLocked(store)
@@ -279,6 +302,7 @@ export async function findDamaged(store) {
   return {
     vaults: damaged.vaults.map((v) => v.id),
     notes: damaged.notes.map((n) => ({ id: n.id, vaultId: n.vaultId })),
+    images: damaged.images.map((i) => ({ vaultId: i.vaultId, name: i.name })),
   }
 }
 
@@ -289,7 +313,7 @@ export async function findDamaged(store) {
  * belongs to (else LOCK_CHANGED) and skips any record rewritten since the scan.
  * `beforeWrite` is a test seam run between the scan and the write.
  *
- * @returns {Promise<{ notes: number, vaults: number, recovered: number }>}
+ * @returns {Promise<{ notes: number, images: number, vaults: number, recovered: number }>}
  */
 export async function removeDamaged(store, { beforeWrite } = {}) {
   requireLocked(store)
@@ -309,13 +333,14 @@ export async function removeDamaged(store, { beforeWrite } = {}) {
   await beforeWrite?.()
 
   return new Promise((resolve, reject) => {
-    const result = { notes: 0, vaults: 0, recovered: 0 }
+    const result = { notes: 0, images: 0, vaults: 0, recovered: 0 }
     let changed = false
-    const tx = db.transaction(['vaults', 'notes', 'meta'], 'readwrite')
+    const tx = db.transaction(['vaults', 'notes', 'images', 'meta'], 'readwrite')
     tx.oncomplete = () => resolve(result)
     tx.onabort = () => reject(changed ? coded('LOCK_CHANGED') : (tx.error ?? new Error('Transaction aborted')))
     const vaultStore = tx.objectStore('vaults')
     const noteStore = tx.objectStore('notes')
+    const imageStore = tx.objectStore('images')
     const lockRead = tx.objectStore('meta').get('lock')
     lockRead.onsuccess = () => {
       if (lockRead.result?.check?.data !== session.lockId) {
@@ -336,6 +361,11 @@ export async function removeDamaged(store, { beforeWrite } = {}) {
           result.notes += 1
         })
       }
+      // Images never change under one lock, so the scanned copy is the stored one.
+      for (const i of damaged.images) {
+        imageStore.delete([i.vaultId, i.name])
+        result.images += 1
+      }
       for (const v of damaged.vaults) {
         each(vaultStore, v, () => {
           if (replacements.has(v.id)) {
@@ -343,6 +373,8 @@ export async function removeDamaged(store, { beforeWrite } = {}) {
             result.recovered += 1
           } else {
             vaultStore.delete(v.id)
+            // Nothing can show these once their vault is gone.
+            for (const i of raw.images) if (i.vaultId === v.id) imageStore.delete([i.vaultId, i.name])
             result.vaults += 1
           }
         })

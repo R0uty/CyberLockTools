@@ -20,6 +20,7 @@ import { useLock } from './useLock.js'
 import { loadWorkspace, saveWorkspace, tabKey, workspaceReducer } from './workspace.js'
 import { parseFrontmatter, sanitizeFileName, titleFromPath } from '../vault/note.js'
 import { resolveLink } from '../vault/links.js'
+import { imageNamesIn } from '../vault/images.js'
 import { engagementFolderName, engagementFor, engagementTemplate, findEngagements, findingTemplate } from '../vault/engagement.js'
 import { titleForSlug } from '../blocks/toolSlugs.js'
 import { showFeedback } from '../utils/feedback'
@@ -49,7 +50,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
   const [workspace, dispatch] = useReducer(workspaceReducer, undefined, () => loadWorkspace())
   const [vaults, setVaults] = useState(null)
   const [vaultsError, setVaultsError] = useState(null)
-  // null, 'backup' or 'restore': which backup dialog is open.
+  // null, 'backup', 'restore', 'export' or 'images': which backup dialog is open.
   const [backupMode, setBackupMode] = useState(null)
   const [newVaultOpen, setNewVaultOpen] = useState(false)
   const [newVaultName, setNewVaultName] = useState('')
@@ -493,6 +494,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
     else if (run.type === 'backup') setBackupMode('backup')
     else if (run.type === 'restore') setBackupMode('restore')
     else if (run.type === 'export') setBackupMode('export')
+    else if (run.type === 'unusedImages') setBackupMode('images')
     else if (run.type === 'lockNow') lockNow()
     else if (run.type === 'lock') setLockMode(encrypted ? 'manage' : 'setup')
   }
@@ -509,10 +511,27 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
     return saved
   }
 
+  // The images only the deleted note used go with it: they may show what it was deleted for.
+  // Any doubt (a note that will not open or load) keeps them; "Remove unused images" is left.
+  const deleteOwnImages = async (note) => {
+    const own = imageNamesIn(note.body)
+    if (own.size === 0) return
+    try {
+      const left = await store.listNotes(note.vaultId)
+      if (store.damagedCount?.(note.vaultId) > 0) return
+      const texts = [...left.map((n) => n.body), ...Object.entries(drafts).filter(([id]) => id !== note.id).map(([, d]) => d.body)]
+      const used = imageNamesIn(texts.join('\n'))
+      await store.deleteImages(note.vaultId, [...own].filter((name) => !used.has(name)))
+    } catch (err) {
+      setShellError(`The note was deleted, but its images were not: ${errorText(err, 'unknown error')}`)
+    }
+  }
+
   const deleteNote = async (note) => {
     await vault.deleteNote(note)
     saves.forgetDraft(note.id)
     dispatch({ type: 'close', key: tabKey({ kind: 'note', noteId: note.id }) })
+    await deleteOwnImages(note)
   }
 
   const handleVaultChange = (event) => {
@@ -768,6 +787,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
               {activeNote ? (
                 <NotePane
                   note={activeNote}
+                  store={store}
                   draft={drafts[activeNote.id]?.body}
                   draftRev={drafts[activeNote.id]?.rev}
                   onSave={saves.saveNote}
@@ -794,7 +814,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
                   <p className="rb-main__placeholder" role="status">Loading report…</p>
                 ) : (
                   <Suspense fallback={<p className="rb-main__placeholder" role="status">Loading report…</p>}>
-                    <ReportView engagementNote={notesById.get(activeTab.engagementId) ?? null} notes={notes} />
+                    <ReportView engagementNote={notesById.get(activeTab.engagementId) ?? null} notes={notes} store={store} />
                   </Suspense>
                 )
               ) : null}

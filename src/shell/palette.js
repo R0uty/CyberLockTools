@@ -52,6 +52,7 @@ export function buildCommands({ notes, canInsert, hasVault = false, encrypted = 
   if (hasVault) {
     commands.push({ id: 'action:backup', label: 'Back up vault', group: 'Vault', run: { type: 'backup' } })
     commands.push({ id: 'action:export', label: 'Export as Markdown', group: 'Vault', run: { type: 'export' } })
+    commands.push({ id: 'action:unused-images', label: 'Remove unused images', group: 'Vault', run: { type: 'unusedImages' } })
   }
   commands.push({ id: 'action:restore', label: 'Restore backup', group: 'Vault', run: { type: 'restore' } })
   if (canLock) {

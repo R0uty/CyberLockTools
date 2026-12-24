@@ -107,7 +107,7 @@ describe('BackupDialog, backup mode', () => {
     fill('Passphrase', PASS)
     fill('Repeat passphrase', PASS)
     fireEvent.submit(screen.getByLabelText('Passphrase').closest('form'))
-    expect((await screen.findByRole('alert')).textContent).toBe('This vault is too large to back up as one file (over 100 MB).')
+    expect((await screen.findByRole('alert')).textContent).toBe('This vault is too large to back up as one file (over 250 MB).')
     expect(download).not.toHaveBeenCalled()
   })
 
@@ -228,7 +228,7 @@ describe('BackupDialog, restore mode', () => {
     choose(file)
     fill('Passphrase', PASS)
     submit()
-    expect((await screen.findByRole('alert')).textContent).toBe('This file is too large to restore (over 100 MB).')
+    expect((await screen.findByRole('alert')).textContent).toBe('This file is too large to restore (over 250 MB).')
     expect(read).not.toHaveBeenCalled()
   })
 })
@@ -240,7 +240,7 @@ describe('BackupDialog, restore size seam', () => {
     fireEvent.change(screen.getByLabelText('Backup file'), { target: { files: [backupFileOf('x'.repeat(11))] } })
     fill('Passphrase', PASS)
     fireEvent.submit(screen.getByLabelText('Passphrase').closest('form'))
-    expect((await screen.findByRole('alert')).textContent).toBe('This file is too large to restore (over 100 MB).')
+    expect((await screen.findByRole('alert')).textContent).toBe('This file is too large to restore (over 250 MB).')
   })
 })
 
@@ -327,7 +327,7 @@ describe('BackupDialog, export mode', () => {
   it('says the file is not encrypted and asks for no passphrase', async () => {
     await open()
     expect(screen.getByRole('dialog', { name: 'Export as Markdown' })).toBeTruthy()
-    expect(screen.getByText('This file is not encrypted. Anyone who gets it can read every note in this vault.')).toBeTruthy()
+    expect(screen.getByText('This file is not encrypted. Anyone who gets it can read every note and see every image in this vault.')).toBeTruthy()
     expect(screen.queryByLabelText('Passphrase')).toBeNull()
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Download Markdown' }))
   })

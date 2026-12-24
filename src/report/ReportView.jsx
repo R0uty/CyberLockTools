@@ -1,11 +1,14 @@
-import React, { useLayoutEffect, useMemo, useRef } from 'react'
+import React, { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { findEngagements } from '../vault/engagement.js'
+import { createZip } from '../export/zip.js'
+import { useNoteImages } from '../shell/useNoteImages.js'
+import { IMAGE_FOLDER, collectImages, imageNamesIn } from '../vault/images.js'
 import { renderPreview } from '../shell/previewHtml.js'
 import { FINDING_TITLE, REPORT_HEADINGS, buildReport, slugger } from './buildReport.js'
 import '../styles/pages/Report.css'
 
-function downloadMarkdown(markdown, fileName) {
-  const url = URL.createObjectURL(new Blob([markdown], { type: 'text/markdown' }))
+function download(data, fileName, type) {
+  const url = URL.createObjectURL(new Blob([data], { type }))
   const link = document.createElement('a')
   link.href = url
   link.download = fileName
@@ -17,7 +20,7 @@ function downloadMarkdown(markdown, fileName) {
 
 const HEADINGS = 'h1, h2, h3, h4, h5, h6'
 
-export default function ReportView({ engagementNote, notes, today }) {
+export default function ReportView({ engagementNote, notes, store, today }) {
   const articleRef = useRef(null)
 
   // findEngagements parses every note: run it once per change of notes.
@@ -29,7 +32,15 @@ export default function ReportView({ engagementNote, notes, today }) {
     () => (engagement ? buildReport({ engagement, notes, today: today ?? new Date() }) : null),
     [engagement, notes, today],
   )
-  const html = useMemo(() => (report ? renderPreview(report.markdown) : ''), [report])
+  const markdown = report?.markdown ?? ''
+  const vaultId = engagementNote?.vaultId
+  const { urlFor, loading } = useNoteImages(store, vaultId, markdown)
+  const [downloadError, setDownloadError] = useState('')
+  const html = useMemo(() => renderPreview(markdown, { imageUrl: store ? urlFor : undefined }), [markdown, store, urlFor])
+  const missing = loading ? 0 : [...imageNamesIn(markdown)].filter((name) => !urlFor(name)).length
+  const warnings = missing > 0
+    ? [...report.warnings, { noteId: null, text: `${missing} ${missing === 1 ? 'image' : 'images'} could not be found or read` }]
+    : report?.warnings
 
   // marked gives headings no id: add the ones the contents list links to.
   useLayoutEffect(() => {
@@ -56,6 +67,22 @@ export default function ReportView({ engagementNote, notes, today }) {
     return <p className="rb-main__placeholder">This engagement no longer exists</p>
   }
 
+  // With images, the Markdown goes in a zip beside them, so it shows what the PDF shows.
+  const downloadReport = async () => {
+    setDownloadError('')
+    try {
+      const { images } = store ? await collectImages(store, vaultId, [{ body: markdown }]) : { images: [] }
+      if (images.length === 0) {
+        download(markdown, report.fileName, 'text/markdown')
+        return
+      }
+      const files = images.map(({ name, data }) => ({ name: `${IMAGE_FOLDER}/${name}`, data }))
+      download(createZip([{ name: report.fileName, data: markdown }, ...files]), report.fileName.replace(/\.md$/, '.zip'), 'application/zip')
+    } catch (err) {
+      setDownloadError(`Could not download the report: ${err?.message || 'unknown error'}`)
+    }
+  }
+
   // The preview opens every link in a new tab; contents links scroll in the page instead.
   const onClick = (event) => {
     const link = event.target.closest?.('a[href^="#"]')
@@ -74,16 +101,18 @@ export default function ReportView({ engagementNote, notes, today }) {
   return (
     <div className="rb-report-page">
       <div className="rb-report__toolbar">
-        <button type="button" className="rb-button" onClick={() => window.print()}>
+        <button type="button" className="rb-button" onClick={() => window.print()} disabled={loading}>
           Print / Save as PDF
         </button>
-        <button type="button" className="rb-button" onClick={() => downloadMarkdown(report.markdown, report.fileName)}>
+        <button type="button" className="rb-button" onClick={downloadReport} disabled={loading}>
           Download Markdown
         </button>
+        {loading && <span role="status">Loading images…</span>}
       </div>
-      {report.warnings.length > 0 && (
+      {downloadError && <p className="rb-error rb-main__error" role="alert">{downloadError}</p>}
+      {warnings.length > 0 && (
         <ul className="rb-report__warnings" aria-label="Report warnings">
-          {report.warnings.map((warning, i) => (
+          {warnings.map((warning, i) => (
             <li key={`${warning.noteId}-${i}`}>{warning.text}</li>
           ))}
         </ul>

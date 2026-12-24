@@ -120,8 +120,14 @@
     break-inside: avoid;
   }
 
-  .rb-report :is(table, blockquote) {
+  .rb-report :is(table, blockquote, img) {
     break-inside: avoid;
+  }
+
+  /* A tall screenshot still fits on one page. */
+  .rb-report img {
+    max-height: 220mm !important;
+    border: 1px solid #000 !important;
   }
 
   .rb-report blockquote {

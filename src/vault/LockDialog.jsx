@@ -25,24 +25,28 @@ async function savesProblem(beforeChange, action, generic) {
 }
 
 const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
+// "a", "a and b", "a, b and c"
+const listOf = (parts) => (parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts.join(''))
 
 // "2 notes and 1 vault cannot be decrypted.", or null when nothing is damaged.
 function damagedLine(damaged) {
   if (!damaged) return null
   const parts = []
   if (damaged.notes.length) parts.push(count(damaged.notes.length, 'note'))
+  if (damaged.images.length) parts.push(count(damaged.images.length, 'image'))
   if (damaged.vaults.length) parts.push(count(damaged.vaults.length, 'vault'))
-  return parts.length ? `${parts.join(' and ')} cannot be decrypted.` : null
+  return parts.length ? `${listOf(parts)} cannot be decrypted.` : null
 }
 
-const damagedTotal = (damaged) => (damaged ? damaged.notes.length + damaged.vaults.length : 0)
+const damagedTotal = (damaged) => (damaged ? damaged.notes.length + damaged.images.length + damaged.vaults.length : 0)
 
-function removedStatus({ notes, vaults, recovered }) {
+function removedStatus({ notes, images, vaults, recovered }) {
   const parts = []
   if (notes) parts.push(count(notes, 'note'))
+  if (images) parts.push(count(images, 'image'))
   if (vaults) parts.push(count(vaults, 'vault'))
   const lines = []
-  if (parts.length) lines.push(`Removed ${parts.join(' and ')}.`)
+  if (parts.length) lines.push(`Removed ${listOf(parts)}.`)
   if (recovered) lines.push(`Renamed ${count(recovered, 'vault')} to “Recovered notes”.`)
   return lines.join(' ') || 'Nothing needed removing.'
 }
@@ -416,7 +420,7 @@ export default function LockDialog({ mode, store, onClose, onBackup, reload, onL
   } else if (mode === 'setup' && view === 'passphrase') {
     body = (
       <form className="rb-lock-dialog__form" onSubmit={prepare}>
-        <p className="rb-lock-dialog__intro">The lock encrypts every vault and note in this browser. You unlock Rootbook with your passphrase each time you open it.</p>
+        <p className="rb-lock-dialog__intro">The lock encrypts every vault, note and image in this browser. You unlock Rootbook with your passphrase each time you open it.</p>
         <p className="rb-lock-dialog__warning" id={warningId}>{WARNING}</p>
         {onBackup && (
           <div className="rb-lock-dialog__actions">
@@ -509,7 +513,7 @@ export default function LockDialog({ mode, store, onClose, onBackup, reload, onL
   } else if (view === 'off') {
     body = (
       <form className="rb-lock-dialog__form" onSubmit={turnOff}>
-        <p className="rb-lock-dialog__intro">Turning the lock off decrypts every note in this browser and stores it as plain text again.</p>
+        <p className="rb-lock-dialog__intro">Turning the lock off decrypts every note and image in this browser and stores them unencrypted again.</p>
         {field('Passphrase', passphrase, setPassphrase, { autoComplete: 'current-password', autofocus: true })}
         {errorLine}
         <div className="rb-lock-dialog__actions">

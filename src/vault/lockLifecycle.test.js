@@ -235,7 +235,7 @@ describe('disableLock', () => {
     const notesBefore = await rawAll(ctx.store._db, 'notes')
     const err = await disableLock(ctx.store, PW).catch((e) => e)
     expect(err.code).toBe('RECORDS_DAMAGED')
-    expect(err.message).toBe('Some notes cannot be decrypted. Remove them in Lock settings, then turn the lock off.')
+    expect(err.message).toBe('Some notes or images cannot be decrypted. Remove them in Lock settings, then turn the lock off.')
     expect(await rawMeta(ctx.store._db, 'lock')).toBeDefined()
     expect(await rawAll(ctx.store._db, 'notes')).toEqual(notesBefore)
   })
@@ -377,7 +377,7 @@ describe('newRecoveryKey and setAutoLock', () => {
 describe('findDamaged / removeDamaged', () => {
   it('finds nothing in a healthy locked store', async () => {
     const ctx = await lockedStore()
-    expect(await findDamaged(ctx.store)).toEqual({ vaults: [], notes: [] })
+    expect(await findDamaged(ctx.store)).toEqual({ vaults: [], notes: [], images: [] })
   })
 
   it('lists every record that will not open, across all vaults', async () => {
@@ -395,9 +395,9 @@ describe('findDamaged / removeDamaged', () => {
     const ctx = await lockedStore()
     const notes = await rawAll(ctx.store._db, 'notes')
     await damage(ctx.store._db, 'notes', notes[0])
-    expect(await removeDamaged(ctx.store)).toEqual({ notes: 1, vaults: 0, recovered: 0 })
+    expect(await removeDamaged(ctx.store)).toEqual({ notes: 1, images: 0, vaults: 0, recovered: 0 })
     expect((await rawAll(ctx.store._db, 'notes')).map((n) => n.id)).not.toContain(notes[0].id)
-    expect(await findDamaged(ctx.store)).toEqual({ vaults: [], notes: [] })
+    expect(await findDamaged(ctx.store)).toEqual({ vaults: [], notes: [], images: [] })
     await disableLock(ctx.store, PW)
     const plain = await reopen(ctx)
     expect(plain.encrypted).toBe(false)
@@ -413,7 +413,7 @@ describe('findDamaged / removeDamaged', () => {
     const target = vaults.find((v) => notes.some((n) => n.vaultId === v.id))
     await damage(ctx.store._db, 'vaults', target)
     expect((await findDamaged(ctx.store)).vaults).toEqual([target.id])
-    expect(await removeDamaged(ctx.store)).toEqual({ notes: 0, vaults: 0, recovered: 1 })
+    expect(await removeDamaged(ctx.store)).toEqual({ notes: 0, images: 0, vaults: 0, recovered: 1 })
     const recovered = (await ctx.store.listVaults()).find((v) => v.id === target.id)
     expect(recovered).toMatchObject({ name: 'Recovered notes', kind: 'personal' })
     const kept = await ctx.store.listNotes(target.id)
@@ -431,7 +431,7 @@ describe('findDamaged / removeDamaged', () => {
     expect(result.vaults).toBe(1)
     expect(result.recovered).toBe(0)
     expect((await rawAll(ctx.store._db, 'vaults')).map((v) => v.id)).not.toContain(target.id)
-    expect(await findDamaged(ctx.store)).toEqual({ vaults: [], notes: [] })
+    expect(await findDamaged(ctx.store)).toEqual({ vaults: [], notes: [], images: [] })
   })
 
   it('leaves a record alone if it was rewritten between the scan and the delete', async () => {

@@ -1,12 +1,15 @@
-// Encrypted backup file format, version 1. WebCrypto only (no crypto-js).
+// Encrypted backup file format, versions 1 and 2. WebCrypto only (no crypto-js).
+// Version 2 is written only when there are images. Its plain text is a 4-byte big-endian length,
+// that much JSON, then the bytes of each entry of `images` in order (each entry gives its `size`).
+// An older Rootbook refuses it as newer, instead of restoring the notes without their images.
 // See docs/superpowers/specs/2026-12-17-rootbook-encrypted-backup-design.md.
 
 import { toBase64, fromBase64 } from '../utils/bytes.js'
 
 export const BACKUP_FORMAT = 'rootbook-backup'
-export const BACKUP_VERSION = 1
+export const BACKUP_VERSION = 2
 export const DEFAULT_ITERATIONS = 600000
-export const MAX_BACKUP_BYTES = 100 * 1024 * 1024
+export const MAX_BACKUP_BYTES = 250 * 1024 * 1024
 export const MIN_PASSPHRASE = 12
 
 const MIN_ITERATIONS = 100000
@@ -65,16 +68,45 @@ async function deriveKey(passphrase, salt, iterations, usage) {
   )
 }
 
+function packWithImages(payload) {
+  const images = payload.images.map(({ name, data }) => ({ name, size: data.length }))
+  const json = encoder.encode(JSON.stringify({ ...payload, images }))
+  const out = new Uint8Array(4 + json.length + images.reduce((sum, i) => sum + i.size, 0))
+  new DataView(out.buffer).setUint32(0, json.length)
+  out.set(json, 4)
+  let at = 4 + json.length
+  for (const { data } of payload.images) {
+    out.set(data, at)
+    at += data.length
+  }
+  return out
+}
+
+// Throws on anything malformed. Entries left as plain objects are checked when they are restored.
+function unpackWithImages(plain) {
+  const start = 4 + new DataView(plain.buffer, plain.byteOffset).getUint32(0)
+  const payload = JSON.parse(decoder.decode(plain.subarray(4, start)))
+  let at = start
+  const images = payload.images.map(({ name, size }) => {
+    if (!Number.isInteger(size) || size < 0 || at + size > plain.length) throw new Error('bad image size')
+    const data = plain.slice(at, at + size)
+    at += size
+    return { name, data }
+  })
+  return { ...payload, images }
+}
+
 export async function encryptBackup(payload, passphrase, { iterations = DEFAULT_ITERATIONS } = {}) {
   if (passphraseProblem(passphrase) !== null) throw fail('WEAK_PASSPHRASE')
   if (!Number.isInteger(iterations) || iterations < MIN_ITERATIONS || iterations > MAX_ITERATIONS) {
     throw new RangeError(`iterations must be an integer from ${MIN_ITERATIONS} to ${MAX_ITERATIONS}`)
   }
+  const withImages = payload.images?.length > 0
   const salt = crypto.getRandomValues(new Uint8Array(SALT_BYTES))
   const iv = crypto.getRandomValues(new Uint8Array(IV_BYTES))
   const header = {
     format: BACKUP_FORMAT,
-    version: BACKUP_VERSION,
+    version: withImages ? 2 : 1,
     kdf: { name: 'PBKDF2', hash: 'SHA-256', iterations, salt: toBase64(salt) },
     cipher: { name: 'AES-GCM', iv: toBase64(iv) },
   }
@@ -82,7 +114,7 @@ export async function encryptBackup(payload, passphrase, { iterations = DEFAULT_
   const ciphertext = await crypto.subtle.encrypt(
     { name: 'AES-GCM', iv, additionalData: additionalData(header) },
     key,
-    encoder.encode(JSON.stringify(payload)),
+    withImages ? packWithImages(payload) : encoder.encode(JSON.stringify(payload)),
   )
   return JSON.stringify({ ...header, data: toBase64(new Uint8Array(ciphertext)) })
 }
@@ -99,7 +131,7 @@ function parseHeader(text) {
   }
   if (!isObject(file) || file.format !== BACKUP_FORMAT) throw fail('NOT_BACKUP')
   if (typeof file.version === 'number' && file.version > BACKUP_VERSION) throw fail('NEWER_VERSION')
-  if (file.version !== BACKUP_VERSION) throw fail('NOT_BACKUP')
+  if (file.version !== 1 && file.version !== 2) throw fail('NOT_BACKUP')
 
   const { kdf, cipher } = file
   if (!isObject(kdf) || !isObject(cipher)) throw fail('NOT_BACKUP')
@@ -127,7 +159,7 @@ export async function decryptBackup(text, passphrase) {
   }
   let payload
   try {
-    payload = JSON.parse(decoder.decode(plain))
+    payload = header.version === 2 ? unpackWithImages(new Uint8Array(plain)) : JSON.parse(decoder.decode(plain))
   } catch {
     throw fail('BAD_PASSPHRASE')
   }

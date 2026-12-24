@@ -1,10 +1,10 @@
 import { normalizePath } from './note.js'
 import { byPath, conflictError, createMemoryStore, nextRevision } from './store.js'
-import { openNote, openVault, sealNote, sealVault, unlock as unlockLock } from './lockCrypto.js'
+import { openImage, openNote, openVault, sealImage, sealNote, sealVault, unlock as unlockLock } from './lockCrypto.js'
 
 /** @typedef {import('./store.js').VaultStore} VaultStore */
 
-const DB_VERSION = 2
+const DB_VERSION = 3
 
 const BLOCKED_MESSAGE = 'Rootbook is open in another tab with an older version. Close it and reload.'
 
@@ -38,6 +38,9 @@ function openDb(factory, dbName) {
       if (event.oldVersion < 2) {
         // Encrypted notes carry pathMac instead of path; each unique index skips the other kind.
         request.transaction.objectStore('notes').createIndex('vault_pathMac', ['vaultId', 'pathMac'], { unique: true })
+      }
+      if (event.oldVersion < 3) {
+        db.createObjectStore('images', { keyPath: ['vaultId', 'name'] }).createIndex('vaultId', 'vaultId')
       }
     }
     request.onsuccess = () => {
@@ -196,6 +199,31 @@ function makeStore(db, session) {
 
     async setMeta(key, value) {
       await run(db, 'meta', 'readwrite', (tx) => tx.objectStore('meta').put(value, key))
+    },
+
+    // `add`, never `put`: an image is not changed once stored.
+    async putImage({ vaultId, name, type, data }) {
+      const image = { vaultId, name, type, data }
+      const record = encrypted ? await sealImage(session, image) : image
+      await guardedWrite(db, ['images'], lockId, (tx) => tx.objectStore('images').add(record))
+    },
+
+    async getImage(vaultId, name) {
+      const rec = await run(db, 'images', 'readonly', (tx) => tx.objectStore('images').get([vaultId, name]))
+      if (!rec) return null
+      return encrypted ? openImage(session, rec) : rec
+    },
+
+    async listImageNames(vaultId) {
+      const keys = await run(db, 'images', 'readonly', (tx) => tx.objectStore('images').index('vaultId').getAllKeys(vaultId))
+      return keys.map(([, name]) => name)
+    },
+
+    async deleteImages(vaultId, names) {
+      if (names.length === 0) return
+      await guardedWrite(db, ['images'], lockId, (tx) => {
+        for (const name of names) tx.objectStore('images').delete([vaultId, name])
+      })
     },
   }
 

@@ -2,6 +2,7 @@ import { Marked } from 'marked'
 import { sanitizeHtml } from '../utils/htmlSanitizer.js'
 import { parseFrontmatter } from '../vault/note.js'
 import { WIKILINK } from '../vault/links.js'
+import { imageNameFromHref } from '../vault/images.js'
 
 const LOCAL_URL = /^\s*(data|blob):/i
 
@@ -40,7 +41,7 @@ function stripAttributes(el) {
 }
 
 // Rootbook never loads remote content: block remote media and open links safely.
-function lockDown(html, resolve) {
+function lockDown(html, resolve, imageUrl) {
   const doc = new DOMParser().parseFromString(html, 'text/html')
   for (const el of doc.body.querySelectorAll(BLOCKED_ELEMENTS)) el.remove()
   for (const el of doc.body.querySelectorAll('*')) stripAttributes(el)
@@ -52,7 +53,18 @@ function lockDown(html, resolve) {
       if (el.tagName !== 'IMG') el.removeAttribute('src')
       continue
     }
-    if (el.tagName === 'IMG') {
+    const stored = el.tagName === 'IMG' && !el.hasAttribute('srcset') ? imageNameFromHref(src) : null
+    if (stored) {
+      const url = imageUrl?.(stored)
+      if (url) {
+        el.setAttribute('src', url)
+      } else {
+        const note = doc.createElement('span')
+        note.className = 'rb-image-note'
+        note.textContent = url === undefined && imageUrl ? '[loading image…]' : '[image not found]'
+        el.replaceWith(note)
+      }
+    } else if (el.tagName === 'IMG') {
       el.removeAttribute('src')
       el.removeAttribute('srcset')
       el.setAttribute('alt', '[remote image blocked]')
@@ -155,6 +167,7 @@ const wikiMarked = new Marked({
   }],
 })
 
-export function renderPreview(body, { resolve } = {}) {
-  return lockDown(sanitizeHtml(wikiMarked.parse(parseFrontmatter(body).content)), resolve)
+// `imageUrl(name)` gives a stored image's object URL, null when there is none, or undefined while it loads.
+export function renderPreview(body, { resolve, imageUrl } = {}) {
+  return lockDown(sanitizeHtml(wikiMarked.parse(parseFrontmatter(body).content)), resolve, imageUrl)
 }

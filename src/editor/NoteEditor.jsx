@@ -6,6 +6,7 @@ import { markdownKeymap, markdownLanguage } from '@codemirror/lang-markdown'
 import { livePreview } from './livePreview'
 import { wikiLinks } from './wikiLinks'
 import { taskCheckboxes } from './taskCheckboxes'
+import { imageInput, imagesChanged, noteImages } from './noteImages'
 import { autocompletion } from '@codemirror/autocomplete'
 import { linkCompletionSource } from './linkCompletion'
 import { openToolHandler, toolBlocks } from './toolBlocks.jsx'
@@ -56,14 +57,16 @@ function insertAsBlock(view, text) {
   })
 }
 
-export default function NoteEditor({ value, onChange, apiRef, onOpenTool, onOpenLink, linkNotes, extensions, label, onReady, onCursorLine }) {
+export default function NoteEditor({ value, onChange, apiRef, onOpenTool, onOpenLink, linkNotes, extensions, label, onReady, onCursorLine, onImages, imageUrl }) {
   const hostRef = useRef(null)
   const viewRef = useRef(null)
   const onChangeRef = useRef(onChange)
   const onOpenToolRef = useRef(onOpenTool)
   const onOpenLinkRef = useRef(onOpenLink)
   const linkNotesRef = useRef(linkNotes)
-  const initialRef = useRef({ value, extensions, label, canOpenTool: Boolean(onOpenTool) })
+  const onImagesRef = useRef(onImages)
+  const imageUrlRef = useRef(imageUrl)
+  const initialRef = useRef({ value, extensions, label, canOpenTool: Boolean(onOpenTool), canAddImages: Boolean(onImages) })
   const emittedRef = useRef([])
   const onReadyRef = useRef(onReady)
   const onCursorLineRef = useRef(onCursorLine)
@@ -74,12 +77,14 @@ export default function NoteEditor({ value, onChange, apiRef, onOpenTool, onOpen
     onOpenToolRef.current = onOpenTool
     onOpenLinkRef.current = onOpenLink
     linkNotesRef.current = linkNotes
+    onImagesRef.current = onImages
+    imageUrlRef.current = imageUrl
     onReadyRef.current = onReady
     onCursorLineRef.current = onCursorLine
   })
 
   useEffect(() => {
-    const { value: initial, extensions: extra, label: initialLabel, canOpenTool } = initialRef.current
+    const { value: initial, extensions: extra, label: initialLabel, canOpenTool, canAddImages } = initialRef.current
     // Called only when the cursor's line number or that line's text differs from the last report.
     const reportCursorLine = (state) => {
       const line = state.doc.lineAt(state.selection.main.head)
@@ -99,6 +104,8 @@ export default function NoteEditor({ value, onChange, apiRef, onOpenTool, onOpen
           livePreview,
           wikiLinks((target) => onOpenLinkRef.current?.(target)),
           taskCheckboxes(),
+          noteImages((name) => imageUrlRef.current?.(name)),
+          canAddImages ? imageInput((files) => onImagesRef.current?.(files)) : [],
           toolBlocks(),
           canOpenTool ? openToolHandler.of((slug) => onOpenToolRef.current?.(slug)) : [],
           autocompletion({ override: [linkCompletionSource(() => linkNotesRef.current || [])] }),
@@ -149,6 +156,11 @@ export default function NoteEditor({ value, onChange, apiRef, onOpenTool, onOpen
       annotations: [silent.of(true), Transaction.addToHistory.of(false)],
     })
   }, [value])
+
+  // Runs after the refs above update, so the redraw sees the new URLs.
+  useEffect(() => {
+    viewRef.current?.dispatch({ effects: imagesChanged.of(null) })
+  }, [imageUrl])
 
   useEffect(() => {
     if (!apiRef) return undefined

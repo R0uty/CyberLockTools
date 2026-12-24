@@ -474,7 +474,7 @@ describe('LockDialog, damaged records', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Turn off lock' }))
     fill('Passphrase', PW)
     fireEvent.click(screen.getByRole('button', { name: 'Turn off lock' }))
-    expect((await screen.findByRole('alert')).textContent).toBe('Some notes cannot be decrypted. Remove them in Lock settings, then turn the lock off.')
+    expect((await screen.findByRole('alert')).textContent).toBe('Some notes or images cannot be decrypted. Remove them in Lock settings, then turn the lock off.')
     expect(reload).not.toHaveBeenCalled()
   })
 

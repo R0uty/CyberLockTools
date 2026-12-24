@@ -43,9 +43,9 @@ afterEach(() => vi.restoreAllMocks())
 describe('constants', () => {
   it('exports the spec values', () => {
     expect(BACKUP_FORMAT).toBe('rootbook-backup')
-    expect(BACKUP_VERSION).toBe(1)
+    expect(BACKUP_VERSION).toBe(2)
     expect(DEFAULT_ITERATIONS).toBe(600000)
-    expect(MAX_BACKUP_BYTES).toBe(100 * 1024 * 1024)
+    expect(MAX_BACKUP_BYTES).toBe(250 * 1024 * 1024)
     expect(MIN_PASSPHRASE).toBe(12)
   })
 })
@@ -171,17 +171,50 @@ describe('header validation', () => {
     })
   }
 
-  it('NEWER_VERSION for version 2, without deriving', async () => {
+  it('NEWER_VERSION for a later version, without deriving', async () => {
     const dk = vi.spyOn(crypto.subtle, 'deriveKey')
     const db = vi.spyOn(crypto.subtle, 'deriveBits')
-    const err = await rejects(decryptBackup(JSON.stringify(header({ version: 2 })), PW), 'NEWER_VERSION')
+    const err = await rejects(decryptBackup(JSON.stringify(header({ version: 3 })), PW), 'NEWER_VERSION')
     expect(err.message).toBe('This backup was made by a newer version of Rootbook.')
     expect(dk).not.toHaveBeenCalled()
     expect(db).not.toHaveBeenCalled()
   })
 
   it('NEWER_VERSION even when the rest of the header is unknown', async () => {
-    await rejects(decryptBackup(JSON.stringify({ format: 'rootbook-backup', version: 2 }), PW), 'NEWER_VERSION')
+    await rejects(decryptBackup(JSON.stringify({ format: 'rootbook-backup', version: 3 }), PW), 'NEWER_VERSION')
+  })
+})
+
+describe('backups with images', () => {
+  const images = [
+    { name: 'a.png', data: new Uint8Array([0, 255, 128]) },
+    { name: 'b.png', data: new Uint8Array([9]) },
+  ]
+  const fast = { iterations: 100000 }
+
+  it('stays version 1 without images, and is version 2 with them', async () => {
+    expect(JSON.parse(await encryptBackup({ notes: [] }, PW, fast)).version).toBe(1)
+    expect(JSON.parse(await encryptBackup({ notes: [], images }, PW, fast)).version).toBe(2)
+  })
+  it('round-trips the bytes', async () => {
+    const payload = await decryptBackup(await encryptBackup({ notes: [{ path: 'é' }], images }, PW, fast), PW)
+    expect(payload.notes).toEqual([{ path: 'é' }])
+    expect(payload.images.map((i) => [i.name, [...i.data]])).toEqual([['a.png', [0, 255, 128]], ['b.png', [9]]])
+  })
+  it('refuses a version changed from 2 to 1', async () => {
+    const file = JSON.parse(await encryptBackup({ notes: [], images }, PW, fast))
+    await rejects(decryptBackup(JSON.stringify({ ...file, version: 1 }), PW), 'BAD_PASSPHRASE')
+  })
+  it('refuses a file whose image sizes do not fit', async () => {
+    const good = await encryptBackup({ notes: [], images }, PW, fast)
+    const parse = JSON.parse
+    vi.spyOn(JSON, 'parse').mockImplementation((text) => {
+      const value = parse(text)
+      if (value.images) value.images[0].size = 999
+      return value
+    })
+    await rejects(decryptBackup(good, PW), 'BAD_PASSPHRASE')
+    vi.restoreAllMocks()
   })
 })
 

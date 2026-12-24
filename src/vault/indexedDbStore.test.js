@@ -94,7 +94,7 @@ describe('vault lock', () => {
     expect(await plain.lockInfo()).toBeNull()
   })
 
-  it('upgrades a version 1 database to version 2 keeping its data', async () => {
+  it('upgrades a version 1 database keeping its data', async () => {
     const factory = new IDBFactory()
     const v1 = await rawOpen(factory, 'old', 1, (db) => {
       db.createObjectStore('vaults', { keyPath: 'id' })
@@ -112,7 +112,7 @@ describe('vault lock', () => {
     })
     v1.close()
     const store = await createIndexedDbStore({ dbName: 'old', indexedDB: factory })
-    expect(store._db.version).toBe(2)
+    expect(store._db.version).toBe(3)
     expect([...store._db.transaction('notes').objectStore('notes').indexNames].sort()).toEqual([
       'vaultId',
       'vault_path',

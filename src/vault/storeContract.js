@@ -59,6 +59,35 @@ export function runStoreContract(name, makeStore) {
       expect(await store.getMeta('migration')).toEqual({ v: 1 })
       expect(await store.getMeta('missing')).toBeUndefined()
     })
+    describe('images', () => {
+      const name = `img-${'a'.repeat(32)}.png`
+      const image = (vaultId, fill = 7) => ({ vaultId, name, type: 'image/png', data: new Uint8Array(50).fill(fill) })
+      it('stores, reads and lists images by vault', async () => {
+        const other = await store.createVault({ name: 'ctf', kind: 'ctf' })
+        await store.putImage(image(vault.id))
+        await store.putImage(image(other.id, 9))
+        const got = await store.getImage(vault.id, name)
+        expect(got).toMatchObject({ vaultId: vault.id, name, type: 'image/png' })
+        expect([...got.data]).toEqual(Array(50).fill(7))
+        expect((await store.getImage(other.id, name)).data[0]).toBe(9)
+        expect(await store.listImageNames(vault.id)).toEqual([name])
+        expect(await store.getImage(vault.id, 'missing')).toBeNull()
+      })
+      it('never replaces a stored image', async () => {
+        await store.putImage(image(vault.id))
+        await expect(store.putImage(image(vault.id, 1))).rejects.toBeTruthy()
+        expect((await store.getImage(vault.id, name)).data[0]).toBe(7)
+      })
+      it('deletes images of one vault only', async () => {
+        const other = await store.createVault({ name: 'ctf', kind: 'ctf' })
+        await store.putImage(image(vault.id))
+        await store.putImage(image(other.id))
+        await store.deleteImages(vault.id, [])
+        await store.deleteImages(vault.id, [name, 'missing'])
+        expect(await store.listImageNames(vault.id)).toEqual([])
+        expect(await store.listImageNames(other.id)).toEqual([name])
+      })
+    })
     describe('revisions', () => {
       it('stores a new note at rev 1 and bumps it on each save', async () => {
         const n = await store.putNote(createNote({ vaultId: vault.id, path: 'x.md', body: '1' }))

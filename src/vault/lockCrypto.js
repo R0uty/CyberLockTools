@@ -291,6 +291,7 @@ async function open(session, rec, aad) {
 
 const vaultAad = (id) => `rootbook:v1:vault:${id}`
 const noteAad = (id, vaultId) => `rootbook:v1:note:${id}:${vaultId}`
+const imageAad = (vaultId, name) => `rootbook:v1:image:${vaultId}:${name}`
 
 export async function sealVault(session, { id, name, kind, createdAt }) {
   return { id, ...(await seal(session, { name, kind, createdAt }, vaultAad(id))) }
@@ -324,4 +325,26 @@ export async function openNote(session, rec) {
   const opened = { id: rec.id, vaultId: rec.vaultId, ...(await open(session, rec, noteAad(rec.id, rec.vaultId))) }
   if (rec.rev !== undefined) opened.rev = rec.rev
   return opened
+}
+
+// Images are sealed as raw bytes, not base64 JSON: they are large. The type goes in front of
+// them, inside the sealed part, as one length byte and its text.
+export async function sealImage(session, { vaultId, name, type, data }) {
+  const head = encoder.encode(type)
+  const plain = new Uint8Array(1 + head.length + data.length)
+  plain[0] = head.length
+  plain.set(head, 1)
+  plain.set(data, 1 + head.length)
+  const { iv, data: blob } = await aesEncrypt(session.dataKey, plain, imageAad(vaultId, name))
+  return { vaultId, name, iv, blob }
+}
+
+export async function openImage(session, rec) {
+  try {
+    const plain = new Uint8Array(await aesDecrypt(session.dataKey, rec.iv, rec.blob, imageAad(rec.vaultId, rec.name)))
+    const start = 1 + plain[0]
+    return { vaultId: rec.vaultId, name: rec.name, type: decoder.decode(plain.subarray(1, start)), data: plain.slice(start) }
+  } catch {
+    throw fail('LOCK_DAMAGED')
+  }
 }

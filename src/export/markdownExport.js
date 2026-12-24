@@ -1,6 +1,7 @@
 // A vault as a zip of plain Markdown files in their folders, to open in Obsidian or any editor.
 // Not encrypted: the dialog says so before it downloads.
 
+import { IMAGE_FOLDER, prefixImagePaths } from '../vault/images.js'
 import { sanitizeFileName } from '../vault/note.js'
 import { createZip } from './zip.js'
 
@@ -55,11 +56,15 @@ export function exportEntries(notes, now = new Date()) {
     }
     taken.add(name.toLowerCase())
     const updated = new Date(note.updatedAt)
-    return { name, data: String(note.body ?? ''), date: Number.isNaN(updated.getTime()) ? now : updated }
+    // Image paths are relative to the note's own folder.
+    const body = prefixImagePaths(String(note.body ?? ''), '../'.repeat(parts.length - 1))
+    return { name, data: body, date: Number.isNaN(updated.getTime()) ? now : updated }
   })
 }
 
-/** The zip bytes for a vault's notes. */
-export function buildMarkdownExport(notes, now = new Date()) {
-  return createZip(exportEntries(notes, now))
+/** The zip bytes for a vault's notes and the images they use. */
+export function buildMarkdownExport(notes, now = new Date(), images = []) {
+  const top = exportFileName(now).replace(/\.zip$/, '')
+  const files = images.map(({ name, data }) => ({ name: `${top}/${IMAGE_FOLDER}/${name}`, data, date: now }))
+  return createZip([...exportEntries(notes, now), ...files])
 }

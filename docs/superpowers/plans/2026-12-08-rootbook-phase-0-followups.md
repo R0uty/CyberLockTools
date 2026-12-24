@@ -152,4 +152,4 @@ The final phase 1 review rated all of these "can wait".
 
 ## Report export follow-ups
 
-- Screenshot attachments in notes: next step after report export.
+- Screenshot attachments in notes: done 2026-12-24, see `docs/superpowers/specs/2026-12-24-rootbook-note-images-design.md`.
