@@ -112,15 +112,13 @@
   fill: var(--rubric);
 }
 
-/* SVG text in viewBox units, so it scales with the drawing. */
+/* Font size and outline width come from the group around it, which follows the zoom. */
 .rb-shell .rb-graph__label {
   font-family: var(--font-body);
-  font-size: 13px;
   fill: var(--ink);
   pointer-events: none;
   paint-order: stroke;
   stroke: var(--plate);
-  stroke-width: 3px;
 }
 
 .rb-shell .rb-graph__side {

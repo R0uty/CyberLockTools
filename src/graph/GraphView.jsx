@@ -18,6 +18,10 @@ const MIN_FIT_WIDTH = 300
 const FIT_PAD_X = 70
 const FIT_PAD_Y = 45
 
+const LABEL_PX = 13
+// In a small window full-size labels would cover the drawing: they stop growing at this many units.
+const MAX_LABEL_UNITS = 26
+
 const radiusOf = (degree) => Math.min(14, 4 + 2 * Math.sqrt(degree))
 
 // Zooms a viewBox by `factor` (>1 zooms in) keeping the point (fx, fy), given as fractions
@@ -94,6 +98,22 @@ export default function GraphView({ notes, focusId = null, scope: savedScope, on
   const hasNotes = notes.length > 0
   const svgRef = useRef(null)
   const drag = useRef(null)
+  const [box, setBox] = useState({ width: WIDTH, height: HEIGHT })
+
+  useEffect(() => {
+    const svg = svgRef.current
+    if (!svg || typeof ResizeObserver === 'undefined') return undefined
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect
+      if (width > 0 && height > 0) setBox({ width, height })
+    })
+    observer.observe(svg)
+    return () => observer.disconnect()
+  }, [hasNotes])
+
+  // Labels keep their size on screen whatever the zoom, so they are sized against it.
+  const unitsPerPx = Math.max(view.w / box.width, view.h / box.height)
+  const labelSize = Math.min(MAX_LABEL_UNITS, LABEL_PX * unitsPerPx)
 
   const cursorFraction = (clientX, clientY) => {
     const rect = svgRef.current?.getBoundingClientRect()
@@ -235,7 +255,7 @@ export default function GraphView({ notes, focusId = null, scope: savedScope, on
                   )
                 })}
               </g>
-              <g>
+              <g style={{ fontSize: `${labelSize}px`, strokeWidth: (labelSize * 3) / LABEL_PX }}>
                 {nodes.map((node) => {
                   const at = positions.get(node.id)
                   if (!at) return null
@@ -253,7 +273,7 @@ export default function GraphView({ notes, focusId = null, scope: savedScope, on
                         <title>{node.title}</title>
                       </circle>
                       {(isFocus || near.has(node.id)) && (
-                        <text className="rb-graph__label" x={at.x} y={at.y - radiusOf(node.degree) - 4} textAnchor="middle">
+                        <text className="rb-graph__label" x={at.x} y={at.y - radiusOf(node.degree) - labelSize * 0.3} textAnchor="middle">
                           {node.title}
                         </text>
                       )}

@@ -184,6 +184,18 @@ describe('GraphView zoom', () => {
     expect(graphSvg().getAttribute('viewBox')).not.toBe(before)
   })
 
+  it('keeps labels the same size on screen when zooming', () => {
+    render(<GraphView notes={chain()} focusId="A" onOpenNote={() => {}} />)
+    const svg = graphSvg()
+    const size = () => parseFloat(svg.querySelector('.rb-graph__label').parentElement.parentElement.style.fontSize)
+    const perUnit = () => 1000 / Number(svg.getAttribute('viewBox').split(' ')[2])
+    const before = size() * perUnit()
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }))
+    expect(size() * perUnit()).toBeCloseTo(before, 5)
+    expect(before).toBeCloseTo(13, 5)
+  })
+
   it('changes the viewBox with the buttons and resets', () => {
     render(<GraphView notes={chain()} focusId={null} onOpenNote={() => {}} />)
     const first = graphSvg().getAttribute('viewBox')

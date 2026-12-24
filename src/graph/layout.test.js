@@ -109,6 +109,35 @@ describe('layoutGraph', () => {
     expect(orphanTop - linkedBottom).toBeGreaterThanOrEqual(20 - 1e-9)
   })
 
+  it('keeps every orphan apart when the linked group sits near a canvas edge', () => {
+    // A narrow canvas and many seeds: some groups land well off centre. Few enough notes that
+    // they are spread wider than the minimum spacing.
+    const orphans = Array.from({ length: 15 }, (_, i) => node(`o${i}`))
+    const graph = { nodes: [node('a', 1), node('b', 1), ...orphans], edges: [{ source: 'a', target: 'b' }] }
+    for (let seed = 1; seed <= 30; seed++) {
+      const map = layoutGraph(graph, { width: 420, height: 700, seed, ticks: 5 })
+      const spots = new Set(orphans.map((n) => `${map.get(n.id).x.toFixed(3)},${map.get(n.id).y.toFixed(3)}`))
+      expect(spots.size).toBe(15)
+    }
+  })
+
+  it.each([3600, 4900, 12000])('keeps %i unlinked notes in bounds, each in its own place', (count) => {
+    const nodes = Array.from({ length: count }, (_, i) => node(`o${i}`))
+    for (const graph of [
+      { nodes, edges: [] },
+      { nodes: [node('a', 1), node('b', 1), ...nodes], edges: [{ source: 'a', target: 'b' }] },
+    ]) {
+      const map = layoutGraph(graph, { ...OPTS, ticks: 20 })
+      const spots = new Set()
+      for (const n of nodes) {
+        const p = map.get(n.id)
+        if (!inBounds(p, OPTS)) throw new Error(`${n.id} is out of bounds`)
+        spots.add(`${p.x.toFixed(3)},${p.y.toFixed(3)}`)
+      }
+      expect(spots.size).toBe(count)
+    }
+  })
+
   it('handles 1500 nodes and 2000 edges quickly with finite in-bounds positions', () => {
     const graph = linkedGraph(1500, 2000)
     const start = performance.now()

@@ -96,22 +96,23 @@ function pullSprings(springs, pos, force) {
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
 
-// Lays the unlinked nodes as a block of rows spread over `bandWidth`, centred on `centerX`,
-// the first row at `top`. Returns the positions and the block's height.
-function placeOrphans(orphans, bandWidth, centerX, top) {
-  const cols = Math.max(1, Math.min(orphans.length, Math.floor(bandWidth / ORPHAN_SPACING) + 1))
+// How `count` unlinked nodes fill rows across `bandWidth`: columns, their spacing, and rows.
+function bandShape(count, bandWidth) {
+  const cols = Math.max(1, Math.min(count, Math.floor(bandWidth / ORPHAN_SPACING) + 1))
   const spacing = cols > 1 ? clamp(bandWidth / (cols - 1), ORPHAN_SPACING, ORPHAN_MAX_SPACING) : 0
-  const left = centerX - ((cols - 1) * spacing) / 2
-  const points = orphans.map((node, i) => ({
-    id: node.id,
-    x: left + (i % cols) * spacing,
-    y: top + Math.floor(i / cols) * ORPHAN_ROW_GAP,
-  }))
-  return { points, rows: Math.ceil(orphans.length / cols) }
+  return { cols, spacing, rows: Math.ceil(count / cols) }
 }
 
-const rowsFor = (count, bandWidth) =>
-  Math.ceil(count / Math.max(1, Math.min(count, Math.floor(bandWidth / ORPHAN_SPACING) + 1)))
+// Rows sit closer together only when they would not fit in `room` otherwise.
+const rowGapFor = (rows, room) => (rows > 1 ? Math.min(ORPHAN_ROW_GAP, Math.max(0, room) / (rows - 1)) : 0)
+
+// Places the unlinked nodes in rows centred on `centerX`, the first row at `top`.
+function placeOrphans(orphans, { cols, spacing }, rowGap, centerX, top, positions) {
+  const left = centerX - ((cols - 1) * spacing) / 2
+  orphans.forEach((node, i) => {
+    positions.set(node.id, { x: left + (i % cols) * spacing, y: top + Math.floor(i / cols) * rowGap })
+  })
+}
 
 // Deterministic force-directed layout. Linked nodes are simulated; nodes without edges sit in a
 // compact band of rows directly below them (or centred when nothing is linked), so a fitted view
@@ -163,12 +164,12 @@ export function layoutGraph(graph, { width = 1000, height = 700, ticks = 300, se
 
   if (orphans.length > 0 && count === 0) {
     // Nothing linked: a squarish block centred in the canvas.
-    const cols = Math.ceil(Math.sqrt(orphans.length))
-    const blockWidth = Math.min(width, (cols - 1) * ORPHAN_SPACING)
-    const rows = Math.ceil(orphans.length / cols)
-    const top = clamp((height - (rows - 1) * ORPHAN_ROW_GAP) / 2, 0, height)
-    const placed = placeOrphans(orphans, blockWidth, width / 2, top)
-    for (const p of placed.points) positions.set(p.id, { x: p.x, y: p.y })
+    // Past the canvas height it grows sideways instead.
+    const maxRows = Math.floor(height / ORPHAN_ROW_GAP) + 1
+    const cols = Math.max(Math.ceil(Math.sqrt(orphans.length)), Math.ceil(orphans.length / maxRows))
+    const shape = bandShape(orphans.length, Math.min(width, (cols - 1) * ORPHAN_SPACING))
+    const rowGap = rowGapFor(shape.rows, height)
+    placeOrphans(orphans, shape, rowGap, width / 2, (height - (shape.rows - 1) * rowGap) / 2, positions)
   } else if (orphans.length > 0) {
     let minX = Infinity
     let maxX = -Infinity
@@ -184,9 +185,10 @@ export function layoutGraph(graph, { width = 1000, height = 700, ticks = 300, se
     // Band as wide as the group (at least BAND_MIN_WIDTH); widen it if the rows would not fit below.
     let bandWidth = clamp(maxX - minX, Math.min(BAND_MIN_WIDTH, width), width)
     const room = height - BAND_MARGIN - (maxY - minY) - BAND_GAP
-    if ((rowsFor(orphans.length, bandWidth) - 1) * ORPHAN_ROW_GAP > room) bandWidth = width
-    const rows = rowsFor(orphans.length, bandWidth)
-    const bandHeight = (rows - 1) * ORPHAN_ROW_GAP
+    if ((bandShape(orphans.length, bandWidth).rows - 1) * ORPHAN_ROW_GAP > room) bandWidth = width
+    const shape = bandShape(orphans.length, bandWidth)
+    const rowGap = rowGapFor(shape.rows, height - BAND_MARGIN - BAND_MIN_GAP)
+    const bandHeight = (shape.rows - 1) * rowGap
     const groupHeight = maxY - minY
     // Stack (group, gap, band) centred vertically; squeeze the group if even a minimal gap will not fit.
     let gap = BAND_GAP
@@ -203,13 +205,10 @@ export function layoutGraph(graph, { width = 1000, height = 700, ticks = 300, se
     for (let i = 0; i < count; i++) {
       pos[2 * i + 1] = stackTop + (pos[2 * i + 1] - minY) * scale
     }
-    const half = (Math.min(orphans.length, Math.floor(bandWidth / ORPHAN_SPACING) + 1) - 1) * ORPHAN_SPACING
-    const bandCenter = clamp(mid, half / 2, width - half / 2)
+    // Centred under the group, moved in just enough to stay on the canvas.
+    const half = ((shape.cols - 1) * shape.spacing) / 2
     const bandTop = stackTop + groupHeight * scale + gap
-    const placed = placeOrphans(orphans, bandWidth, bandCenter, bandTop)
-    for (const p of placed.points) {
-      positions.set(p.id, { x: clamp(p.x, 0, width), y: clamp(p.y, 0, height) })
-    }
+    placeOrphans(orphans, shape, rowGap, clamp(mid, half, width - half), bandTop, positions)
   }
   movable.forEach((node, i) => positions.set(node.id, { x: pos[2 * i], y: pos[2 * i + 1] }))
   // Keep the map in the graph's node order.
