@@ -17,20 +17,25 @@ import { blockTextFor, buildCommands, LIBRARY, VIEW_LABELS } from './palette.js'
 import { useVault } from './useVault.js'
 import { useNoteSaves } from './useNoteSaves.js'
 import { useLock } from './useLock.js'
+import { useBackupReminder } from './useBackupReminder.js'
+import { usePersistentStorage } from './usePersistentStorage.js'
 import { loadWorkspace, saveWorkspace, tabKey, workspaceReducer } from './workspace.js'
 import { parseFrontmatter, sanitizeFileName, titleFromPath } from '../vault/note.js'
 import { resolveLink } from '../vault/links.js'
 import { imageNamesIn } from '../vault/images.js'
+import { expireKept } from '../vault/trash.js'
 import { engagementFolderName, engagementFor, engagementTemplate, findEngagements, findingTemplate } from '../vault/engagement.js'
 import { titleForSlug } from '../blocks/toolSlugs.js'
 import { showFeedback } from '../utils/feedback'
 import { reloadPage } from '../utils/reloadPage.js'
 import '../styles/shell/shell.css'
+import '../styles/shell/safety.css'
 
 const ReportView = lazy(() => import('../report/ReportView.jsx'))
 const SearchPanel = lazy(() => import('./SearchPanel.jsx'))
 const GraphView = lazy(() => import('../graph/GraphView.jsx'))
 const BackupDialog = lazy(() => import('../backup/BackupDialog.jsx'))
+const TrashDialog = lazy(() => import('./TrashDialog.jsx'))
 const LockDialog = lazy(() => import('./LockDialog.jsx'))
 
 const NEW_VAULT = '__new_vault__'
@@ -52,6 +57,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
   const [vaultsError, setVaultsError] = useState(null)
   // null, 'backup', 'restore', 'export' or 'images': which backup dialog is open.
   const [backupMode, setBackupMode] = useState(null)
+  const [trashOpen, setTrashOpen] = useState(false)
   const [newVaultOpen, setNewVaultOpen] = useState(false)
   const [newVaultName, setNewVaultName] = useState('')
   const [shellError, setShellError] = useState(null)
@@ -118,6 +124,14 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
     settleSaves,
   })
 
+  const reminder = useBackupReminder({ store, vaultId, notes, enabled: storageKind === 'indexeddb' })
+  const { refused: mayBeCleared, askAfterSave } = usePersistentStorage(storageKind === 'indexeddb')
+
+  // Housekeeping, so a failure is left for the next start.
+  useEffect(() => {
+    Promise.resolve().then(() => expireKept(store)).catch(() => {})
+  }, [store])
+
   // Prune only once notes are loaded for the vault the workspace points at.
   useEffect(() => {
     if (!vaultId || vaultId !== workspace.vaultId || notesLoading || notesError) return
@@ -143,7 +157,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
   }
 
   useEffect(() => {
-    modalOpenRef.current = Boolean(lockMode || backupMode)
+    modalOpenRef.current = Boolean(lockMode || backupMode || trashOpen)
   })
 
   const notesById = useMemo(() => new Map(notes.map((note) => [note.id, note])), [notes])
@@ -267,7 +281,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
       if (event.shiftKey || event.altKey) return
       if (!(event.ctrlKey || event.metaKey) || String(event.key ?? '').toLowerCase() !== 'k') return
       // Never over a modal dialog: its own steps must finish first (e.g. saving a recovery key).
-      if (modalOpenRef.current && !paletteOpenRef.current) return
+      if (!paletteOpenRef.current && (modalOpenRef.current || document.querySelector('[role="dialog"][aria-modal="true"]'))) return
       event.preventDefault()
       if (paletteOpenRef.current) {
         closePalette()
@@ -494,6 +508,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
     else if (run.type === 'backup') setBackupMode('backup')
     else if (run.type === 'restore') setBackupMode('restore')
     else if (run.type === 'export') setBackupMode('export')
+    else if (run.type === 'trash') setTrashOpen(true)
     else if (run.type === 'unusedImages') setBackupMode('images')
     else if (run.type === 'lockNow') lockNow()
     else if (run.type === 'lock') setLockMode(encrypted ? 'manage' : 'setup')
@@ -511,38 +526,45 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
     return saved
   }
 
-  // Deletes those of `names` that no stored note and no unsaved text uses (`exceptId`'s draft
-  // aside); resolves to how many went. Nothing goes while a note is unreadable.
-  const deleteIfUnused = async (vaultId, names, exceptId) => {
-    const left = await store.listNotes(vaultId)
-    if (store.damagedCount?.(vaultId) > 0) return 0
-    const texts = [...left.map((n) => n.body), ...Object.entries(drafts).filter(([id]) => id !== exceptId).map(([, d]) => d.body)]
-    const used = imageNamesIn(texts.join('\n'))
-    const unused = names.filter((name) => !used.has(name))
-    if (unused.length > 0) await store.deleteImages(vaultId, unused)
-    return unused.length
-  }
-
-  // After an image was edited. A failure counts as kept, which the note then says.
-  const dropImage = (vaultId, name) => deleteIfUnused(vaultId, [name]).then((n) => n === 1, () => false)
-
-  // The images only the deleted note used go with it: they may show what it was deleted for.
-  // Any doubt (a note that will not open or load) keeps them; "Remove unused images" is left.
-  const deleteOwnImages = async (note) => {
-    const own = imageNamesIn(note.body)
-    if (own.size === 0) return
+  // After an image was edited: deletes the original unless a stored note or unsaved text uses it,
+  // or a note is unreadable. Resolves true once gone; a failure counts as kept, which the note
+  // then says. The trash does not hold it back: covering a secret should remove it everywhere.
+  const dropImage = async (vaultId, name) => {
     try {
-      await deleteIfUnused(note.vaultId, [...own], note.id)
-    } catch (err) {
-      setShellError(`The note was deleted, but its images were not: ${errorText(err, 'unknown error')}`)
+      const left = await store.listNotes(vaultId)
+      if (store.damagedCount?.(vaultId) > 0) return false
+      const texts = [...left, ...Object.values(drafts)].map((item) => item.body)
+      if (imageNamesIn(texts.join('\n')).has(name)) return false
+      await store.deleteImages(vaultId, [name])
+      return true
+    } catch {
+      return false
     }
   }
 
+  // Its images stay until it leaves the trash for good.
   const deleteNote = async (note) => {
     await vault.deleteNote(note)
     saves.forgetDraft(note.id)
     dispatch({ type: 'close', key: tabKey({ kind: 'note', noteId: note.id }) })
-    await deleteOwnImages(note)
+    showFeedback(`Moved “${titleFromPath(note.path)}” to the trash.`)
+  }
+
+  const restoreFromTrash = async (entryId) => {
+    const note = await vault.restoreNote(entryId)
+    if (note) openNote(note.id)
+    return note
+  }
+
+  const saveNote = async (note, options) => {
+    const saved = await saves.saveNote(note, options)
+    askAfterSave()
+    return saved
+  }
+
+  const closeBackup = () => {
+    setBackupMode(null)
+    reminder.reload()
   }
 
   const handleVaultChange = (event) => {
@@ -643,6 +665,15 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
               </button>
             )}
           </div>
+          {reminder.message && (
+            <div className="rb-reminder" role="note" aria-label="Backup reminder">
+              <p>{reminder.message}</p>
+              <div className="rb-reminder__actions">
+                <button type="button" className="rb-button" onClick={() => setBackupMode('backup')}>Back up now</button>
+                <button type="button" className="rb-button" onClick={reminder.snooze}>Remind me in a week</button>
+              </div>
+            </div>
+          )}
           {vaultsError && <p className="rb-error" role="alert">{vaultsError}</p>}
         </div>
 
@@ -727,6 +758,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
           ) : (
             vaults !== null && <p className="rb-left__hint">Create a vault to start writing notes</p>
           )}
+          {vaultId && <button type="button" className="rb-library__item" onClick={() => setTrashOpen(true)}>Trash</button>}
         </div>
 
         <section className="rb-library" aria-labelledby="rb-library-heading">
@@ -760,7 +792,9 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
 
         <p className="rb-left__storage">
           {storageKind === 'indexeddb'
-            ? 'Notes are stored in this browser'
+            ? mayBeCleared
+              ? 'Notes are stored in this browser, which may clear them if space runs low. Back up regularly.'
+              : 'Notes are stored in this browser'
             : 'Notes are kept in memory only and are lost on reload'}
         </p>
       </nav>
@@ -801,7 +835,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
                   store={store}
                   draft={drafts[activeNote.id]?.body}
                   draftRev={drafts[activeNote.id]?.rev}
-                  onSave={saves.saveNote}
+                  onSave={saveNote}
                   onRename={renameNote}
                   onDelete={deleteNote}
                   onDropImage={dropImage}
@@ -881,9 +915,21 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
             mode={backupMode}
             vault={openVault}
             store={store}
-            onClose={() => setBackupMode(null)}
+            onClose={closeBackup}
             onRestored={onRestored}
             beforeChange={settleSaves}
+          />
+        </Suspense>
+      )}
+
+      {trashOpen && openVault && (
+        <Suspense fallback={null}>
+          <TrashDialog
+            store={store}
+            vault={openVault}
+            unsavedTexts={Object.values(drafts).map((draft) => draft.body)}
+            onRestore={restoreFromTrash}
+            onClose={() => setTrashOpen(false)}
           />
         </Suspense>
       )}

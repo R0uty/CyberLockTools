@@ -323,9 +323,9 @@ describe('NotePane', () => {
     render(<NotePane note={base} onSave={vi.fn()} onRename={vi.fn()} onDelete={onDelete} />)
     fireEvent.click(screen.getByRole('button', { name: 'Delete note' }))
     expect(onDelete).not.toHaveBeenCalled()
-    expect(screen.getByText('Delete F-03? This cannot be undone.')).toBeTruthy()
+    expect(screen.getByText('Move F-03 to the trash? It stays there for 30 days.')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
-    expect(onDelete).toHaveBeenCalledWith(base)
+    await waitFor(() => expect(onDelete).toHaveBeenCalledWith(base))
   })
   it('does not flash Loading preview… on a remount once the renderer has loaded', async () => {
     const { container, unmount } = render(<NotePane note={base} onSave={vi.fn()} onRename={vi.fn()} onDelete={vi.fn()} />)

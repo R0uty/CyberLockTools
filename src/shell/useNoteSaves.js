@@ -83,9 +83,9 @@ export function useNoteSaves({ store, vault, activeNoteIdRef }) {
   }
 
   // A save clears the draft only if no newer draft was kept while it ran.
-  const saveNote = async (note) => {
+  const saveNote = async (note, options) => {
     const draftAtStart = draftsRef.current[note.id]
-    const saved = await track(Promise.resolve().then(() => vault.saveNote(note)).catch((err) => {
+    const saved = await track(Promise.resolve().then(() => vault.saveNote(note, options)).catch((err) => {
       if (err?.code !== 'CONFLICT') throw err
       return keepConflictCopy(note)
     }))

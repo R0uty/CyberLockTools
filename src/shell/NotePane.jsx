@@ -3,11 +3,13 @@ import { relocate } from '../search/relocate.js'
 import { sanitizeFileName, titleFromPath } from '../vault/note.js'
 import { findEngagements, noteType } from '../vault/engagement.js'
 import { IMAGE_ACCEPT, addImage, imageMarkdown, imageNamesIn, imageNearLine } from '../vault/images.js'
+import { KEEP_DAYS } from '../vault/kept.js'
 import { useNoteImages } from './useNoteImages.js'
 import '../styles/shell/shell.css'
 
 const NoteEditor = React.lazy(() => import('../editor/NoteEditor.jsx'))
 const ImageEditor = React.lazy(() => import('../image/ImageEditor.jsx'))
+const HistoryDialog = React.lazy(() => import('./HistoryDialog.jsx'))
 
 // Kept at module level so a remounted pane does not flash "Loading preview…" once loaded.
 let loadedRenderer = null
@@ -38,6 +40,9 @@ function openNote(note, draft, draftRev) {
 const CONFLICT_SAVED = 'Conflict copy saved'
 
 const ORIGINAL_KEPT = 'Image edited, but the original is still stored: another note or unsaved text uses it, or a note could not be read. If it shows something secret, remove it there too, then run “Remove unused images”.'
+
+// Only a restored version needs options.
+const saveOptions = (pending) => (pending.keep ? [{ keepVersion: true }] : [])
 
 function notSaved(err) {
   return `Not saved: ${err?.message || 'unknown error'}`
@@ -70,6 +75,7 @@ export default function NotePane({
   const [imageError, setImageError] = useState('')
   // The stored image open in the image editor, if any.
   const [editing, setEditing] = useState(null)
+  const [historyOpen, setHistoryOpen] = useState(false)
   // The preview renderer loads on first use; `false` means the load failed.
   const [renderer, setRenderer] = useState(() => loadedRenderer)
 
@@ -89,6 +95,7 @@ export default function NotePane({
     setDeleteError('')
     setImageError('')
     setEditing(null)
+    setHistoryOpen(false)
   }
 
   // The editor handle is shared with Shell when given; the pane needs one either way.
@@ -167,7 +174,7 @@ export default function NotePane({
       if (prior) await prior
       const target = noteRef.current
       try {
-        const saved = await onSaveRef.current({ ...target, body: pending.body, rev: session.rev })
+        const saved = await onSaveRef.current({ ...target, body: pending.body, rev: session.rev }, ...saveOptions(pending))
         if (saved?.conflict) {
           // Kept as a copy; the stored version is shown once nothing else is pending.
           if (sessionRef.current === session) setStatus(CONFLICT_SAVED)
@@ -250,7 +257,7 @@ export default function NotePane({
         const based = { ...target, rev: session.rev }
         let result
         try {
-          result = Promise.resolve(save({ ...based, body: pending.body }))
+          result = Promise.resolve(save({ ...based, body: pending.body }, ...saveOptions(pending)))
         } catch (err) {
           result = Promise.reject(err)
         }
@@ -317,7 +324,8 @@ export default function NotePane({
     bodyRef.current = next
     setBody(next)
     setStatus(SAVING)
-    pendingRef.current = { body: next }
+    // `keep`, from restoring a version, lasts until a save has gone through.
+    pendingRef.current = { ...pendingRef.current, body: next }
     schedule()
   }
 
@@ -382,6 +390,18 @@ export default function NotePane({
     else onNotice?.(`“${title}”: ${ORIGINAL_KEPT}`)
   }
 
+  // Saved at once, asking the store to keep the text it replaces as a version.
+  const restoreVersion = async (text) => {
+    const session = sessionRef.current
+    setHistoryOpen(false)
+    if (renamingRef.current) await renamingRef.current
+    if ((await settleRef.current?.()) === false || sessionRef.current !== session) return
+    handleBodyChange(text)
+    pendingRef.current = { body: text, keep: true }
+    clearTimeout(timerRef.current)
+    flushRef.current()
+  }
+
   const commitRename = () => {
     const value = name.trim()
     if (busyRef.current || !value || value === title) {
@@ -434,9 +454,17 @@ export default function NotePane({
   const confirmDelete = async () => {
     const session = sessionRef.current
     const isOpen = () => sessionRef.current === session
+    setDeleteError('')
+    // Saved first, so the trash holds the latest text.
+    const saved = await settleRef.current?.()
+    if (!isOpen()) return
+    if (saved === false) {
+      setDeleteError('Not deleted: your latest text could not be saved, and the trash would hold an older copy.')
+      setConfirming(false)
+      return
+    }
     clearTimeout(timerRef.current)
     busyRef.current = true
-    setDeleteError('')
     try {
       await onDelete(note)
       if (isOpen()) pendingRef.current = null
@@ -523,13 +551,14 @@ export default function NotePane({
               />
             </>
           )}
+          {store && <button type="button" onClick={() => setHistoryOpen(true)}>History</button>}
           {isEngagementNote && (
             <button type="button" onClick={() => onOpenReport?.(note.id)}>Open report</button>
           )}
           <span className="rb-note__status" aria-live="polite">{status}</span>
           {confirming ? (
             <span className="rb-note__confirm" role="group" aria-label="Confirm delete">
-              <span>{`Delete ${title}? This cannot be undone.`}</span>
+              <span>{`Move ${title} to the trash? It stays there for ${KEEP_DAYS} days.`}</span>
               <button type="button" onClick={() => setConfirming(false)}>Cancel</button>
               <button type="button" className="rb-note__danger" onClick={confirmDelete}>Delete</button>
             </span>
@@ -569,6 +598,11 @@ export default function NotePane({
         <p className="rb-note__loading">Loading preview…</p>
       ) : (
         <div className="rb-note__preview" onClick={openPreviewLink} onKeyDown={onPreviewKeyDown} dangerouslySetInnerHTML={{ __html: previewHtml }} />
+      )}
+      {historyOpen && (
+        <Suspense fallback={null}>
+          <HistoryDialog store={store} note={note} title={title} onRestore={restoreVersion} onClose={() => setHistoryOpen(false)} />
+        </Suspense>
       )}
       {editing && (
         <Suspense fallback={null}>

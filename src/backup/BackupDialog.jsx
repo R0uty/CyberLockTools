@@ -4,6 +4,8 @@ import { decryptBackup, encryptBackup, MAX_BACKUP_BYTES } from './backupFile.js'
 import { passphraseProblem } from '../utils/passphrase.js'
 import { buildMarkdownExport, exportFileName } from '../export/markdownExport.js'
 import { collectImages, unusedImages } from '../vault/images.js'
+import { allTexts } from '../vault/trash.js'
+import { recordBackup } from './reminder.js'
 import { notSavedMessage } from '../vault/lockSession.js'
 import '../styles/shell/shell.css'
 import '../styles/shell/backup.css'
@@ -137,6 +139,7 @@ export default function BackupDialog({
     const unsaved = await unsavedProblem('back up the vault')
     if (cancelledRef.current) return
     if (unsaved) return fail(unsaved)
+    const readAt = new Date()
     let notes
     try {
       notes = await store.listNotes(vault.id)
@@ -148,6 +151,8 @@ export default function BackupDialog({
     if (cancelledRef.current) return
     if (new Blob([text]).size > maxBytes) return fail(BACKUP_TOO_LARGE)
     download(backupFileName(), text)
+    // Only the reminder needs this; the backup itself is done.
+    await recordBackup(store, vault.id, readAt).catch(() => {})
     finish(`Backed up ${withImages(notes.length, images.length)}.${leftOut()}${missingImages(missing)}`)
   }
 
@@ -180,14 +185,14 @@ export default function BackupDialog({
     const unsaved = await unsavedProblem('check the images')
     if (cancelledRef.current) return null
     if (unsaved) return fail(unsaved)
-    let notes
+    let texts
     try {
-      notes = await store.listNotes(vault.id)
+      texts = await allTexts(store, vault.id)
     } catch {
       return fail(NOTES_UNREADABLE)
     }
-    if (store.damagedCount?.(vault.id) > 0) return fail('Some notes could not be decrypted, so Rootbook cannot tell which images they use. Clear them in Lock settings first.')
-    return unusedImages(store, vault.id, notes.map((n) => n.body))
+    if (texts === null) return fail('Some notes could not be decrypted, so Rootbook cannot tell which images they use. Clear them in Lock settings first.')
+    return unusedImages(store, vault.id, texts)
   }
 
   const runClean = async () => {
@@ -212,6 +217,8 @@ export default function BackupDialog({
     // Once restoreBackup starts writing it finishes, so no half-made vault is left behind.
     if (cancelledRef.current) return
     const { vault: created, restored, skipped, images, imagesSkipped } = await restoreBackup(store, payload)
+    // The file just restored is this vault's backup.
+    await recordBackup(store, created.id, Date.now()).catch(() => {})
     onRestored(created.id)
     finish(`Restored ${withImages(restored, images)}.${skipped > 0 ? ` Skipped ${skipped}.` : ''}${imagesSkipped > 0 ? ` ${imageCount(imagesSkipped)} could not be restored.` : ''}`)
   }
@@ -259,7 +266,7 @@ export default function BackupDialog({
             <p className="rb-backup__hint">
               {unused
                 ? `${imageCount(unused.length)} in this vault ${unused.length === 1 ? 'is' : 'are'} not used in any note. Removing ${unused.length === 1 ? 'it' : 'them'} cannot be undone.`
-                : 'Finds images in this vault that no note uses any more. You see how many before anything is removed.'}
+                : 'Finds images that no note uses any more, in this vault or its trash. Images only an older version shows count as unused. You see how many before anything is removed.'}
             </p>
             {error && <p className="rb-error rb-backup__error" role="alert">{error}</p>}
             <div className="rb-backup__actions">

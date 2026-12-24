@@ -28,7 +28,13 @@ Open the **Graph** tab from the Library or with **Open graph** in the palette (C
 
 ### Lock
 
-**Lock notes…** (under the vault picker, or **Lock notes with a passphrase** in the palette) encrypts every vault, note and image in this browser. You choose a passphrase (at least 12 characters) and save a recovery key, shown once. From then on Rootbook opens on an unlock screen; either one unlocks it. If you lose both your passphrase and your recovery key, every note in this browser is gone for good, and Rootbook cannot recover it, so make a backup first. **Lock now** locks at once, and Rootbook also locks itself after a time with no activity (15 minutes by default; 5, 60 or never in **Lock settings**). **Lock settings** also changes the passphrase, makes a new recovery key, or turns the lock off. The lock does not protect notes while Rootbook is unlocked.
+**Lock notes…** (under the vault picker, or **Lock notes with a passphrase** in the palette) encrypts every vault, note and image in this browser, the trash and history included. You choose a passphrase (at least 12 characters) and save a recovery key, shown once. From then on Rootbook opens on an unlock screen; either one unlocks it. If you lose both your passphrase and your recovery key, every note in this browser is gone for good, and Rootbook cannot recover it, so make a backup first. **Lock now** locks at once, and Rootbook also locks itself after a time with no activity (15 minutes by default; 5, 60 or never in **Lock settings**). **Lock settings** also changes the passphrase, makes a new recovery key, or turns the lock off. The lock does not protect notes while Rootbook is unlocked.
+
+### Trash and history
+
+**Delete note** moves a note to the **Trash** (below the notes, or **Open trash** in the palette) for 30 days, with its images and history. Restore it, delete it permanently, or empty the trash. **History** above a note lists its older versions: up to 50, for 30 days, kept about every 10 minutes while you write and whenever a save removes a lot of text. To get rid of something secret, delete it from the note first, then use **Clear history**. Backups and exports hold current notes only.
+
+Rootbook asks the browser not to clear its data when space runs low, and says below the Library when the browser refuses. A vault that changed and was not backed up for 14 days shows a reminder.
 
 ### Notes and tool blocks
 

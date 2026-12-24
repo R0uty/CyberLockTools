@@ -35,14 +35,16 @@ The tools themselves, the flows and the reference library are public and need no
 
 ## Known gaps, accepted for now
 
-- **Closed when the vault lock is on.** Without the lock, the vault in the browser is plain text at rest (IndexedDB), and anyone with a copy of the profile can read it. The lock is opt-in (`docs/superpowers/specs/2026-12-17-rootbook-vault-lock-design.md`): every vault, note and image is sealed with AES-256-GCM under a random secret, wrapped by keys from the passphrase and from a recovery key. With the lock on, these gaps remain:
+- **Closed when the vault lock is on.** Without the lock, the vault in the browser is plain text at rest (IndexedDB), and anyone with a copy of the profile can read it. The lock is opt-in (`docs/superpowers/specs/2026-12-17-rootbook-vault-lock-design.md`): every vault, note, image, trash entry and older version is sealed with AES-256-GCM under a random secret, wrapped by keys from the passphrase and from a recovery key. With the lock on, these gaps remain:
   - Data written before the lock was turned on can survive on disk until the browser compacts its storage.
   - The lock does not protect an unlocked session. Anyone at the open app, malware running as the user, or an extension can read the notes.
   - Auto-lock depends on the tab running. A tab the browser has frozen or put to sleep locks only when it wakes.
   - Auto-lock saves pending edits first, but if that save fails it locks anyway, so an unsaved draft can be lost.
   - Record counts, sizes, ids and which vault a note or image belongs to stay visible. An image's stored name is random, but its extension shows the format.
-  - Deleting a note deletes the images only it used. An image whose link was removed from a note stays (encrypted, if the lock is on) until "Remove unused images" is run.
-  - Covering or cropping an image replaces its pixels and deletes the original from the vault, unless another note uses it. Backups and exports made earlier still hold the original, and deleted data may stay on the disk until the browser overwrites it.
+  - A deleted note stays in the trash, with its images, and text removed from a note stays in its history, for up to 30 days (encrypted, if the lock is on). "Delete permanently", "Empty trash" and "Clear history" remove them at once. Entries past 30 days go the next time Rootbook opens, so not while it stays closed.
+  - Which note a trash or history entry belongs to, whether it was deleted, and when it was kept stay readable under the lock, as does the time of each vault's last backup. An entry's own fields are authenticated: changing them makes it unreadable.
+  - Deleting a note permanently deletes the images only it used. An image whose link was removed from a note stays (encrypted, if the lock is on) until "Remove unused images" is run.
+  - Covering or cropping an image replaces its pixels and deletes the original from the vault, unless another note uses it. A note in the trash does not hold it back; it then shows the image as missing. Backups and exports made earlier still hold the original, and deleted data may stay on the disk until the browser overwrites it.
   - Cases saved by the old Lab Notes screen (now removed) may still sit in plain text in `localStorage` in a browser that used it. Rootbook no longer reads them; turning the lock on deletes that copy.
   - Each note's revision number (how many times it was saved) is stored in plain text beside its sealed record, so a save can be checked against it without decrypting. It is not authenticated: changing it can only cause a needless conflict copy or let one stale save through, never reveal or alter note text.
   - If the passphrase and the recovery key are both lost, every note in this browser is gone. Rootbook cannot recover it, by design.

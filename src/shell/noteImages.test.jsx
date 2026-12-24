@@ -145,7 +145,7 @@ describe('adding images to a note', () => {
 })
 
 describe('deleting a note with images', () => {
-  it('deletes only the images no other note uses', async () => {
+  it('keeps its images in the trash, and deletes only its own with it', async () => {
     const store = createMemoryStore()
     const v = await store.createVault({ name: 'acme', kind: 'engagement' })
     await store.putNote(createNote({ vaultId: v.id, path: 'Gone.md', body: `${ref(A)} ${ref(B)}` }))
@@ -155,7 +155,13 @@ describe('deleting a note with images', () => {
     fireEvent.click(await screen.findByRole('treeitem', { name: 'Gone' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Delete note' }))
     fireEvent.click(within(screen.getByRole('group', { name: 'Confirm delete' })).getByRole('button', { name: 'Delete' }))
-    await waitFor(async () => expect(await store.listImageNames(v.id)).toEqual([B]))
+    await waitFor(async () => expect((await store.listTrash(v.id)).entries).toHaveLength(1))
+    expect(await store.listImageNames(v.id)).toEqual([A, B])
+    fireEvent.click(screen.getByRole('button', { name: 'Trash' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete Gone permanently' }))
+    fireEvent.click(within(screen.getByRole('group', { name: 'Confirm permanent delete' })).getByRole('button', { name: 'Delete permanently' }))
+    await screen.findByText('Deleted 1 note permanently.')
+    expect(await store.listImageNames(v.id)).toEqual([B])
   })
 })
 

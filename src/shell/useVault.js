@@ -113,10 +113,10 @@ export function useVault(store, vaultId, { channel = sharedNoteChannel() } = {})
     return saved
   }, [store, vaultId, written])
 
-  const saveNote = useCallback(async (note) => {
+  const saveNote = useCallback(async (note, options) => {
     // A pending autosave can flush after a delete; never resurrect the note.
     if (deletedRef.current.has(note.id)) return note
-    const saved = await store.putNote(note)
+    const saved = await store.putNote(note, options)
     channel.announce(saved.vaultId)
     putInList(saved)
     return saved
@@ -156,6 +156,15 @@ export function useVault(store, vaultId, { channel = sharedNoteChannel() } = {})
     await written(note.vaultId)
   }, [store, written])
 
+  // Puts a note back from the trash; resolves null when the entry is gone.
+  const restoreNote = useCallback(async (entryId) => {
+    const note = await store.restoreNote(entryId)
+    // It has its old id, so its saves must no longer be dropped as late ones.
+    if (note) deletedRef.current.delete(note.id)
+    await written(note?.vaultId)
+    return note
+  }, [store, written])
+
   const current = state.vaultId === vaultId && Boolean(vaultId)
   return {
     notes: current ? state.notes : [],
@@ -166,6 +175,7 @@ export function useVault(store, vaultId, { channel = sharedNoteChannel() } = {})
     saveNote,
     renameNote,
     deleteNote,
+    restoreNote,
     refresh,
   }
 }
