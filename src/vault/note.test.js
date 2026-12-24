@@ -36,6 +36,14 @@ describe('note model', () => {
   it('parseFrontmatter returns empty data with no fence', () => {
     expect(parseFrontmatter('hello')).toEqual({ data: {}, content: 'hello', error: null })
   })
+  it('parseFrontmatter keeps an impossible date as written instead of rolling it over', () => {
+    const { data } = parseFrontmatter('---\nstart: 2026-02-31\nend: 2026-02-28\nat: 2026-04-31T10:00:00Z\n---\n')
+    expect(data.start).toBe('2026-02-31')
+    expect(data.at).toBe('2026-04-31T10:00:00Z')
+    expect(data.end).toBeInstanceOf(Date)
+    expect(data.end.toISOString().slice(0, 10)).toBe('2026-02-28')
+  })
+
   it('parseFrontmatter tolerates invalid YAML', () => {
     const r = parseFrontmatter('---\nseverity: [High\n---\nbody')
     expect(r.data).toEqual({})

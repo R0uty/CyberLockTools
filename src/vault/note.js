@@ -1,4 +1,24 @@
-import { dump, load } from 'js-yaml'
+import { DEFAULT_SCHEMA, Type, dump, load, types } from 'js-yaml'
+
+// YAML's own timestamp, except that the day must exist: js-yaml would roll
+// `2026-02-31` over to 3 March, so an impossible day stays a string, as written.
+const realDay = (text) => {
+  const [, y, m, d] = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(text) ?? []
+  if (!y) return false
+  const date = new Date(Date.UTC(+y, +m - 1, +d))
+  return date.getUTCMonth() === +m - 1 && date.getUTCDate() === +d
+}
+const FRONTMATTER_SCHEMA = DEFAULT_SCHEMA.extend({
+  implicit: [
+    new Type('tag:yaml.org,2002:timestamp', {
+      kind: 'scalar',
+      resolve: (data) => data !== null && types.timestamp.resolve(data) && realDay(data),
+      construct: types.timestamp.construct,
+      instanceOf: types.timestamp.instanceOf,
+      represent: types.timestamp.represent,
+    }),
+  ],
+})
 
 const MAX_NAME_LENGTH = 120
 // Path and OS-reserved characters, plus #, [ and ], which would break a [[link]] to the note.
@@ -44,7 +64,7 @@ export function parseFrontmatter(body) {
   if (!match) return { data: {}, content: text, error: null }
   const content = text.slice(match[0].length)
   try {
-    const parsed = load(match[1] ?? '')
+    const parsed = load(match[1] ?? '', { schema: FRONTMATTER_SCHEMA })
     const data = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}
     return { data, content, error: null }
   } catch (err) {

@@ -289,6 +289,24 @@ describe('buildReport', () => {
     expect(t.some((w) => w.startsWith('"SQL injection"'))).toBe(false)
   })
 
+  it('shows an impossible date as written and warns about it', () => {
+    const vault = [note('e', 'Odd/Engagement.md', '---\ntype: engagement\nclient: Acme\nstart: 2026-02-31\nend: 2026-03-04\n---\n')]
+    const odd = build(vault)
+    expect(odd.markdown).toContain('**Dates:** 2026-02-31 – 4 March 2026')
+    expect(odd.warnings).toContainEqual({ noteId: 'e', text: 'Engagement: "2026-02-31" is not a real date' })
+  })
+
+  it('names the headings that sit in a list or quote', () => {
+    const vault = [
+      note('e', 'N/Engagement.md', '---\ntype: engagement\nclient: Acme\nstart: 2026-12-01\n---\n'),
+      note('one', 'N/Findings/One.md', '---\ntype: finding\nseverity: low\n---\n## Description\n> ### Quoted\n'),
+      note('two', 'N/Findings/Two.md', '---\ntype: finding\nseverity: low\n---\n## Description\n- ### Listed\n- ## Also\n'),
+    ]
+    const r = build(vault)
+    expect(r.warnings).toContainEqual({ noteId: 'one', text: '"One": heading "Quoted" in a list or quote keeps its level' })
+    expect(r.warnings).toContainEqual({ noteId: 'two', text: '"Two": headings "Listed", "Also" in a list or quote keep their level' })
+  })
+
   it('handles an empty engagement without throwing', () => {
     const vault = [note('e', 'Empty/Engagement.md', '---\ntype: engagement\n---\n')]
     const empty = build(vault)
@@ -528,7 +546,7 @@ Autolink <http://kept.example> stays.
     expect(md).toContain('see F-01 Crit here')
 
     // Every heading at level 4 or above is one the builder generated, or sits in a
-    // list or quote whose note carries the "keeps its level" warning.
+    // list or quote whose note carries the "in a list or quote" warning.
     const generated = new Set([
       'Penetration test — Acme',
       'Contents',
@@ -545,7 +563,8 @@ Autolink <http://kept.example> stays.
     const kept = ['Quoted', 'Quoted two', 'Listed', 'Quoted setext', 'Request', 'Deep']
     expect(high.filter((text) => !generated.has(text) && !kept.includes(text))).toEqual([])
     for (const name of ['nested', 'listCode', 'contHeading']) {
-      expect(r.warnings).toContainEqual({ noteId: name, text: `"${name}": a heading inside a list or quote keeps its level` })
+      const own = r.warnings.filter((w) => w.noteId === name).map((w) => w.text)
+      expect(own.some((t) => /^".+": (heading ".+" in a list or quote keeps its level|headings ".+" in a list or quote keep their level)$/.test(t))).toBe(true)
     }
     expect(high.filter((text) => /^F-\d\d /.test(text))).toHaveLength(r.findings.length)
 
@@ -579,7 +598,7 @@ Autolink <http://kept.example> stays.
     expect(headings).toContain('F-02 Beta')
     expect(r.markdown).toContain('[F-02 Beta](#f-02-beta)')
     expect(r.markdown).toContain('B-TEXT')
-    expect(r.warnings).toContainEqual({ noteId: 'a', text: '"Alpha": a heading inside a list or quote keeps its level' })
+    expect(r.warnings).toContainEqual({ noteId: 'a', text: '"Alpha": heading "Request" in a list or quote keeps its level' })
   })
 
   it('renders tool blocks inside list items and quotes', () => {

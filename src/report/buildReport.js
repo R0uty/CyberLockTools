@@ -340,7 +340,7 @@ function isUnclosedFence(token) {
 }
 
 // `note` collects what the warnings need: unreadable tool blocks, unclosed fences
-// and headings left at their level inside lists and quotes.
+// and the headings left at their level inside lists and quotes.
 function renderToken(token, level, linkText, note) {
   const onUnreadable = () => (note.unreadable = true)
   if (token.type === 'code') {
@@ -362,7 +362,9 @@ function renderToken(token, level, linkText, note) {
   // Lists and quotes are kept as written: rewriting their lines can move code out of
   // them. A heading inside one keeps its level, and the warnings say so.
   // Level 3 is a finding title; in a finding, level 4 reads as one of its sections.
-  if (headingsIn(childrenOf(token)).some((h) => h.depth <= Math.max(3, level))) note.nestedHeading = true
+  for (const h of headingsIn(childrenOf(token))) {
+    if (h.depth <= Math.max(3, level)) note.nestedHeadings.push(plainText(h.tokens).trim() || h.text.trim())
+  }
   return renderNestedTools(raw, token, onUnreadable)
 }
 
@@ -433,6 +435,17 @@ function fieldValue(value) {
 const listOf = (value) =>
   (Array.isArray(value) ? value : [value]).map(fieldValue).filter((v) => v !== '')
 
+// A `YYYY-MM-DD` string that names no real day. Frontmatter keeps such a date as
+// written, since YAML would roll `2026-02-31` over to March.
+const isImpossibleDay = (value) =>
+  typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value.trim()) && formatDate(value) === value
+
+const quoteList = (items) => items.map((t) => `"${t}"`).join(', ')
+const nestedHeadingWarning = (title, headings) =>
+  headings.length === 1
+    ? `"${title}": heading ${quoteList(headings)} in a list or quote keeps its level`
+    : `"${title}": headings ${quoteList(headings)} in a list or quote keep their level`
+
 // ---------- report ----------
 
 export function buildReport({ engagement, notes, today = new Date() }) {
@@ -486,7 +499,7 @@ export function buildReport({ engagement, notes, today = new Date() }) {
   // Turns one note into its sections, with links, tool blocks and HTML handled.
   const readNote = (note, title) => {
     const body = String(note.body ?? '').replace(/\r\n?/g, '\n')
-    const seen = { unreadable: false, unclosed: false, nestedHeading: false, removed: false }
+    const seen = { unreadable: false, unclosed: false, nestedHeadings: [], removed: false }
     const render = (text, level) => {
       const out = renderSection(text, level, linkText, seen)
       seen.removed ||= out.removed
@@ -496,7 +509,8 @@ export function buildReport({ engagement, notes, today = new Date() }) {
       if (seen.unreadable) warn(note.id, `"${title}": a tool block could not be read`)
       if (seen.removed) warn(note.id, `"${title}": some HTML or images were removed`)
       if (seen.unclosed) warn(note.id, `"${title}": a code block is not closed`)
-      if (seen.nestedHeading) warn(note.id, `"${title}": a heading inside a list or quote keeps its level`)
+      const nested = [...new Set(seen.nestedHeadings)]
+      if (nested.length) warn(note.id, nestedHeadingWarning(title, nested))
     }
     return { ...splitSections(parseFrontmatter(body).content), render, done }
   }
@@ -542,6 +556,9 @@ export function buildReport({ engagement, notes, today = new Date() }) {
   const title = fieldValue(data.title) || DEFAULT_TITLE
   if (!client) warn(engagementNote.id, 'Engagement: client is missing')
   if (fieldValue(data.start) === '') warn(engagementNote.id, 'Engagement: dates are missing')
+  for (const value of [data.start, data.end]) {
+    if (isImpossibleDay(value)) warn(engagementNote.id, `Engagement: "${value.trim()}" is not a real date`)
+  }
   if (included.length === 0) warn(null, 'No findings in this engagement')
   if (!summaryText) warn(engagementNote.id, 'Engagement: executive summary is missing')
   for (const problem of engagementProblems(notes)) {
