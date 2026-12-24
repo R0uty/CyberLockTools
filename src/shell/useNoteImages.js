@@ -9,6 +9,7 @@ const NONE = new Map()
  *
  * `urlFor(name)`: the URL, null when the vault has no such image (or it will not open), or
  * undefined while it loads. `loading` is true until every image in `text` is settled.
+ * `forget(name)` drops one that was deleted.
  */
 export function useNoteImages(store, vaultId, text) {
   const [state, setState] = useState({ vaultId: null, urls: NONE })
@@ -43,7 +44,16 @@ export function useNoteImages(store, vaultId, text) {
     }
   }, [store, vaultId, names])
 
+  const forget = useCallback((name) => {
+    const cache = cacheRef.current
+    if (!cache?.has(name)) return
+    const url = cache.get(name)
+    cache.set(name, null)
+    setState({ vaultId, urls: new Map(cache) })
+    if (url) URL.revokeObjectURL(url)
+  }, [vaultId])
+
   const urls = state.vaultId === vaultId ? state.urls : NONE
   const urlFor = useCallback((name) => urls.get(name), [urls])
-  return { urlFor, loading: Boolean(store && vaultId) && names.some((name) => urls.get(name) === undefined) }
+  return { urlFor, forget, loading: Boolean(store && vaultId) && names.some((name) => urls.get(name) === undefined) }
 }

@@ -1,6 +1,6 @@
 # Images in notes
 
-Date: 2026-12-24. Status: built on branch `feat/note-images`. The user chose "just dive in", so the calls below are the builder's.
+Date: 2026-12-24. Status: built, on `main`; covering and cropping added the same day. The user chose "just dive in", so the calls below are the builder's.
 
 ## Why
 
@@ -24,6 +24,14 @@ Pentest evidence is often a screenshot. Notes and the client report could hold t
 - **Restore** checks every image as if it had just been pasted.
 - **Deleting a note** deletes the images no other note uses. **Remove unused images** in the command palette clears the rest. Nothing is removed automatically.
 
+## Covering and cropping
+
+- **Edit image** above a note opens the image on the cursor's line, else the nearest one above it, else the first below.
+- **Solid boxes, not blur.** Blurred or pixelated text can sometimes be worked out again. The covered pixels are replaced in the saved file, and box edges round outward to whole pixels.
+- **The result is a new image**, because images never change. The order is: store it, point the note at it, save the note, then delete the original. If any step fails, the original stays.
+- **The original is deleted** unless a stored note or unsaved text still uses it, or a note could not be read. The app says when it was kept. The swap is outside the editor's undo history.
+- JPEG stays JPEG and everything else is saved as PNG, so an animated GIF keeps only its first frame. Re-saving also drops metadata such as location.
+
 ## Approaches considered
 
 - **Images inside the note text (`data:` URLs):** no new storage, but every save, search and vault load would carry the bytes.
@@ -32,4 +40,4 @@ Pentest evidence is often a screenshot. Notes and the client report could hold t
 
 ## Not included
 
-Cropping, annotating or blurring, resizing, other attachment types, and sync.
+Annotating (arrows, text), resizing, other attachment types, and sync.

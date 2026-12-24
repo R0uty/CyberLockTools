@@ -42,6 +42,7 @@ The tools themselves, the flows and the reference library are public and need no
   - Auto-lock saves pending edits first, but if that save fails it locks anyway, so an unsaved draft can be lost.
   - Record counts, sizes, ids and which vault a note or image belongs to stay visible. An image's stored name is random, but its extension shows the format.
   - Deleting a note deletes the images only it used. An image whose link was removed from a note stays (encrypted, if the lock is on) until "Remove unused images" is run.
+  - Covering or cropping an image replaces its pixels and deletes the original from the vault, unless another note uses it. Backups and exports made earlier still hold the original, and deleted data may stay on the disk until the browser overwrites it.
   - Cases saved by the old Lab Notes screen (now removed) may still sit in plain text in `localStorage` in a browser that used it. Rootbook no longer reads them; turning the lock on deletes that copy.
   - Each note's revision number (how many times it was saved) is stored in plain text beside its sealed record, so a save can be checked against it without decrypting. It is not authenticated: changing it can only cause a needless conflict copy or let one stale save through, never reveal or alter note text.
   - If the passphrase and the recovery key are both lost, every note in this browser is gone. Rootbook cannot recover it, by design.

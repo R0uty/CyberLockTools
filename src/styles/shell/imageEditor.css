@@ -1,0 +1,35 @@
+/* Edit image dialog: the backup dialog's plate, as wide as the picture needs. */
+.rb-shell .rb-backup__backdrop.rb-image-edit__backdrop {
+  padding-top: 4vh;
+}
+
+.rb-shell .rb-backup.rb-image-edit {
+  width: min(960px, 100%);
+  max-height: 92vh;
+}
+
+.rb-shell .rb-image-edit__tools {
+  display: flex;
+  gap: 18px;
+}
+
+.rb-shell .rb-image-edit__canvas {
+  align-self: center;
+  flex: none;
+  max-width: 100%;
+  max-height: 55vh;
+  /* Not a border: that would shift where the pointer lands in the picture. */
+  box-shadow: 0 0 0 1px var(--rule);
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.rb-shell .rb-image-edit__canvas:focus-visible {
+  outline: 2px solid var(--lapis);
+  outline-offset: 2px;
+}
+
+.rb-shell .rb-image-edit__count {
+  margin: 0;
+  color: var(--ink-soft);
+}

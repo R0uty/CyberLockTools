@@ -73,6 +73,15 @@ export async function restoreImage(store, vaultId, { name, data }) {
   await store.putImage({ vaultId, name, type: checkImage(data), data })
 }
 
+/** The image an "Edit image" at line `line` (1-based) means: on it, else the nearest above, else the first below. */
+export function imageNearLine(text, line) {
+  const lines = String(text ?? '').split('\n')
+  const at = (i) => [...imageNamesIn(lines[i])]
+  for (let i = Math.min(line, lines.length) - 1; i >= 0; i--) if (at(i).length) return at(i)[0]
+  for (let i = line; i < lines.length; i++) if (at(i).length) return at(i)[0]
+  return null
+}
+
 const pad = (n) => String(n).padStart(2, '0')
 
 /** The Markdown for a stored image: captioned with the file's name, or the time for a pasted one. */

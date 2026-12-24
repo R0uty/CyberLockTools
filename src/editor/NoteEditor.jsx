@@ -166,6 +166,19 @@ export default function NoteEditor({ value, onChange, apiRef, onOpenTool, onOpen
     if (!apiRef) return undefined
     apiRef.current = {
       insertText: (text) => viewRef.current && insertAsBlock(viewRef.current, text),
+      // Every `from` becomes `to`, outside the undo history: undoing must not bring back a
+      // reference to something that is gone. Returns how many there were.
+      replaceAll: (from, to) => {
+        const view = viewRef.current
+        if (!view) return 0
+        const changes = []
+        const text = view.state.doc.toString()
+        for (let at = text.indexOf(from); at !== -1; at = text.indexOf(from, at + from.length)) {
+          changes.push({ from: at, to: at + from.length, insert: to })
+        }
+        if (changes.length) view.dispatch({ changes, annotations: Transaction.addToHistory.of(false) })
+        return changes.length
+      },
       focus: () => viewRef.current?.focus(),
       selectRange: (from, to, { scrollTo } = {}) => {
         const view = viewRef.current

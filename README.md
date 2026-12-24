@@ -41,7 +41,7 @@ Open the **Graph** tab from the Library or with **Open graph** in the palette (C
 
 ### Images
 
-Paste or drop a screenshot into a note, or use **Add image** above it. PNG, JPEG, GIF and WebP work, up to 10 MB each. Images stay in this browser like your notes. The vault lock encrypts them, and backups, the Markdown export and the client report include the ones your notes use; a report with images downloads as a `.zip`. Deleting a note deletes the images only it used, and **Remove unused images** in the palette clears any others.
+Paste or drop a screenshot into a note, or use **Add image** above it. PNG, JPEG, GIF and WebP work, up to 10 MB each. **Edit image** covers parts of a picture with solid boxes or crops it; saving deletes the original unless another note uses it. Images stay in this browser like your notes. The vault lock encrypts them, and backups, the Markdown export and the client report include the ones your notes use; a report with images downloads as a `.zip`. Deleting a note deletes the images only it used, and **Remove unused images** in the palette clears any others.
 
 ### Engagements, findings and reports
 

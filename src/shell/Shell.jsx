@@ -511,17 +511,28 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
     return saved
   }
 
+  // Deletes those of `names` that no stored note and no unsaved text uses (`exceptId`'s draft
+  // aside); resolves to how many went. Nothing goes while a note is unreadable.
+  const deleteIfUnused = async (vaultId, names, exceptId) => {
+    const left = await store.listNotes(vaultId)
+    if (store.damagedCount?.(vaultId) > 0) return 0
+    const texts = [...left.map((n) => n.body), ...Object.entries(drafts).filter(([id]) => id !== exceptId).map(([, d]) => d.body)]
+    const used = imageNamesIn(texts.join('\n'))
+    const unused = names.filter((name) => !used.has(name))
+    if (unused.length > 0) await store.deleteImages(vaultId, unused)
+    return unused.length
+  }
+
+  // After an image was edited. A failure counts as kept, which the note then says.
+  const dropImage = (vaultId, name) => deleteIfUnused(vaultId, [name]).then((n) => n === 1, () => false)
+
   // The images only the deleted note used go with it: they may show what it was deleted for.
   // Any doubt (a note that will not open or load) keeps them; "Remove unused images" is left.
   const deleteOwnImages = async (note) => {
     const own = imageNamesIn(note.body)
     if (own.size === 0) return
     try {
-      const left = await store.listNotes(note.vaultId)
-      if (store.damagedCount?.(note.vaultId) > 0) return
-      const texts = [...left.map((n) => n.body), ...Object.entries(drafts).filter(([id]) => id !== note.id).map(([, d]) => d.body)]
-      const used = imageNamesIn(texts.join('\n'))
-      await store.deleteImages(note.vaultId, [...own].filter((name) => !used.has(name)))
+      await deleteIfUnused(note.vaultId, [...own], note.id)
     } catch (err) {
       setShellError(`The note was deleted, but its images were not: ${errorText(err, 'unknown error')}`)
     }
@@ -793,6 +804,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
                   onSave={saves.saveNote}
                   onRename={renameNote}
                   onDelete={deleteNote}
+                  onDropImage={dropImage}
                   onUnsaved={keepUnsaved}
                   editorApiRef={editorApiRef}
                   flushRef={flushRef}

@@ -2,11 +2,12 @@ import React, { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState 
 import { relocate } from '../search/relocate.js'
 import { sanitizeFileName, titleFromPath } from '../vault/note.js'
 import { findEngagements, noteType } from '../vault/engagement.js'
-import { IMAGE_ACCEPT, addImage, imageMarkdown } from '../vault/images.js'
+import { IMAGE_ACCEPT, addImage, imageMarkdown, imageNamesIn, imageNearLine } from '../vault/images.js'
 import { useNoteImages } from './useNoteImages.js'
 import '../styles/shell/shell.css'
 
 const NoteEditor = React.lazy(() => import('../editor/NoteEditor.jsx'))
+const ImageEditor = React.lazy(() => import('../image/ImageEditor.jsx'))
 
 // Kept at module level so a remounted pane does not flash "Loading preview…" once loaded.
 let loadedRenderer = null
@@ -36,12 +37,16 @@ function openNote(note, draft, draftRev) {
 // Short: the notice names the copy, and a long status would crowd the Edit/Preview switch.
 const CONFLICT_SAVED = 'Conflict copy saved'
 
+const ORIGINAL_KEPT = 'Image edited, but the original is still stored: another note or unsaved text uses it, or a note could not be read. If it shows something secret, remove it there too, then run “Remove unused images”.'
+
 function notSaved(err) {
   return `Not saved: ${err?.message || 'unknown error'}`
 }
 
 export default function NotePane({
   note, store, draft, draftRev, onSave, onRename, onDelete, onUnsaved, editorApiRef, onOpenTool, onOpenLink, onOpenReport, linkExists, linkNotes, autosaveMs = 400, reveal, onRevealed, onCursorLine,
+  // Deletes an image this note no longer uses; resolves true once it is gone, false when kept.
+  onDropImage,
   // Shell's handle to save now before locking: set to `() => Promise<void>` while mounted.
   flushRef: lockFlushRef,
 }) {
@@ -61,6 +66,8 @@ export default function NotePane({
   const [confirming, setConfirming] = useState(false)
   const [deleteError, setDeleteError] = useState('')
   const [imageError, setImageError] = useState('')
+  // The stored image open in the image editor, if any.
+  const [editing, setEditing] = useState(null)
   // The preview renderer loads on first use; `false` means the load failed.
   const [renderer, setRenderer] = useState(() => loadedRenderer)
 
@@ -79,6 +86,7 @@ export default function NotePane({
     setConfirming(false)
     setDeleteError('')
     setImageError('')
+    setEditing(null)
   }
 
   // The editor handle is shared with Shell when given; the pane needs one either way.
@@ -261,8 +269,8 @@ export default function NotePane({
   // Before a lock reloads the page: save any pending text and wait for the save in flight.
   // Resolves true when nothing is left unsaved, false when a save failed (the text stays pending
   // and the note stays marked unsaved). Never rejects.
+  const settleRef = useRef(null)
   useEffect(() => {
-    if (!lockFlushRef) return undefined
     const flushForLock = async () => {
       const session = sessionRef.current
       const earlier = savingRef.current
@@ -277,6 +285,8 @@ export default function NotePane({
       // A note closed meanwhile handed its text to Shell, which tracks that save itself.
       return sessionRef.current !== session || !pendingRef.current
     }
+    settleRef.current = flushForLock
+    if (!lockFlushRef) return undefined
     lockFlushRef.current = flushForLock
     return () => {
       if (lockFlushRef.current === flushForLock) lockFlushRef.current = null
@@ -338,6 +348,33 @@ export default function NotePane({
       }
     }
     if (problem) setImageError(problem)
+  }
+
+  const cursorLineRef = useRef(1)
+  const hasImages = useMemo(() => imageNamesIn(body).size > 0, [body])
+
+  // Stores the edited image under a new name, points the note at it, saves the note, and only
+  // then deletes the original. Any failure before that leaves the note and the original alone.
+  const saveEdited = async (blob) => {
+    const api = apiRef.current
+    const { vaultId } = note
+    const original = editing
+    let name
+    try {
+      name = await addImage(store, vaultId, blob)
+    } catch (err) {
+      throw err?.name === 'QuotaExceededError' ? new Error('This browser is out of storage space.') : err
+    }
+    if (!api || apiRef.current !== api || api.replaceAll(original, name) === 0) {
+      await store.deleteImages(vaultId, [name]).catch(() => {})
+      throw new Error('The note no longer shows this image, so nothing was changed.')
+    }
+    setEditing(null)
+    setImageError('')
+    const saved = await settleRef.current?.()
+    const gone = saved !== false && await onDropImage?.(vaultId, original)
+    if (gone) images.forget(original)
+    else if (apiRef.current === api) setImageError(ORIGINAL_KEPT)
   }
 
   const commitRename = () => {
@@ -462,6 +499,9 @@ export default function NotePane({
           {store && mode === 'edit' && (
             <>
               <button type="button" onClick={() => fileInputRef.current?.click()}>Add image</button>
+              {hasImages && (
+                <button type="button" onClick={() => setEditing(imageNearLine(body, cursorLineRef.current))}>Edit image</button>
+              )}
               <input
                 ref={fileInputRef}
                 type="file"
@@ -508,7 +548,10 @@ export default function NotePane({
             onReady={() => setEditorTick((n) => n + 1)}
             onOpenTool={onOpenTool}
             onOpenLink={onOpenLink}
-            onCursorLine={onCursorLine ? (line, text) => onCursorLine(note.id, line, text) : undefined}
+            onCursorLine={(line, text) => {
+              cursorLineRef.current = line
+              onCursorLine?.(note.id, line, text)
+            }}
             linkNotes={linkNotes}
             onImages={store ? addImages : undefined}
             imageUrl={images.urlFor}
@@ -521,6 +564,11 @@ export default function NotePane({
         <p className="rb-note__loading">Loading preview…</p>
       ) : (
         <div className="rb-note__preview" onClick={openPreviewLink} onKeyDown={onPreviewKeyDown} dangerouslySetInnerHTML={{ __html: previewHtml }} />
+      )}
+      {editing && (
+        <Suspense fallback={null}>
+          <ImageEditor store={store} vaultId={note.vaultId} name={editing} onSave={saveEdited} onClose={() => setEditing(null)} />
+        </Suspense>
       )}
     </section>
   )
