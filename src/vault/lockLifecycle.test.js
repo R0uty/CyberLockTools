@@ -34,6 +34,15 @@ function rawAll(db, name) {
   })
 }
 
+function rawPut(db, name, record) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(name, 'readwrite')
+    tx.objectStore(name).put(record)
+    tx.oncomplete = () => resolve()
+    tx.onabort = () => reject(tx.error)
+  })
+}
+
 function rawMeta(db, key) {
   return new Promise((resolve, reject) => {
     const req = db.transaction('meta', 'readonly').objectStore('meta').get(key)
@@ -377,7 +386,7 @@ describe('newRecoveryKey and setAutoLock', () => {
 describe('findDamaged / removeDamaged', () => {
   it('finds nothing in a healthy locked store', async () => {
     const ctx = await lockedStore()
-    expect(await findDamaged(ctx.store)).toEqual({ vaults: [], notes: [], images: [] })
+    expect(await findDamaged(ctx.store)).toEqual({ vaults: [], notes: [], images: [], kept: [] })
   })
 
   it('lists every record that will not open, across all vaults', async () => {
@@ -395,9 +404,9 @@ describe('findDamaged / removeDamaged', () => {
     const ctx = await lockedStore()
     const notes = await rawAll(ctx.store._db, 'notes')
     await damage(ctx.store._db, 'notes', notes[0])
-    expect(await removeDamaged(ctx.store)).toEqual({ notes: 1, images: 0, vaults: 0, recovered: 0 })
+    expect(await removeDamaged(ctx.store)).toEqual({ notes: 1, images: 0, kept: 0, vaults: 0, recovered: 0 })
     expect((await rawAll(ctx.store._db, 'notes')).map((n) => n.id)).not.toContain(notes[0].id)
-    expect(await findDamaged(ctx.store)).toEqual({ vaults: [], notes: [], images: [] })
+    expect(await findDamaged(ctx.store)).toEqual({ vaults: [], notes: [], images: [], kept: [] })
     await disableLock(ctx.store, PW)
     const plain = await reopen(ctx)
     expect(plain.encrypted).toBe(false)
@@ -413,7 +422,7 @@ describe('findDamaged / removeDamaged', () => {
     const target = vaults.find((v) => notes.some((n) => n.vaultId === v.id))
     await damage(ctx.store._db, 'vaults', target)
     expect((await findDamaged(ctx.store)).vaults).toEqual([target.id])
-    expect(await removeDamaged(ctx.store)).toEqual({ notes: 0, images: 0, vaults: 0, recovered: 1 })
+    expect(await removeDamaged(ctx.store)).toEqual({ notes: 0, images: 0, kept: 0, vaults: 0, recovered: 1 })
     const recovered = (await ctx.store.listVaults()).find((v) => v.id === target.id)
     expect(recovered).toMatchObject({ name: 'Recovered notes', kind: 'personal' })
     const kept = await ctx.store.listNotes(target.id)
@@ -431,7 +440,7 @@ describe('findDamaged / removeDamaged', () => {
     expect(result.vaults).toBe(1)
     expect(result.recovered).toBe(0)
     expect((await rawAll(ctx.store._db, 'vaults')).map((v) => v.id)).not.toContain(target.id)
-    expect(await findDamaged(ctx.store)).toEqual({ vaults: [], notes: [], images: [] })
+    expect(await findDamaged(ctx.store)).toEqual({ vaults: [], notes: [], images: [], kept: [] })
   })
 
   it('leaves a record alone if it was rewritten between the scan and the delete', async () => {
@@ -477,5 +486,83 @@ describe('findDamaged / removeDamaged', () => {
     const { store } = await seeded()
     expect(await code(findDamaged(store))).toBe('NOT_LOCKED')
     expect(await code(removeDamaged(store))).toBe('NOT_LOCKED')
+  })
+})
+
+describe('trash and history under the lock', () => {
+  const SECRET = 'hunter2 in the old text'
+  // One note in the trash, one with an older version.
+  async function withKept(store) {
+    // The two vaults may share a creation time, so their order is not certain.
+    const vault = (await store.listVaults()).find((v) => v.name === 'Secret vault')
+    const [first, second] = await store.listNotes(vault.id)
+    const old = await store.putNote({ ...first, body: SECRET }, { keepVersion: true })
+    await store.putNote({ ...old, body: 'clean' }, { keepVersion: true })
+    await store.deleteNote(second.id)
+    return { vault, first, second }
+  }
+  const state = async (store, { vault, first }) => ({
+    trash: await store.listTrash(vault.id),
+    versions: await store.listVersions(first.id),
+  })
+
+  it('seals both when the lock goes on and opens both when it goes off', async () => {
+    const ctx = await seeded()
+    const ids = await withKept(ctx.store)
+    const before = await state(ctx.store, ids)
+    expect(before.trash.entries).toHaveLength(1)
+    expect(before.versions.entries).toHaveLength(2)
+
+    await (await prepareLock(ctx.store, PW, IT)).commit()
+    const raw = JSON.stringify(await rawAll(ctx.store._db, 'kept'))
+    expect(raw).not.toContain('hunter2')
+    expect(raw).not.toContain('beta')
+    const handle = await openVaultStore({ dbName: ctx.dbName, indexedDB: ctx.factory })
+    const locked = await handle.unlock(PW, 'passphrase')
+    expect(await state(locked, ids)).toEqual(before)
+
+    await disableLock(locked, PW)
+    expect(await state(await reopen(ctx), ids)).toEqual(before)
+  })
+
+  it('refuses to turn on over a version kept meanwhile', async () => {
+    const ctx = await seeded()
+    const [note] = await ctx.store.listNotes((await ctx.store.listVaults())[0].id)
+    const { commit } = await prepareLock(ctx.store, PW, IT)
+    expect(await code(commit({ beforeWrite: () => ctx.store.deleteNote(note.id) }))).toBe('DATA_CHANGED')
+  })
+
+  it('finds and clears damaged entries, so the lock can be turned off', async () => {
+    const ctx = await lockedStore()
+    const { vault } = await withKept(ctx.store)
+    const trashed = (await rawAll(ctx.store._db, 'kept')).find((k) => k.kind === 'deleted')
+    await damage(ctx.store._db, 'kept', trashed)
+    expect(await ctx.store.listTrash(vault.id)).toEqual({ entries: [], unreadable: 1 })
+    expect(await code(disableLock(ctx.store, PW))).toBe('RECORDS_DAMAGED')
+    expect((await findDamaged(ctx.store)).kept).toEqual([{ id: trashed.id, vaultId: vault.id }])
+    expect(await removeDamaged(ctx.store)).toMatchObject({ kept: 1, notes: 0 })
+    await disableLock(ctx.store, PW)
+  })
+
+  it('treats a changed time as damage, and never opens a version as the note', async () => {
+    const ctx = await lockedStore()
+    const { vault, first } = await withKept(ctx.store)
+    const kept = await rawAll(ctx.store._db, 'kept')
+    const trashed = kept.find((k) => k.kind === 'deleted')
+    await rawPut(ctx.store._db, 'kept', { ...trashed, at: '2020-01-01T00:00:00.000Z' })
+    expect((await ctx.store.listTrash(vault.id)).unreadable).toBe(1)
+    const version = kept.find((k) => k.kind === 'version')
+    const note = (await rawAll(ctx.store._db, 'notes')).find((n) => n.id === first.id)
+    await rawPut(ctx.store._db, 'notes', { ...note, iv: version.iv, blob: version.blob })
+    expect(await code(ctx.store.getNote(first.id))).toBe('LOCK_DAMAGED')
+  })
+
+  it('keeps a damaged vault whose only readable note is in the trash', async () => {
+    const ctx = await lockedStore()
+    const [vault] = await ctx.store.listVaults()
+    for (const note of await ctx.store.listNotes(vault.id)) await ctx.store.deleteNote(note.id)
+    await damage(ctx.store._db, 'vaults', (await rawAll(ctx.store._db, 'vaults')).find((v) => v.id === vault.id))
+    expect(await removeDamaged(ctx.store)).toMatchObject({ vaults: 0, recovered: 1 })
+    expect((await ctx.store.listTrash(vault.id)).entries.length).toBeGreaterThan(0)
   })
 })

@@ -6,8 +6,8 @@ import { createLock } from './lockCrypto.js'
 import { createNote } from './note.js'
 import { changePassphrase, newRecoveryKey } from './lockLifecycle.js'
 
-runStoreContract('indexeddb', () =>
-  createIndexedDbStore({ dbName: `t-${crypto.randomUUID()}`, indexedDB: new IDBFactory() }),
+runStoreContract('indexeddb', (options) =>
+  createIndexedDbStore({ ...options, dbName: `t-${crypto.randomUUID()}`, indexedDB: new IDBFactory() }),
 )
 
 it('persists across reopen', async () => {
@@ -59,16 +59,16 @@ async function code(promise) {
 }
 
 // Writes a fresh lock into the database, then opens an encrypted store on it.
-async function encryptedStore(factory = new IDBFactory(), dbName = `t-${crypto.randomUUID()}`) {
+async function encryptedStore(factory = new IDBFactory(), dbName = `t-${crypto.randomUUID()}`, options = {}) {
   const plain = await createIndexedDbStore({ dbName, indexedDB: factory })
   const { record, session, recoveryKey } = await createLock(PW, { iterations: 1000, autoLockMinutes: 7 })
   await plain.setMeta('lock', record)
   plain._db.close()
-  const store = await createIndexedDbStore({ dbName, indexedDB: factory, session })
+  const store = await createIndexedDbStore({ dbName, indexedDB: factory, session, ...options })
   return { store, factory, dbName, recoveryKey }
 }
 
-runStoreContract('indexeddb encrypted', async () => (await encryptedStore()).store)
+runStoreContract('indexeddb encrypted', async (options) => (await encryptedStore(undefined, undefined, options)).store)
 
 describe('vault lock', () => {
   it('stores no plaintext names, paths or bodies when encrypted', async () => {
@@ -112,7 +112,7 @@ describe('vault lock', () => {
     })
     v1.close()
     const store = await createIndexedDbStore({ dbName: 'old', indexedDB: factory })
-    expect(store._db.version).toBe(3)
+    expect(store._db.version).toBe(4)
     expect([...store._db.transaction('notes').objectStore('notes').indexNames].sort()).toEqual([
       'vaultId',
       'vault_path',
@@ -121,6 +121,8 @@ describe('vault lock', () => {
     expect((await store.listVaults()).map((v) => v.name)).toEqual(['Old'])
     expect(await store.getNote('n1')).toMatchObject({ path: 'kept.md', body: 'still here' })
     expect(await store.getMeta('migration')).toEqual({ v: 1 })
+    await store.deleteNote('n1')
+    expect((await store.listTrash('v1')).entries[0].note.body).toBe('still here')
   })
 
   it('openVaultStore gives a locked handle that unlocks to an encrypted store', async () => {
@@ -293,8 +295,8 @@ describe('vault lock', () => {
   it('closes its connection when a newer version opens', async () => {
     const factory = new IDBFactory()
     await createIndexedDbStore({ dbName: 'vc', indexedDB: factory })
-    const newer = await rawOpen(factory, 'vc', 3)
-    expect(newer.version).toBe(3)
+    const newer = await rawOpen(factory, 'vc', 5)
+    expect(newer.version).toBe(5)
     newer.close()
   })
 })

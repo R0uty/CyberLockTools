@@ -327,6 +327,21 @@ export async function openNote(session, rec) {
   return opened
 }
 
+// A trashed note or an older version. Its own additional data, so an old version can never be
+// passed off as the note itself; `at` and `kind` stay readable but cannot be changed unnoticed.
+const keptAad = ({ id, vaultId, noteId, kind, at }) => `rootbook:v1:kept:${JSON.stringify([id, vaultId, noteId, kind, at])}`
+
+export async function sealKept(session, entry) {
+  const { id, vaultId, noteId, kind, at, note } = entry
+  return { id, vaultId, noteId, kind, at, ...(await seal(session, note, keptAad(entry))) }
+}
+
+export async function openKept(session, rec) {
+  if (!isObject(rec)) throw fail('LOCK_DAMAGED')
+  const { id, vaultId, noteId, kind, at } = rec
+  return { id, vaultId, noteId, kind, at, note: await open(session, rec, keptAad(rec)) }
+}
+
 // Images are sealed as raw bytes, not base64 JSON: they are large. The type goes in front of
 // them, inside the sealed part, as one length byte and its text.
 export async function sealImage(session, { vaultId, name, type, data }) {

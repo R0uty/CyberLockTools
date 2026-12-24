@@ -92,7 +92,7 @@ describe('images under the vault lock', () => {
     await rawPut(store._db, 'images', { ...rec, blob: rec.blob.slice(1) })
     await expect(disableLock(store, PW)).rejects.toMatchObject({ code: 'RECORDS_DAMAGED' })
     expect((await findDamaged(store)).images).toEqual([{ vaultId: vault.id, name: NAME }])
-    expect(await removeDamaged(store)).toEqual({ notes: 0, images: 1, vaults: 0, recovered: 0 })
+    expect(await removeDamaged(store)).toEqual({ notes: 0, images: 1, kept: 0, vaults: 0, recovered: 0 })
     await disableLock(store, PW)
   })
 
@@ -100,6 +100,7 @@ describe('images under the vault lock', () => {
     const { store, vault } = await lockedStore()
     const note = (await store.listNotes(vault.id))[0]
     await store.deleteNote(note.id)
+    await store.deleteFromTrash((await store.listTrash(vault.id)).entries.map((e) => e.id))
     await rawPut(store._db, 'vaults', { id: vault.id, iv: 'AAAA', blob: 'AAAA' })
     expect(await removeDamaged(store)).toMatchObject({ vaults: 1 })
     expect(await rawImages(store._db)).toEqual([])

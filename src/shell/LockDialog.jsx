@@ -25,6 +25,8 @@ async function savesProblem(beforeChange, action, generic) {
 }
 
 const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
+// Notes in the trash and older versions of notes.
+const keptCount = (n) => `${n} trash or history ${n === 1 ? 'entry' : 'entries'}`
 // "a", "a and b", "a, b and c"
 const listOf = (parts) => (parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts.join(''))
 
@@ -34,16 +36,18 @@ function damagedLine(damaged) {
   const parts = []
   if (damaged.notes.length) parts.push(count(damaged.notes.length, 'note'))
   if (damaged.images.length) parts.push(count(damaged.images.length, 'image'))
+  if (damaged.kept.length) parts.push(keptCount(damaged.kept.length))
   if (damaged.vaults.length) parts.push(count(damaged.vaults.length, 'vault'))
   return parts.length ? `${listOf(parts)} cannot be decrypted.` : null
 }
 
-const damagedTotal = (damaged) => (damaged ? damaged.notes.length + damaged.images.length + damaged.vaults.length : 0)
+const damagedTotal = (damaged) => (damaged ? damaged.notes.length + damaged.images.length + damaged.kept.length + damaged.vaults.length : 0)
 
-function removedStatus({ notes, images, vaults, recovered }) {
+function removedStatus({ notes, images, kept, vaults, recovered }) {
   const parts = []
   if (notes) parts.push(count(notes, 'note'))
   if (images) parts.push(count(images, 'image'))
+  if (kept) parts.push(keptCount(kept))
   if (vaults) parts.push(count(vaults, 'vault'))
   const lines = []
   if (parts.length) lines.push(`Removed ${listOf(parts)}.`)

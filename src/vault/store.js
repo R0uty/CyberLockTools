@@ -1,3 +1,4 @@
+import { keepCutoff, keptEntry, MAX_VERSIONS, restoredNote, worthKeeping } from './kept.js'
 import { normalizePath } from './note.js'
 
 const CONFLICT_MESSAGE = 'This note was changed in another tab.'
@@ -8,6 +9,9 @@ export function conflictError() {
   err.code = 'CONFLICT'
   return err
 }
+
+/** The order the trash and a note's versions are listed in. */
+export const newestFirst = (a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : (b.note.rev ?? 0) - (a.note.rev ?? 0))
 
 /** The order every store lists notes in, and the order a list patched in place keeps. */
 export const byPath = (a, b) => a.path.localeCompare(b.path)
@@ -34,17 +38,28 @@ export function nextRevision(existing, note) {
  *
  * @typedef {{ vaultId: string, name: string, type: string, data: Uint8Array }} StoredImage
  *
+ * @typedef {{ id: string, vaultId: string, noteId: string, kind: 'deleted' | 'version', at: string, note: Note }} Kept
+ *
  * @typedef {Object} VaultStore
  * @property {'memory' | 'indexeddb'} kind
  * @property {() => Promise<Vault[]>} listVaults sorted by createdAt
  * @property {(input: { name: string, kind: Vault['kind'], id?: string }) => Promise<Vault>} createVault
  * @property {(vaultId: string) => Promise<Note[]>} listNotes sorted by path (locale compare)
  * @property {(id: string) => Promise<Note | null>} getNote
- * @property {(note: Note) => Promise<Note>} putNote upsert; normalizes path, sets updatedAt,
+ * @property {(note: Note, options?: { keepVersion?: boolean }) => Promise<Note>} putNote upsert; normalizes path, sets updatedAt,
  *   keeps createdAt of an existing record, writes `rev` one above the stored one (1 when new);
  *   rejects with code 'CONFLICT' when `note.rev` (missing = 0) is not the stored rev, or is above 0
  *   for a note that is no longer stored, and with 'PATH_TAKEN' on a path clash in the vault
- * @property {(id: string) => Promise<void>} deleteNote
+ *   keeps the text it replaces as a version when `worthKeeping` (kept.js) says so, or always
+ *   with `keepVersion`
+ * @property {(id: string) => Promise<void>} deleteNote moves the stored note to the trash
+ * @property {(vaultId: string) => Promise<{ entries: Kept[], unreadable: number }>} listTrash newest first
+ * @property {(entryId: string) => Promise<Note | null>} restoreNote puts a trashed note back under
+ *   its id, at `name 2` when its path is taken; null when the entry is gone
+ * @property {(entryIds: string[]) => Promise<void>} deleteFromTrash for good, with their versions
+ * @property {(noteId: string) => Promise<{ entries: Kept[], unreadable: number }>} listVersions newest first
+ * @property {(noteId: string) => Promise<void>} clearVersions
+ * @property {(cutoff: string) => Promise<void>} expireVersions deletes versions kept before `cutoff`
  * @property {(image: StoredImage) => Promise<void>} putImage adds; an image is never changed, so
  *   a name already in the vault rejects
  * @property {(vaultId: string, name: string) => Promise<StoredImage | null>} getImage
@@ -55,9 +70,18 @@ export function nextRevision(existing, note) {
  */
 
 /** @returns {VaultStore} */
-export function createMemoryStore() {
+export function createMemoryStore({ now = Date.now } = {}) {
   const vaults = new Map()
   const notes = new Map()
+  const kept = new Map()
+  const listKept = (match) => ({
+    entries: [...kept.values()].filter(match).sort(newestFirst).map((entry) => structuredClone(entry)),
+    unreadable: 0,
+  })
+  const dropKept = (match) => {
+    for (const entry of [...kept.values()]) if (match(entry)) kept.delete(entry.id)
+  }
+  const versionsOf = (noteId) => (entry) => entry.noteId === noteId && entry.kind === 'version'
   const images = new Map()
   const imageKey = (vaultId, name) => `${vaultId}/${name}`
   const meta = new Map()
@@ -94,7 +118,7 @@ export function createMemoryStore() {
       return note ? structuredClone(note) : null
     },
 
-    async putNote(note) {
+    async putNote(note, { keepVersion = false } = {}) {
       const path = normalizePath(note.path)
       const rev = nextRevision(notes.get(note.id), note)
       if (rev === null) throw conflictError()
@@ -113,12 +137,61 @@ export function createMemoryStore() {
         updatedAt: new Date().toISOString(),
         rev,
       }
+      const time = now()
+      const lastAt = listKept(versionsOf(note.id)).entries[0]?.at
+      if (existing && worthKeeping(existing, stored, { lastAt, force: keepVersion, now: time })) {
+        const entry = keptEntry(existing, 'version', time)
+        kept.set(entry.id, entry)
+        const over = new Set(listKept(versionsOf(note.id)).entries.slice(MAX_VERSIONS).map((e) => e.id))
+        dropKept((e) => versionsOf(note.id)(e) && (over.has(e.id) || e.at < keepCutoff(time)))
+      }
       notes.set(stored.id, stored)
       return structuredClone(stored)
     },
 
     async deleteNote(id) {
+      const note = notes.get(id)
+      if (!note) return
+      const entry = keptEntry(note, 'deleted', now())
+      kept.set(entry.id, entry)
       notes.delete(id)
+    },
+
+    async listTrash(vaultId) {
+      return listKept((entry) => entry.vaultId === vaultId && entry.kind === 'deleted')
+    },
+
+    async restoreNote(entryId) {
+      const entry = kept.get(entryId)
+      if (entry?.kind !== 'deleted') return null
+      const taken = new Set([...notes.values()].filter((n) => n.vaultId === entry.vaultId).map((n) => n.path))
+      let n = 1
+      while (taken.has(restoredNote(entry.note, n, now()).path)) n += 1
+      const note = restoredNote(entry.note, n, now())
+      notes.set(note.id, note)
+      kept.delete(entryId)
+      return structuredClone(note)
+    },
+
+    async deleteFromTrash(entryIds) {
+      for (const id of entryIds) {
+        const entry = kept.get(id)
+        if (entry?.kind !== 'deleted') continue
+        kept.delete(id)
+        dropKept(versionsOf(entry.noteId))
+      }
+    },
+
+    async listVersions(noteId) {
+      return listKept(versionsOf(noteId))
+    },
+
+    async clearVersions(noteId) {
+      dropKept(versionsOf(noteId))
+    },
+
+    async expireVersions(cutoff) {
+      dropKept((entry) => entry.kind === 'version' && entry.at < cutoff)
     },
 
     async putImage({ vaultId, name, type, data }) {

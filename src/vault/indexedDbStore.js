@@ -1,10 +1,11 @@
+import { keepCutoff, keptEntry, MAX_VERSIONS, restoredNote, worthKeeping } from './kept.js'
 import { normalizePath } from './note.js'
-import { byPath, conflictError, createMemoryStore, nextRevision } from './store.js'
-import { openImage, openNote, openVault, sealImage, sealNote, sealVault, unlock as unlockLock } from './lockCrypto.js'
+import { byPath, conflictError, createMemoryStore, newestFirst, nextRevision } from './store.js'
+import { openImage, openKept, openNote, openVault, sealImage, sealKept, sealNote, sealVault, unlock as unlockLock } from './lockCrypto.js'
 
 /** @typedef {import('./store.js').VaultStore} VaultStore */
 
-const DB_VERSION = 3
+const DB_VERSION = 4
 
 const BLOCKED_MESSAGE = 'Rootbook is open in another tab with an older version. Close it and reload.'
 
@@ -41,6 +42,12 @@ function openDb(factory, dbName) {
       }
       if (event.oldVersion < 3) {
         db.createObjectStore('images', { keyPath: ['vaultId', 'name'] }).createIndex('vaultId', 'vaultId')
+      }
+      if (event.oldVersion < 4) {
+        const kept = db.createObjectStore('kept', { keyPath: 'id' })
+        kept.createIndex('vault_kind_at', ['vaultId', 'kind', 'at'])
+        kept.createIndex('note_kind_at', ['noteId', 'kind', 'at'])
+        kept.createIndex('kind_at', ['kind', 'at'])
       }
     }
     request.onsuccess = () => {
@@ -140,14 +147,45 @@ function putOrFlag(store, record, flags) {
   return write
 }
 
+// Every time under an index key that starts with `parts`.
+const everyTime = (...parts) => IDBKeyRange.bound([...parts, ''], [...parts, '\uffff'])
+
+// Reads the time of the note's newest version, keys only: this runs on every save.
+function readLastVersion(tx, noteId, done) {
+  const request = tx.objectStore('kept').index('note_kind_at').openKeyCursor(everyTime(noteId, 'version'), 'prev')
+  request.onsuccess = () => done(request.result?.key[2])
+}
+
+// Deletes what `index` holds in `range`, newest first, where `test(at, position)` says so.
+function deleteKeptWhere(tx, index, range, test = () => true) {
+  const store = tx.objectStore('kept')
+  const request = store.index(index).openKeyCursor(range, 'prev')
+  let position = 0
+  request.onsuccess = () => {
+    const cursor = request.result
+    if (!cursor) return
+    if (test(cursor.key.at(-1), position)) store.delete(cursor.primaryKey)
+    position += 1
+    cursor.continue()
+  }
+}
+
+function addVersion(tx, record) {
+  tx.objectStore('kept').add(record).onsuccess = () => {
+    const cutoff = keepCutoff(Date.parse(record.at))
+    deleteKeptWhere(tx, 'note_kind_at', everyTime(record.noteId, 'version'), (at, i) => i >= MAX_VERSIONS || at < cutoff)
+  }
+}
+
 const byCreatedAt = (a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0)
 
 /**
  * @param {IDBDatabase} db
  * @param {object | null} session vault-lock session from lockCrypto.unlock / createLock
+ * @param {() => number} now the clock kept entries are timed by
  * @returns {VaultStore}
  */
-function makeStore(db, session) {
+function makeStore(db, session, now = Date.now) {
   const encrypted = Boolean(session)
   // The lock this session belongs to; every encrypted write checks it is still the stored one.
   const lockId = session?.lockId ?? null
@@ -170,6 +208,27 @@ function makeStore(db, session) {
       else damaged.set(`${kind}:${records[i]?.id}`, kind === 'vault' ? records[i]?.id : records[i]?.vaultId)
     })
     return opened
+  }
+
+  // A record sealed under this session that will not open may mean the lock was replaced in
+  // another tab: say so.
+  async function openOwn(open, rec) {
+    try {
+      return await open(session, rec)
+    } catch (err) {
+      const why = lockMismatch(await getMeta('lock'), lockId)
+      throw why ? lockedElsewhere(why) : err
+    }
+  }
+
+  const readKept = (entryId) => run(db, 'kept', 'readonly', (tx) => tx.objectStore('kept').get(entryId))
+
+  async function listKept(index, range) {
+    const records = await run(db, 'kept', 'readonly', (tx) => tx.objectStore('kept').index(index).getAll(range))
+    if (!encrypted) return { entries: records.sort(newestFirst), unreadable: 0 }
+    const results = await Promise.allSettled(records.map((rec) => openKept(session, rec)))
+    const entries = results.filter((r) => r.status === 'fulfilled').map((r) => r.value)
+    return { entries: entries.sort(newestFirst), unreadable: records.length - entries.length }
   }
 
   const common = {
@@ -225,6 +284,60 @@ function makeStore(db, session) {
         for (const name of names) tx.objectStore('images').delete([vaultId, name])
       })
     },
+
+    listTrash: (vaultId) => listKept('vault_kind_at', everyTime(vaultId, 'deleted')),
+
+    listVersions: (noteId) => listKept('note_kind_at', everyTime(noteId, 'version')),
+
+    async restoreNote(entryId) {
+      const rec = await readKept(entryId)
+      if (rec?.kind !== 'deleted') return null
+      const entry = encrypted ? await openOwn(openKept, rec) : rec
+      for (let n = 1; ; n += 1) {
+        const note = restoredNote(entry.note, n, now())
+        const record = encrypted ? await sealNote(session, note) : note
+        let gone = false
+        const flags = await guardedWrite(db, ['notes', 'kept'], lockId, (tx, flags) => {
+          const kept = tx.objectStore('kept')
+          const still = kept.get(entryId)
+          still.onsuccess = () => {
+            // Another tab may have restored or deleted it meanwhile.
+            if (still.result === undefined) {
+              gone = true
+              return
+            }
+            // It leaves the trash only once the note is written: a path clash must not lose it.
+            putOrFlag(tx.objectStore('notes'), record, flags).onsuccess = () => kept.delete(entryId)
+          }
+        })
+        if (gone) return null
+        if (!flags.taken) return structuredClone(note)
+      }
+    },
+
+    async deleteFromTrash(entryIds) {
+      await guardedWrite(db, ['kept'], lockId, (tx) => {
+        const kept = tx.objectStore('kept')
+        for (const id of entryIds) {
+          const read = kept.get(id)
+          read.onsuccess = () => {
+            if (read.result?.kind !== 'deleted') return
+            kept.delete(id)
+            deleteKeptWhere(tx, 'note_kind_at', everyTime(read.result.noteId, 'version'))
+          }
+        }
+      })
+    },
+
+    async clearVersions(noteId) {
+      await guardedWrite(db, ['kept'], lockId, (tx) => deleteKeptWhere(tx, 'note_kind_at', everyTime(noteId, 'version')))
+    },
+
+    async expireVersions(cutoff) {
+      await guardedWrite(db, ['kept'], lockId, (tx) => {
+        deleteKeptWhere(tx, 'kind_at', IDBKeyRange.bound(['version', ''], ['version', cutoff], false, true))
+      })
+    },
   }
 
   if (!encrypted) {
@@ -254,10 +367,10 @@ function makeStore(db, session) {
         return note ?? null
       },
 
-      async putNote(note) {
+      async putNote(note, { keepVersion = false } = {}) {
         const path = normalizePath(note.path)
         let stored
-        const flags = await guardedWrite(db, ['notes'], null, (tx, flags) => {
+        const flags = await guardedWrite(db, ['notes', 'kept'], null, (tx, flags) => {
           const store = tx.objectStore('notes')
           const read = store.get(note.id)
           read.onsuccess = () => {
@@ -278,6 +391,14 @@ function makeStore(db, session) {
             // Unique vault_path index: a clash means a different note owns this path.
             putOrFlag(store, candidate, flags).onsuccess = () => {
               stored = candidate
+              if (!existing) return
+              // After the put is queued, so the last save of a closing tab waits for nothing.
+              readLastVersion(tx, note.id, (lastAt) => {
+                const time = now()
+                if (worthKeeping(existing, candidate, { lastAt, force: keepVersion, now: time })) {
+                  addVersion(tx, keptEntry(existing, 'version', time))
+                }
+              })
             }
           }
         })
@@ -286,7 +407,15 @@ function makeStore(db, session) {
       },
 
       async deleteNote(id) {
-        await guardedWrite(db, ['notes'], null, (tx) => tx.objectStore('notes').delete(id))
+        await guardedWrite(db, ['notes', 'kept'], null, (tx) => {
+          const store = tx.objectStore('notes')
+          const read = store.get(id)
+          read.onsuccess = () => {
+            if (!read.result) return
+            tx.objectStore('kept').add(keptEntry(read.result, 'deleted', now()))
+            store.delete(id)
+          }
+        })
       },
     }
   }
@@ -322,17 +451,19 @@ function makeStore(db, session) {
       return rec ? openNote(session, rec) : null
     },
 
-    async putNote(note) {
+    async putNote(note, { keepVersion = false } = {}) {
       const path = normalizePath(note.path)
-      const existingRec = await run(db, 'notes', 'readonly', (tx) => tx.objectStore('notes').get(note.id))
-      let existing = null
-      try {
-        existing = existingRec ? await openNote(session, existingRec) : null
-      } catch (err) {
-        // A record that will not open may mean the lock was replaced in another tab: say so.
-        const why = lockMismatch(await getMeta('lock'), lockId)
-        throw why ? lockedElsewhere(why) : err
-      }
+      let existingRec
+      let lastAt
+      await run(db, ['notes', 'kept'], 'readonly', (tx) => {
+        tx.objectStore('notes').get(note.id).onsuccess = (event) => {
+          existingRec = event.target.result
+        }
+        readLastVersion(tx, note.id, (at) => {
+          lastAt = at
+        })
+      })
+      const existing = existingRec ? await openOwn(openNote, existingRec) : null
       // Checked early to skip the sealing, and again inside the write transaction.
       const rev = nextRevision(existingRec, note)
       if (rev === null) throw conflictError()
@@ -344,8 +475,12 @@ function makeStore(db, session) {
         rev,
       }
       const sealed = await sealNote(session, candidate)
+      const time = now()
+      const version = existing && worthKeeping(existing, candidate, { lastAt, force: keepVersion, now: time })
+        ? await sealKept(session, keptEntry(existing, 'version', time))
+        : null
       // Unique vault_pathMac index: a clash means a different note owns this path.
-      const flags = await guardedWrite(db, ['notes'], lockId, (tx, flags) => {
+      const flags = await guardedWrite(db, ['notes', 'kept'], lockId, (tx, flags) => {
         const store = tx.objectStore('notes')
         const read = store.get(note.id)
         read.onsuccess = () => {
@@ -355,7 +490,9 @@ function makeStore(db, session) {
             tx.abort()
             return
           }
-          putOrFlag(store, sealed, flags)
+          putOrFlag(store, sealed, flags).onsuccess = () => {
+            if (version) addVersion(tx, version)
+          }
         }
       })
       if (flags.taken) throw pathTaken(path)
@@ -363,7 +500,28 @@ function makeStore(db, session) {
     },
 
     async deleteNote(id) {
-      await guardedWrite(db, ['notes'], lockId, (tx) => tx.objectStore('notes').delete(id))
+      // Sealed again as a trash entry, so the note is opened first; a save in between starts over.
+      for (let tries = 0; tries < 5; tries += 1) {
+        const rec = await run(db, 'notes', 'readonly', (tx) => tx.objectStore('notes').get(id))
+        if (!rec) return
+        const entry = await sealKept(session, keptEntry(await openOwn(openNote, rec), 'deleted', now()))
+        let moved = false
+        await guardedWrite(db, ['notes', 'kept'], lockId, (tx) => {
+          const store = tx.objectStore('notes')
+          const read = store.get(id)
+          read.onsuccess = () => {
+            if (!read.result) return
+            if (read.result.iv !== rec.iv) {
+              moved = true
+              return
+            }
+            tx.objectStore('kept').add(entry)
+            store.delete(id)
+          }
+        })
+        if (!moved) return
+      }
+      throw conflictError()
     },
   }
 }
@@ -371,12 +529,12 @@ function makeStore(db, session) {
 /**
  * Opens the IndexedDB store. With `session`, every record is read and written sealed.
  *
- * @param {{ dbName?: string, indexedDB?: IDBFactory, session?: object }} [options]
+ * @param {{ dbName?: string, indexedDB?: IDBFactory, session?: object, now?: () => number }} [options]
  * @returns {Promise<VaultStore & { encrypted: boolean, lockInfo: () => Promise<null | { autoLockMinutes: number, unlockedBy: string }> }>}
  */
-export async function createIndexedDbStore({ dbName = 'rootbook', indexedDB = globalThis.indexedDB, session } = {}) {
+export async function createIndexedDbStore({ dbName = 'rootbook', indexedDB = globalThis.indexedDB, session, now } = {}) {
   const db = await openDb(indexedDB, dbName)
-  return makeStore(db, session ?? null)
+  return makeStore(db, session ?? null, now)
 }
 
 /**

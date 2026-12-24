@@ -4,7 +4,10 @@ import { createNote } from './note.js'
 export function runStoreContract(name, makeStore) {
   describe(`${name} VaultStore contract`, () => {
     let store, vault
-    beforeEach(async () => { store = await makeStore(); vault = await store.createVault({ name: 'acme', kind: 'engagement' }) })
+    // The clock kept entries are timed by.
+    let time
+    const MINUTE = 60 * 1000
+    beforeEach(async () => { time = Date.now(); store = await makeStore({ now: () => time }); vault = await store.createVault({ name: 'acme', kind: 'engagement' }) })
     it('creates and lists vaults', async () => {
       expect((await store.listVaults()).map(v => v.name)).toEqual(['acme'])
     })
@@ -124,6 +127,128 @@ export function runStoreContract(name, makeStore) {
         await store.putNote(createNote({ vaultId: vault.id, path: 'b.md' }))
         await store.putNote({ ...a, body: 'newer' })
         await expect(store.putNote({ ...a, path: 'b.md' })).rejects.toMatchObject({ code: 'CONFLICT' })
+      })
+    })
+    describe('trash', () => {
+      const add = (path, body = 'text') => store.putNote(createNote({ vaultId: vault.id, path, body }))
+      const trash = async () => (await store.listTrash(vault.id)).entries
+
+      it('holds a deleted note, newest first, per vault', async () => {
+        const other = await store.createVault({ name: 'ctf', kind: 'ctf' })
+        const a = await add('a.md', 'A')
+        const b = await add('b.md', 'B')
+        await store.deleteNote(a.id)
+        time += MINUTE
+        await store.deleteNote(b.id)
+        await store.deleteNote('missing')
+        expect((await trash()).map((e) => e.note.body)).toEqual(['B', 'A'])
+        expect(await store.listNotes(vault.id)).toEqual([])
+        expect((await store.listTrash(other.id)).entries).toEqual([])
+      })
+      it('restores a note with its id, dates and history, and takes further saves', async () => {
+        const a = await add('F/a.md', 'one')
+        const two = await store.putNote({ ...a, body: 'two' }, { keepVersion: true })
+        await store.deleteNote(a.id)
+        const back = await store.restoreNote((await trash())[0].id)
+        expect(back).toMatchObject({ id: a.id, path: 'F/a.md', body: 'two', createdAt: a.createdAt, rev: two.rev + 1 })
+        expect(await store.getNote(a.id)).toEqual(back)
+        expect(await trash()).toEqual([])
+        expect((await store.listVersions(a.id)).entries.map((e) => e.note.body)).toEqual(['one'])
+        await store.putNote({ ...back, body: 'three' })
+        expect((await store.getNote(a.id)).body).toBe('three')
+        await expect(store.putNote({ ...two, body: 'stale tab' })).rejects.toMatchObject({ code: 'CONFLICT' })
+      })
+      it('numbers a restored note whose path is taken, and loses nothing', async () => {
+        const a = await add('a.md', 'old')
+        await store.deleteNote(a.id)
+        await add('a.md', 'new')
+        await add('a 2.md', 'also new')
+        const back = await store.restoreNote((await trash())[0].id)
+        expect(back.path).toBe('a 3.md')
+        expect((await store.listNotes(vault.id)).map((n) => n.body).sort()).toEqual(['also new', 'new', 'old'])
+        expect(await trash()).toEqual([])
+      })
+      it('restores an entry once', async () => {
+        const a = await add('a.md')
+        await store.deleteNote(a.id)
+        const [entry] = await trash()
+        await store.restoreNote(entry.id)
+        expect(await store.restoreNote(entry.id)).toBeNull()
+        expect(await store.listNotes(vault.id)).toHaveLength(1)
+      })
+      it('deletes for good with the versions of that note only', async () => {
+        const a = await add('a.md', 'a1')
+        const b = await add('b.md', 'b1')
+        await store.putNote({ ...a, body: 'a2' }, { keepVersion: true })
+        await store.putNote({ ...b, body: 'b2' }, { keepVersion: true })
+        await store.deleteNote(a.id)
+        await store.deleteFromTrash([(await trash())[0].id, 'missing'])
+        expect(await trash()).toEqual([])
+        expect((await store.listVersions(a.id)).entries).toEqual([])
+        expect((await store.listVersions(b.id)).entries).toHaveLength(1)
+      })
+    })
+    describe('versions', () => {
+      const bodies = async (id) => (await store.listVersions(id)).entries.map((e) => e.note.body)
+      let note
+      const save = async (body, options) => { note = await store.putNote({ ...note, body }, options) }
+      beforeEach(async () => { note = await store.putNote(createNote({ vaultId: vault.id, path: 'x.md', body: 'start' })); time = Date.now() + 1 })
+
+      it('keeps the replaced text at most every 10 minutes', async () => {
+        await save('start 1')
+        expect(await bodies(note.id)).toEqual([])
+        time += 11 * MINUTE
+        await save('start 2')
+        await save('start 3')
+        expect(await bodies(note.id)).toEqual(['start 1'])
+        time += 11 * MINUTE
+        await save('start 4')
+        expect(await bodies(note.id)).toEqual(['start 3', 'start 1'])
+      })
+      it('keeps text at once when a save removes a lot, even for as much new text', async () => {
+        const long = 'a'.repeat(300)
+        await save(long)
+        await save('b'.repeat(300))
+        expect(await bodies(note.id)).toEqual([long])
+        await save('b'.repeat(250))
+        expect(await bodies(note.id)).toEqual([long])
+      })
+      it('keeps nothing for a rename or an empty note', async () => {
+        time += 11 * MINUTE
+        note = await store.putNote({ ...note, path: 'y.md' })
+        expect(await bodies(note.id)).toEqual([])
+        await save('')
+        time += 11 * MINUTE
+        await save('again')
+        expect(await bodies(note.id)).toEqual(['start'])
+      })
+      it('keeps nothing for a save that is refused', async () => {
+        await store.putNote(createNote({ vaultId: vault.id, path: 'taken.md' }))
+        await expect(store.putNote({ ...note, body: 'x', path: 'taken.md' }, { keepVersion: true })).rejects.toMatchObject({ code: 'PATH_TAKEN' })
+        await expect(store.putNote({ ...note, body: 'x', rev: 9 }, { keepVersion: true })).rejects.toMatchObject({ code: 'CONFLICT' })
+        expect(await bodies(note.id)).toEqual([])
+      })
+      it('holds the newest 50, and none past 30 days', async () => {
+        for (let i = 0; i < 53; i += 1) {
+          time += 1
+          await save(`v${i}`, { keepVersion: true })
+        }
+        const kept = await bodies(note.id)
+        expect(kept).toHaveLength(50)
+        expect([kept[0], kept.at(-1)]).toEqual(['v51', 'v2'])
+        time += 31 * 24 * 60 * MINUTE
+        await save('much later')
+        expect(await bodies(note.id)).toEqual(['v52'])
+      })
+      it('expires and clears', async () => {
+        await save('one', { keepVersion: true })
+        await store.expireVersions(new Date(time).toISOString())
+        expect(await bodies(note.id)).toEqual(['start'])
+        await store.expireVersions(new Date(time + 1).toISOString())
+        expect(await bodies(note.id)).toEqual([])
+        await save('two', { keepVersion: true })
+        await store.clearVersions(note.id)
+        expect(await bodies(note.id)).toEqual([])
       })
     })
   })
