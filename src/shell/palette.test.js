@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { blockTextFor, buildCommands, rankCommands, LIBRARY, VIEW_LABELS } from './palette.js'
 import { TOOL_SLUGS } from '../blocks/toolSlugs.js'
 import { loadAdapter, setAdapters } from '../blocks/adapters.js'
-import { flowList } from '../vault/flowTemplates.js'
+import { flowList } from '../flows/flowTemplates.js'
 import { parseBlockBody, serializeBlock } from '../blocks/blockFormat.js'
 
 const notes = [

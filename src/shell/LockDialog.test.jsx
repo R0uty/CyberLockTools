@@ -4,11 +4,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, configure, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { IDBFactory } from 'fake-indexeddb'
 import LockDialog from './LockDialog.jsx'
-import { createIndexedDbStore, openVaultStore } from './indexedDbStore.js'
-import { createNote } from './note.js'
-import * as lifecycle from './lockLifecycle.js'
+import { createIndexedDbStore, openVaultStore } from '../vault/indexedDbStore.js'
+import { createNote } from '../vault/note.js'
+import * as lifecycle from '../vault/lockLifecycle.js'
 
-vi.mock('./lockLifecycle.js', async (importOriginal) => {
+vi.mock('../vault/lockLifecycle.js', async (importOriginal) => {
   const original = await importOriginal()
   return { ...original, prepareLock: vi.fn(original.prepareLock) }
 })

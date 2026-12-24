@@ -1,4 +1,4 @@
-import { checklistItemText } from '../vault/flowStage.js'
+import { checklistItemText } from '../flows/flowStage.js'
 
 // The cursor state the shell keeps: same object back when nothing the side pane reads has changed,
 // so a keystroke on an ordinary line does not re-render the shell. `text` is only current whenever

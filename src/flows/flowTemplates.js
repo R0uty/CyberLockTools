@@ -1,6 +1,6 @@
 import { FLOWS, FLOW_GROUPS } from '../data/flowMapConfig.js'
 import { TOOL_SLUGS } from '../blocks/toolSlugs.js'
-import { serializeFrontmatter } from './note.js'
+import { serializeFrontmatter } from '../vault/note.js'
 
 const GROUP_LABELS = Object.fromEntries(FLOW_GROUPS)
 

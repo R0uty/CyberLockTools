@@ -7,7 +7,7 @@
 // plain IndexedDB reads only, that nothing changed since the records were read, so a second
 // tab can never leave plain and sealed records mixed or bring a removed lock back.
 
-import { passphraseProblem } from '../backup/backupFile.js'
+import { passphraseProblem } from '../utils/passphrase.js'
 import { removeLocalValue } from '../utils/localStorage.js'
 import { runTransaction } from './indexedDbStore.js'
 import {

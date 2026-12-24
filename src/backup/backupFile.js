@@ -5,12 +5,11 @@
 // See docs/superpowers/specs/2026-12-17-rootbook-encrypted-backup-design.md.
 
 import { toBase64, fromBase64 } from '../utils/bytes.js'
+import { DEFAULT_ITERATIONS, normalisePassphrase, passphraseProblem } from '../utils/passphrase.js'
 
 export const BACKUP_FORMAT = 'rootbook-backup'
 export const BACKUP_VERSION = 2
-export const DEFAULT_ITERATIONS = 600000
 export const MAX_BACKUP_BYTES = 250 * 1024 * 1024
-export const MIN_PASSPHRASE = 12
 
 const MIN_ITERATIONS = 100000
 const MAX_ITERATIONS = 10000000
@@ -33,15 +32,6 @@ function fail(code) {
 const encoder = new TextEncoder()
 const decoder = new TextDecoder('utf-8', { fatal: true })
 
-const normalise = (s) => String(s).normalize('NFC')
-
-export function passphraseProblem(passphrase, confirm) {
-  const pw = typeof passphrase === 'string' ? normalise(passphrase) : ''
-  if ([...pw].length < MIN_PASSPHRASE) return 'Use at least 12 characters.'
-  if (confirm !== undefined && normalise(confirm) !== pw) return 'Passphrases do not match.'
-  return null
-}
-
 // The header minus `data`, serialised in this exact key order, is the AES-GCM additional data.
 // Any field a future version reads must be added here, or it would not be protected.
 function additionalData({ format, version, kdf, cipher }) {
@@ -56,7 +46,7 @@ function additionalData({ format, version, kdf, cipher }) {
 }
 
 async function deriveKey(passphrase, salt, iterations, usage) {
-  const material = await crypto.subtle.importKey('raw', encoder.encode(normalise(passphrase)), 'PBKDF2', false, [
+  const material = await crypto.subtle.importKey('raw', encoder.encode(normalisePassphrase(passphrase)), 'PBKDF2', false, [
     'deriveKey',
   ])
   return crypto.subtle.deriveKey(

@@ -1,5 +1,5 @@
 import { FLOWS } from '../data/flowMapConfig.js'
-import { closesFence, openFence } from './links.js'
+import { closesFence, openFence } from '../vault/links.js'
 
 const CHECKLIST = /^(\s*[-*+]\s+\[[ xX]\]\s*)(\S.*?)\s*$/
 

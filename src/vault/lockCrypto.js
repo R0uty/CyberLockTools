@@ -5,7 +5,7 @@
 // HMAC-SHA256 path key (bytes 32-63). The secret is stored only wrapped: once under a key
 // derived from the passphrase and once under a key derived from the recovery key.
 
-import { DEFAULT_ITERATIONS, passphraseProblem } from '../backup/backupFile.js'
+import { DEFAULT_ITERATIONS, normalisePassphrase, passphraseProblem } from '../utils/passphrase.js'
 import { fromBase64, toBase64 } from '../utils/bytes.js'
 
 const SALT_BYTES = 16
@@ -113,7 +113,7 @@ async function deriveWrapKey(passwordBytes, salt, iterations, usage) {
   )
 }
 
-const passphraseBytes = (passphrase) => encoder.encode(String(passphrase).normalize('NFC'))
+const passphraseBytes = (passphrase) => encoder.encode(normalisePassphrase(passphrase))
 
 async function aesEncrypt(key, plain, aad) {
   const iv = random(IV_BYTES)

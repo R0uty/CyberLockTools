@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { FLOWS } from '../data/flowMapConfig.js'
-import { stageAtLine, stageLines } from '../vault/flowStage.js'
+import { stageAtLine, stageLines } from '../flows/flowStage.js'
 import '../styles/shell/shell.css'
 
 // Loaded once, on first use, so the guidance text stays out of the startup bundle.

@@ -19,7 +19,7 @@ CI runs `npm run test`, then `npm run lint`, then `npm run build`.
 - Pages and tools are lazy-loaded in `src/App.jsx`. If a tool title is selected, App resolves it through `buildToolComponents()` from `src/data/toolRegistry.js`.
 - `src/data/toolRegistry.js` is the source of truth for the general tool catalog: category, title, icon name, and title-to-component mapping. Tool titles are also used as navigation identifiers, so renames ripple into App navigation and cross-links.
 - Most browser tools follow a split structure: UI in `src/tools/*.jsx`, logic in `src/utils/*.js`, and page-specific styling in `src/styles/pages/*.css`. Tests are colocated next to the related page or utility (`*.test.jsx`, `*.test.js`).
-- Flows are data: `src/data/flowMapConfig.js` defines flows and stages, `src/vault/flowTemplates.js` turns them into note templates, and `src/data/flowGuidance.js` holds the per-stage guidance shown beside a flow note (`src/shell/FlowGuidance.jsx`).
+- Flows are data: `src/data/flowMapConfig.js` defines flows and stages, `src/flows/flowTemplates.js` turns them into note templates, and `src/data/flowGuidance.js` holds the per-stage guidance shown beside a flow note (`src/shell/FlowGuidance.jsx`).
 - Tool Guides are data-driven but keep their dataset inline in `src/pages/ToolGuides.jsx`; the page can highlight a guide based on a slugified tool name passed from App navigation.
 
 ## Key conventions

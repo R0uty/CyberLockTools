@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react'
-import { passphraseProblem } from '../backup/backupFile.js'
-import { AUTO_LOCK_CHOICES, changePassphrase, disableLock, findDamaged, newRecoveryKey, prepareLock, removeDamaged, setAutoLock } from './lockLifecycle.js'
-import { announceLockChange, announceLockSettings, notSavedMessage } from './lockSession.js'
+import { passphraseProblem } from '../utils/passphrase.js'
+import { AUTO_LOCK_CHOICES, changePassphrase, disableLock, findDamaged, newRecoveryKey, prepareLock, removeDamaged, setAutoLock } from '../vault/lockLifecycle.js'
+import { announceLockChange, announceLockSettings, notSavedMessage } from '../vault/lockSession.js'
 import '../styles/shell/shell.css'
 import '../styles/shell/lock.css'
 

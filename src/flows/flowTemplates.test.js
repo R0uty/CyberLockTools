@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { FLOWS } from '../data/flowMapConfig.js'
 import { TOOL_SLUGS } from '../blocks/toolSlugs.js'
-import { parseFrontmatter } from './note.js'
+import { parseFrontmatter } from '../vault/note.js'
 import { flowList, flowTemplate, flowToolSlugs } from './flowTemplates.js'
 
 describe('flowList', () => {

@@ -32,7 +32,9 @@ export default defineConfig({
         // Encryption, backup and export: what a regression would cost most.
         'src/vault/**/*.{js,jsx}',
         'src/backup/**/*.{js,jsx}',
-        'src/export/**/*.{js,jsx}'
+        'src/export/**/*.{js,jsx}',
+        'src/flows/**/*.js',
+        'src/shell/LockDialog.jsx'
       ],
       exclude: ['**/*.test.{js,jsx}', 'src/vault/storeContract.js'],
       thresholds: {
@@ -46,6 +48,9 @@ export default defineConfig({
         'src/vault/**': { statements: 95, branches: 86, functions: 92, lines: 95 },
         'src/backup/**': { statements: 87, branches: 85, functions: 85, lines: 90 },
         'src/export/**': { statements: 96, branches: 80, functions: 98, lines: 98 },
+        // Moved out of src/vault on 2026-12-24; limits set a little under their coverage that day.
+        'src/flows/**': { statements: 98, branches: 82, functions: 98, lines: 98 },
+        'src/shell/LockDialog.jsx': { statements: 88, branches: 76, functions: 92, lines: 93 },
       }
     }
   }

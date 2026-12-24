@@ -1,6 +1,6 @@
 import { TOOL_SLUGS } from '../blocks/toolSlugs.js'
 import { titleFromPath } from '../vault/note.js'
-import { flowList } from '../vault/flowTemplates.js'
+import { flowList } from '../flows/flowTemplates.js'
 import { THEMES, THEME_LABELS } from './theme.js'
 
 // Library views, in the order the left pane lists them.

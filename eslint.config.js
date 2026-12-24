@@ -27,6 +27,19 @@ export default defineConfig([
     },
   },
   {
+    // The vault is the bottom layer: features import it, never the other way round.
+    files: ['src/vault/**/*.{js,jsx}'],
+    ignores: ['**/*.test.{js,jsx}'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        patterns: [{
+          regex: '^\\.\\./(?!utils/)',
+          message: 'The vault may only import from src/vault and src/utils.',
+        }],
+      }],
+    },
+  },
+  {
     files: ['**/*.test.{js,jsx}'],
     languageOptions: {
       globals: {

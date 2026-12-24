@@ -12,7 +12,7 @@ import TabErrorBoundary from './TabErrorBoundary.jsx'
 import CommandPalette from './CommandPalette.jsx'
 import ThemeSwitch from './ThemeSwitch.jsx'
 import { setTheme } from './theme.js'
-import { flowTemplate, flowToolSlugs } from '../vault/flowTemplates.js'
+import { flowTemplate, flowToolSlugs } from '../flows/flowTemplates.js'
 import { blockTextFor, buildCommands, LIBRARY, VIEW_LABELS } from './palette.js'
 import { useVault } from './useVault.js'
 import { useNoteSaves } from './useNoteSaves.js'
@@ -31,7 +31,7 @@ const ReportView = lazy(() => import('../report/ReportView.jsx'))
 const SearchPanel = lazy(() => import('./SearchPanel.jsx'))
 const GraphView = lazy(() => import('../graph/GraphView.jsx'))
 const BackupDialog = lazy(() => import('../backup/BackupDialog.jsx'))
-const LockDialog = lazy(() => import('../vault/LockDialog.jsx'))
+const LockDialog = lazy(() => import('./LockDialog.jsx'))
 
 const NEW_VAULT = '__new_vault__'
 

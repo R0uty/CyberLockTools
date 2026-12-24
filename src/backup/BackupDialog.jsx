@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react'
 import { backupFileName, buildBackupPayload, restoreBackup } from './vaultBackup.js'
-import { decryptBackup, encryptBackup, MAX_BACKUP_BYTES, passphraseProblem } from './backupFile.js'
+import { decryptBackup, encryptBackup, MAX_BACKUP_BYTES } from './backupFile.js'
+import { passphraseProblem } from '../utils/passphrase.js'
 import { buildMarkdownExport, exportFileName } from '../export/markdownExport.js'
 import { collectImages, unusedImages } from '../vault/images.js'
 import { notSavedMessage } from '../vault/lockSession.js'
