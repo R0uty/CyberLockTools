@@ -99,6 +99,28 @@ describe('NoteEditor', () => {
     expect(view.state.selection.main.head).toBe(view.state.doc.length)
   })
 
+  it.each([
+    ['at the very start, where a note opens', 0, 0],
+    ['inside the properties', 8, 8],
+    ['with a selection that starts in the properties', 2, 27],
+  ])('insertText never lands above or in the properties: cursor %s', (_, from, to) => {
+    const apiRef = { current: null }
+    const top = '---\ntype: finding\n---\n'
+    render(<NoteEditor value={`${top}Body text`} onChange={() => {}} apiRef={apiRef} label="Note text" />)
+    act(() => {
+      apiRef.current.selectRange(from, to)
+      apiRef.current.insertText('BLOCK')
+    })
+    expect(getEditorText('Note text')).toBe(to > top.length ? `${top}BLOCK\ntext` : `${top}BLOCK\nBody text`)
+  })
+
+  it('insertText goes to the start of a note that has no properties', () => {
+    const apiRef = { current: null }
+    render(<NoteEditor value={'---\nafter a rule'} onChange={() => {}} apiRef={apiRef} label="Note text" />)
+    act(() => apiRef.current.insertText('BLOCK'))
+    expect(getEditorText('Note text')).toBe('BLOCK\n---\nafter a rule')
+  })
+
   it('insertText leaves the cursor after the block when text follows', () => {
     const apiRef = { current: null }
     render(<NoteEditor value={'Some text\nmore'} onChange={() => {}} apiRef={apiRef} label="Note text" />)

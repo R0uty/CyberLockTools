@@ -6,6 +6,7 @@ import { markdownKeymap, markdownLanguage } from '@codemirror/lang-markdown'
 import { livePreview } from './livePreview'
 import { wikiLinks } from './wikiLinks'
 import { taskCheckboxes } from './taskCheckboxes'
+import { frontmatterEnd } from '../vault/note.js'
 import { imageInput, imagesChanged, noteImages } from './noteImages'
 import { autocompletion } from '@codemirror/autocomplete'
 import { linkCompletionSource } from './linkCompletion'
@@ -44,8 +45,13 @@ const codeFont = syntaxHighlighting(
 )
 
 function insertAsBlock(view, text) {
-  const { from, to } = view.state.selection.main
+  const { main } = view.state.selection
   const doc = view.state.doc
+  // A note opens with the cursor above its properties: a block put there, or among them, would
+  // stop them being read, and a finding would drop out of its report.
+  const start = frontmatterEnd(doc.toString())
+  const from = Math.max(main.from, start)
+  const to = Math.max(main.to, start)
   const before = from > 0 && doc.sliceString(from - 1, from) !== '\n' ? '\n' : ''
   const after = to >= doc.length || doc.sliceString(to, to + 1) !== '\n' ? '\n' : ''
   const insert = before + text + after
