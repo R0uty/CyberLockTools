@@ -108,3 +108,11 @@
   flex-wrap: wrap;
   gap: 6px;
 }
+
+/* An action like "New note", not one more note in the list above it. */
+.rb-shell .rb-library__item.rb-trash__open {
+  width: auto;
+  margin-top: 6px;
+  font-style: italic;
+  color: var(--ink-soft);
+}

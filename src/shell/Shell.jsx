@@ -758,7 +758,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
           ) : (
             vaults !== null && <p className="rb-left__hint">Create a vault to start writing notes</p>
           )}
-          {vaultId && <button type="button" className="rb-library__item" onClick={() => setTrashOpen(true)}>Trash</button>}
+          {vaultId && <button type="button" className="rb-library__item rb-trash__open" onClick={() => setTrashOpen(true)}>Trash</button>}
         </div>
 
         <section className="rb-library" aria-labelledby="rb-library-heading">

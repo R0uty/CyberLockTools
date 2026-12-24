@@ -4,7 +4,7 @@ import { copyText } from '../utils/clipboard.js'
 import { KEEP_DAYS, MAX_VERSIONS } from '../vault/kept.js'
 import '../styles/shell/safety.css'
 
-const when = (iso) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+const when = (iso) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'medium' })
 
 // The older versions of one note, shown as plain text. `onRestore(body)` puts one back.
 export default function HistoryDialog({ store, note, title, onRestore, onClose }) {
