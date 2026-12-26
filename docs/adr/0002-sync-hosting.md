@@ -41,6 +41,8 @@ What end-to-end encryption means for the server, and why it narrows the choice:
 
 Passkeys with a private CA on a LAN name are expected to work (a WebAuthn relying party needs a secure context and a domain name, not a public CA), but this is **not yet verified on the owner's devices**. Before phase 3b is built, spike it: serve a test page from the container under the chosen name, and register and use a passkey from every browser and phone that will sync. Known friction: iOS needs the user-installed root to be switched on under Settings → General → About → Certificate Trust Settings; Android apps and some browsers ignore user-installed CAs. If a device fails, the fallback is a subdomain of a public domain the owner owns, resolving only on the LAN, with a Let's Encrypt certificate from a DNS-01 challenge (nothing exposed).
 
+The test page, certificate script and steps are in [`spikes/passkey-test`](../../spikes/passkey-test/README.md) (2026-12-26). They work in Chrome 159 on Linux with a virtual passkey; **no real device has been tested yet**. The page is served by Node alone, without the Caddy proxy planned for the real container.
+
 ## Options considered
 
 Prices are from third-party summaries checked on 2026-12-20 against the vendors' own pages where possible.

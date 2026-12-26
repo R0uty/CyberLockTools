@@ -17,7 +17,7 @@ export default defineConfig({
     }
   },
   test: {
-    include: ['src/**/*.test.{js,jsx}'],
+    include: ['src/**/*.test.{js,jsx}', 'spikes/**/*.test.js'],
     setupFiles: ['src/test/setup.js'],
     environment: 'node',
     env: { RB_COVERAGE: coverageRun ? '1' : '' },

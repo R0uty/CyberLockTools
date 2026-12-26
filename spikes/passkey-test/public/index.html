@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rootbook passkey test</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/page.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Rootbook passkey test</h1>
+    <p>Do these steps on every device and in every browser that will sync. Nothing here is part of Rootbook, and no notes are involved.</p>
+    <ul id="checks" aria-label="Checks"></ul>
+    <h2>1. This device</h2>
+    <label>Name of this device and browser
+      <input id="device" type="text" maxlength="60" placeholder="My phone, Safari" autocomplete="off">
+    </label>
+    <label class="tick">
+      <input id="no-warning" type="checkbox">
+      The page opened without a certificate warning
+    </label>
+    <p class="hint">If you saw a warning, do not click past it. The certificate is not trusted on this device yet, so the test would not count.</p>
+    <h2>2. Create a passkey</h2>
+    <button id="create" type="button" disabled>Create test passkey</button>
+    <h2>3. Sign in with it</h2>
+    <button id="sign-in" type="button" disabled>Sign in</button>
+    <h2>4. Sign in again later</h2>
+    <p>Close the browser completely, open this page again, name the device again and use Sign in once more. Skip Create that time.</p>
+    <p id="status" role="status"></p>
+    <h2>Results so far</h2>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Device</th><th>Step</th><th>Result</th><th>Details</th></tr></thead>
+        <tbody id="results"></tbody>
+      </table>
+    </div>
+    <p class="hint">When you are done, delete the passkey named “Rootbook passkey test” from each device's password manager.</p>
+  </main>
+</body>
+</html>

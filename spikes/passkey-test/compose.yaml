@@ -1,0 +1,18 @@
+# The passkey test page. Settings come from .env beside this file; see README.md.
+name: rootbook-passkey-test
+services:
+  page:
+    image: node:22
+    command: ["node", "/app/server.js"]
+    # The server's LAN address is required: "8443:8443" would open the port on every network.
+    ports:
+      - "${LAN_IP:?set LAN_IP in .env}:8443:8443"
+    user: "${RB_UID:?set RB_UID in .env}:${RB_GID:?set RB_GID in .env}"
+    volumes:
+      - ./:/app:ro
+      - ./certs:/certs:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    init: true
