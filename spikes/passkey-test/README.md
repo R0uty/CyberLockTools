@@ -70,7 +70,11 @@ Restart the browser afterwards.
 
 On every device, in every browser you will use, open <https://rootbook.home.arpa:8443> and follow the four steps. **If you see a certificate warning, stop there**: go back to step 4 instead of clicking past it.
 
-The page lists results from all devices. A device passes when Create, Sign in, and Sign in after reopening all say "Worked". They are also in the log:
+The page lists results from all devices. A device passes when Create, Sign in, and Sign in after reopening all say "Worked". Details says where the passkey was: "needed a phone or security key" means that device cannot do it alone, so you would need the other one for every sign-in.
+
+**A Linux desktop usually has no built-in passkeys.** Chrome may offer Google Password Manager if you are signed in to it; otherwise use a phone through the QR code (both need Bluetooth) or a security key with a PIN.
+
+Results are also in the log:
 
 ```bash
 docker compose logs
@@ -85,7 +89,7 @@ Restarting the container forgets the results and the passkeys.
 | The address cannot be found | The device is not using your home DNS. Try with VPN, iCloud Private Relay, Android's Private DNS and the browser's "secure DNS" off, and mobile data off. |
 | Certificate warning | The CA is not trusted on that device, or in that browser (step 4). |
 | "Open https://… instead" | The page was opened by IP address or another name. |
-| `NotAllowedError` | Cancelled, timed out, or no passkey for this site on the device. Check that it has a screen lock and a password manager that is turned on. |
+| `NotAllowedError` | Cancelled, timed out, or no passkey for this site on the device. Check that it has a screen lock and a password manager that is turned on. On Linux, see the note in step 5. |
 | "does not know that passkey" | The container restarted. Create the passkey again. |
 
 If one device cannot pass, the fallback in ADR-0002 is a name under a public domain you own, with a Let's Encrypt certificate, still only reachable at home.

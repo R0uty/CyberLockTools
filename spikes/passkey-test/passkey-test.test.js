@@ -115,16 +115,16 @@ describe('the test server', () => {
   it('runs the whole test and lists what happened', async () => {
     const phone = device()
     const who = { device: 'Phone\n<b>', noWarning: true }
-    const created = await call('POST', '/passkey/create', { ...who, ...phone.create((await call('POST', '/passkey/create/options', {})).json()) })
-    expect(created.json()).toEqual({ ok: true, detail: 'synced passkey' })
+    const created = await call('POST', '/passkey/create', { ...who, attachment: 'platform', ...phone.create((await call('POST', '/passkey/create/options', {})).json()) })
+    expect(created.json()).toEqual({ ok: true, detail: 'synced passkey, on this device' })
     const options = async () => (await call('POST', '/passkey/sign-in/options', {})).json()
-    expect((await call('POST', '/passkey/sign-in', { ...who, reopened: true, ...phone.signIn(await options()) })).json().ok).toBe(true)
+    expect((await call('POST', '/passkey/sign-in', { ...who, reopened: true, attachment: 'cross-platform', ...phone.signIn(await options()) })).json().ok).toBe(true)
     expect((await call('POST', '/passkey/sign-in', { ...who, ...phone.signIn(await options(), { spoil: true }) })).json().ok).toBe(false)
     await call('POST', '/failed', { ...who, action: 'create', error: 'NotAllowedError: no' })
     const results = (await call('GET', '/results')).json()
     expect(results.map((r) => [r.device, r.action, r.ok, r.detail])).toEqual([
-      ['Phone <b>', 'create', true, 'synced passkey'],
-      ['Phone <b>', 'sign in after reopening', true, 'stays on this device'],
+      ['Phone <b>', 'create', true, 'synced passkey, on this device'],
+      ['Phone <b>', 'sign in after reopening', true, 'not synced, needed a phone or security key'],
       ['Phone <b>', 'sign in', false, 'Server: the signature is wrong'],
       ['Phone <b>', 'create', false, 'Browser: NotAllowedError: no'],
     ])

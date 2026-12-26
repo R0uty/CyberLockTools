@@ -70,6 +70,7 @@ async function createPasskey() {
   return post('/passkey/create', {
     ...who(),
     id: made.id,
+    attachment: made.authenticatorAttachment,
     clientData: encode(response.clientDataJSON),
     authenticatorData: encode(response.getAuthenticatorData()),
     publicKey: encode(publicKey),
@@ -79,10 +80,11 @@ async function createPasskey() {
 
 async function signIn() {
   const options = await post('/passkey/sign-in/options')
-  const { id, response } = await navigator.credentials.get({ publicKey: { ...options, challenge: decode(options.challenge) } })
+  const { id, response, authenticatorAttachment } = await navigator.credentials.get({ publicKey: { ...options, challenge: decode(options.challenge) } })
   return post('/passkey/sign-in', {
     ...who(),
     id,
+    attachment: authenticatorAttachment,
     clientData: encode(response.clientDataJSON),
     authenticatorData: encode(response.authenticatorData),
     signature: encode(response.signature),

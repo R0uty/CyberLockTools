@@ -10,7 +10,7 @@ const HEADERS = {
   'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   'X-Frame-Options': 'DENY',
   'X-Content-Type-Options': 'nosniff',
-  'Referrer-Policy': 'no-referrer',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
   'Cache-Control': 'no-store',
 }
@@ -66,7 +66,10 @@ export function createApp({ origin, log = () => {}, now = Date.now }) {
   const attempt = (body, req, action, check) => {
     try {
       const { syncable, synced } = check(body)
-      const detail = synced ? 'synced passkey' : syncable ? 'can be synced, not yet' : 'stays on this device'
+      const kind = synced ? 'synced passkey' : syncable ? 'can be synced, not yet' : 'not synced'
+      // As the browser reports it: 'platform' is this device, 'cross-platform' another one.
+      const where = { platform: 'on this device', 'cross-platform': 'needed a phone or security key' }
+      const detail = Object.hasOwn(where, body.attachment ?? '') ? `${kind}, ${where[body.attachment]}` : kind
       record(body, req, action, true, detail)
       return { ok: true, detail }
     } catch (err) {
