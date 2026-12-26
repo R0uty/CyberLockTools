@@ -39,7 +39,7 @@ describe('over plain HTTP', () => {
     await store.putNote({ ...createNote({ vaultId: vault.id, path: 'Plan.md', body: 'a' }), createdAt: old })
     await store.putNote(createNote({ vaultId: vault.id, path: 'Two.md', body: 'b' }))
     render(<Shell store={store} storageKind="indexeddb" />)
-    await screen.findByText(/need HTTPS, so they are off at this address/)
+    await screen.findByText(/which may clear them\. .*need HTTPS, so they are off at this address/)
     for (const name of ['Back up vault', 'Restore backup', 'Lock notes…', 'Back up now']) {
       expect(screen.queryByRole('button', { name })).toBeNull()
     }

@@ -898,7 +898,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
         <p className="rb-left__storage">
           {storageKind === 'indexeddb'
             ? !encrypts
-              ? 'Notes are stored only in this browser. The lock and encrypted backups need HTTPS, so they are off at this address. Use Export as Markdown to keep a copy.'
+              ? 'Notes are stored only in this browser, which may clear them. The lock and encrypted backups need HTTPS, so they are off at this address. Use Export as Markdown regularly to keep a copy.'
               : mayBeCleared
               ? 'Notes are stored in this browser, which may clear them if space runs low. Back up regularly.'
               : 'Notes are stored in this browser'
