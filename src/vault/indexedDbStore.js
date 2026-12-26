@@ -1,6 +1,6 @@
 import { keepCutoff, keptEntry, MAX_VERSIONS, restoredNote, worthKeeping } from './kept.js'
 import { normalizePath } from './note.js'
-import { byPath, conflictError, createMemoryStore, newestFirst, nextRevision } from './store.js'
+import { byPath, conflictError, createMemoryStore, newestFirst, nextRevision, vaultGone } from './store.js'
 import { openImage, openKept, openNote, openVault, sealImage, sealKept, sealNote, sealVault, unlock as unlockLock } from './lockCrypto.js'
 
 /** @typedef {import('./store.js').VaultStore} VaultStore */
@@ -114,7 +114,7 @@ function lockMismatch(stored, lockId) {
 }
 
 async function guardedWrite(db, storeNames, lockId, write) {
-  const flags = { mismatch: null, taken: false, conflict: false }
+  const flags = { mismatch: null, taken: false, conflict: false, gone: false }
   try {
     await run(db, [...storeNames, 'meta'], 'readwrite', (tx) => {
       const check = tx.objectStore('meta').get('lock')
@@ -130,9 +130,24 @@ async function guardedWrite(db, storeNames, lockId, write) {
   } catch (err) {
     if (flags.mismatch) throw lockedElsewhere(flags.mismatch)
     if (flags.conflict) throw conflictError()
+    if (flags.gone) throw vaultGone()
     throw err
   }
   return flags
+}
+
+// Aborts the write when its vault is no longer stored. Asked before the write's own requests, so
+// it answers first; `vaults` must be among the transaction's stores.
+function requireVault(tx, vaultId, flags, then = () => {}) {
+  const read = tx.objectStore('vaults').get(vaultId)
+  read.onsuccess = () => {
+    if (read.result) {
+      then(read.result)
+      return
+    }
+    flags.gone = true
+    tx.abort()
+  }
 }
 
 // A put whose unique-index clash marks the write as taken instead of aborting it.
@@ -260,11 +275,46 @@ function makeStore(db, session, now = Date.now) {
       await run(db, 'meta', 'readwrite', (tx) => tx.objectStore('meta').put(value, key))
     },
 
+    async renameVault(id, name) {
+      for (;;) {
+        const rec = await run(db, 'vaults', 'readonly', (tx) => tx.objectStore('vaults').get(id))
+        if (!rec) throw vaultGone()
+        const vault = { ...(encrypted ? await openOwn(openVault, rec) : rec), name }
+        const record = encrypted ? await sealVault(session, vault) : vault
+        let moved = false
+        await guardedWrite(db, ['vaults'], lockId, (tx, flags) => requireVault(tx, id, flags, (current) => {
+          // Renamed in another tab since it was read: start over.
+          if (current.iv !== rec.iv) moved = true
+          else tx.objectStore('vaults').put(record)
+        }))
+        if (!moved) return structuredClone(vault)
+      }
+    },
+
+    // One transaction, so a vault never loses only part of what it holds. Needs no decryption:
+    // a damaged vault can go too.
+    async deleteVault(id) {
+      await guardedWrite(db, ['vaults', 'notes', 'images', 'kept'], lockId, (tx) => {
+        for (const name of ['notes', 'images']) {
+          const store = tx.objectStore(name)
+          store.index('vaultId').getAllKeys(id).onsuccess = (event) => {
+            for (const key of event.target.result) store.delete(key)
+          }
+        }
+        for (const kind of ['deleted', 'version']) deleteKeptWhere(tx, 'vault_kind_at', everyTime(id, kind))
+        tx.objectStore('vaults').delete(id)
+        tx.objectStore('meta').delete(`backup:${id}`)
+      })
+      for (const [key, owner] of damaged) if (owner === id) damaged.delete(key)
+    },
+
     // `add`, never `put`: an image is not changed once stored.
     async putImage({ vaultId, name, type, data }) {
       const image = { vaultId, name, type, data }
       const record = encrypted ? await sealImage(session, image) : image
-      await guardedWrite(db, ['images'], lockId, (tx) => tx.objectStore('images').add(record))
+      await guardedWrite(db, ['vaults', 'images'], lockId, (tx, flags) => {
+        requireVault(tx, vaultId, flags, () => tx.objectStore('images').add(record))
+      })
     },
 
     async getImage(vaultId, name) {
@@ -370,7 +420,8 @@ function makeStore(db, session, now = Date.now) {
       async putNote(note, { keepVersion = false } = {}) {
         const path = normalizePath(note.path)
         let stored
-        const flags = await guardedWrite(db, ['notes', 'kept'], null, (tx, flags) => {
+        const flags = await guardedWrite(db, ['vaults', 'notes', 'kept'], null, (tx, flags) => {
+          requireVault(tx, note.vaultId, flags)
           const store = tx.objectStore('notes')
           const read = store.get(note.id)
           read.onsuccess = () => {
@@ -480,7 +531,8 @@ function makeStore(db, session, now = Date.now) {
         ? await sealKept(session, keptEntry(existing, 'version', time))
         : null
       // Unique vault_pathMac index: a clash means a different note owns this path.
-      const flags = await guardedWrite(db, ['notes', 'kept'], lockId, (tx, flags) => {
+      const flags = await guardedWrite(db, ['vaults', 'notes', 'kept'], lockId, (tx, flags) => {
+        requireVault(tx, note.vaultId, flags)
         const store = tx.objectStore('notes')
         const read = store.get(note.id)
         read.onsuccess = () => {

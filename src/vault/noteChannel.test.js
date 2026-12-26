@@ -29,6 +29,20 @@ describe('createNoteChannel', () => {
     expect(spy).toHaveBeenCalledWith({ type: 'notes', vaultId: 'v1' })
   })
 
+  it('tells other tabs that the list of vaults changed', () => {
+    const channels = fakeChannels()
+    vi.stubGlobal('BroadcastChannel', channels.FakeChannel)
+    const [tabA, tabB] = [createNoteChannel(), createNoteChannel()]
+    const [vaults, notes] = [vi.fn(), vi.fn()]
+    const off = tabB.subscribeVaults(vaults)
+    tabB.subscribe(notes)
+    tabA.announceVaults()
+    off()
+    tabA.announceVaults()
+    expect(vaults).toHaveBeenCalledTimes(1)
+    expect(notes).not.toHaveBeenCalled()
+  })
+
   it('ignores other messages and stops after unsubscribe', () => {
     const channels = fakeChannels()
     vi.stubGlobal('BroadcastChannel', channels.FakeChannel)

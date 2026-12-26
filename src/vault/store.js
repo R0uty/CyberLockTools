@@ -44,6 +44,9 @@ export function nextRevision(existing, note) {
  * @property {'memory' | 'indexeddb'} kind
  * @property {() => Promise<Vault[]>} listVaults sorted by createdAt
  * @property {(input: { name: string, kind: Vault['kind'], id?: string }) => Promise<Vault>} createVault
+ * @property {(id: string, name: string) => Promise<Vault>} renameVault rejects with 'VAULT_GONE' when it is not stored
+ * @property {(id: string) => Promise<void>} deleteVault for good, with its notes, images, trash,
+ *   history and backup time; later writes to it (putNote, putImage) reject with 'VAULT_GONE'
  * @property {(vaultId: string) => Promise<Note[]>} listNotes sorted by path (locale compare)
  * @property {(id: string) => Promise<Note | null>} getNote
  * @property {(note: Note, options?: { keepVersion?: boolean }) => Promise<Note>} putNote upsert; normalizes path, sets updatedAt,
@@ -68,6 +71,13 @@ export function nextRevision(existing, note) {
  * @property {(key: string) => Promise<any>} getMeta
  * @property {(key: string, value: any) => Promise<void>} setMeta
  */
+
+/** A write to a vault that was deleted, perhaps in another tab: it would be stored where nobody can see it. */
+export function vaultGone() {
+  const err = new Error('This vault was deleted.')
+  err.code = 'VAULT_GONE'
+  return err
+}
 
 /** @returns {VaultStore} */
 export function createMemoryStore({ now = Date.now } = {}) {
@@ -106,6 +116,21 @@ export function createMemoryStore({ now = Date.now } = {}) {
       return structuredClone(vault)
     },
 
+    async renameVault(id, name) {
+      const vault = vaults.get(id)
+      if (!vault) throw vaultGone()
+      vault.name = name
+      return structuredClone(vault)
+    },
+
+    async deleteVault(id) {
+      vaults.delete(id)
+      for (const note of [...notes.values()]) if (note.vaultId === id) notes.delete(note.id)
+      for (const [key, image] of [...images]) if (image.vaultId === id) images.delete(key)
+      dropKept((entry) => entry.vaultId === id)
+      meta.delete(`backup:${id}`)
+    },
+
     async listNotes(vaultId) {
       return [...notes.values()]
         .filter((n) => n.vaultId === vaultId)
@@ -119,6 +144,7 @@ export function createMemoryStore({ now = Date.now } = {}) {
     },
 
     async putNote(note, { keepVersion = false } = {}) {
+      if (!vaults.has(note.vaultId)) throw vaultGone()
       const path = normalizePath(note.path)
       const rev = nextRevision(notes.get(note.id), note)
       if (rev === null) throw conflictError()
@@ -195,6 +221,7 @@ export function createMemoryStore({ now = Date.now } = {}) {
     },
 
     async putImage({ vaultId, name, type, data }) {
+      if (!vaults.has(vaultId)) throw vaultGone()
       const key = imageKey(vaultId, name)
       if (images.has(key)) throw new Error('This image is already stored.')
       images.set(key, { vaultId, name, type, data: data.slice() })

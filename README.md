@@ -38,6 +38,10 @@ Open the **Graph** tab from the Library or with **Open graph** in the palette (C
 - **An Nmap XML file** (`nmap -oX scan.xml …`) becomes one note with a section per host.
 - **A Burp issues report in XML** becomes one finding per type of issue, listing every address. The description, request and response come from the first address. Requests and responses can hold passwords or session cookies, so check them before you share a report.
 
+### Renaming and deleting vaults
+
+**Rename or delete vault** (under the vault picker, or in the palette) works on the open vault. Deleting asks you to type the vault's name, and removes its notes, images, trash and history for good. It does not go to the trash, so make a backup first if you might want it back.
+
 ### Trash and history
 
 **Delete note** moves a note to the **Trash** (below the notes, or **Open trash** in the palette) for 30 days, with its images and history. Restore it, delete it permanently, or empty the trash. **History** above a note lists its older versions: up to 50, for 30 days, kept about every 10 minutes while you write and whenever a save removes a lot of text. To get rid of something secret, delete it from the note first, then use **Clear history**. Backups and exports hold current notes only.

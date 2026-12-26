@@ -188,6 +188,51 @@ export function runStoreContract(name, makeStore) {
         expect((await store.listVersions(b.id)).entries).toHaveLength(1)
       })
     })
+    describe('renaming and deleting a vault', () => {
+      const image = { name: `img-${'c'.repeat(32)}.png`, type: 'image/png', data: new Uint8Array([1, 2, 3]) }
+      const fill = async (vaultId) => {
+        const gone = await store.putNote(createNote({ vaultId, path: 'gone.md', body: 'x' }))
+        await store.deleteNote(gone.id)
+        const first = await store.putNote(createNote({ vaultId, path: 'a.md', body: '1' }))
+        const note = await store.putNote({ ...first, body: '2' }, { keepVersion: true })
+        await store.putImage({ vaultId, ...image })
+        await store.setMeta(`backup:${vaultId}`, { at: 'then' })
+        return note
+      }
+
+      it('renames, keeping everything else', async () => {
+        const note = await fill(vault.id)
+        expect(await store.renameVault(vault.id, 'Acme Ltd')).toEqual({ ...vault, name: 'Acme Ltd' })
+        expect(await store.listVaults()).toEqual([{ ...vault, name: 'Acme Ltd' }])
+        expect((await store.listNotes(vault.id)).map((n) => n.id)).toEqual([note.id])
+        await expect(store.renameVault('nope', 'x')).rejects.toMatchObject({ code: 'VAULT_GONE' })
+        expect(await store.listVaults()).toHaveLength(1)
+      })
+
+      it('deletes all a vault holds, and nothing of another', async () => {
+        const other = await store.createVault({ name: 'other', kind: 'personal' })
+        const [mine, theirs] = [await fill(vault.id), await fill(other.id)]
+        await store.deleteVault(vault.id)
+        const left = async (v, n) => [
+          (await store.listNotes(v.id)).length, (await store.listTrash(v.id)).entries.length,
+          (await store.listVersions(n.id)).entries.length, (await store.listImageNames(v.id)).length,
+          (await store.getMeta(`backup:${v.id}`)) !== undefined,
+        ]
+        expect(await left(vault, mine)).toEqual([0, 0, 0, 0, false])
+        expect(await left(other, theirs)).toEqual([1, 1, 1, 1, true])
+        expect((await store.listVaults()).map((v) => v.id)).toEqual([other.id])
+      })
+
+      it('refuses late writes to a deleted vault', async () => {
+        const note = await fill(vault.id)
+        await store.deleteVault(vault.id)
+        await expect(store.putNote(createNote({ vaultId: vault.id, path: 'new.md' }))).rejects.toMatchObject({ code: 'VAULT_GONE' })
+        await expect(store.putNote({ ...note, body: 'late' })).rejects.toThrow()
+        await expect(store.putImage({ vaultId: vault.id, ...image })).rejects.toMatchObject({ code: 'VAULT_GONE' })
+        expect(await store.listNotes(vault.id)).toEqual([])
+        expect(await store.listImageNames(vault.id)).toEqual([])
+      })
+    })
     describe('versions', () => {
       const bodies = async (id) => (await store.listVersions(id)).entries.map((e) => e.note.body)
       let note

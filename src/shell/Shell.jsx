@@ -24,6 +24,7 @@ import { parseFrontmatter, sanitizeFileName, titleFromPath } from '../vault/note
 import { resolveLink } from '../vault/links.js'
 import { imageNamesIn } from '../vault/images.js'
 import { expireKept } from '../vault/trash.js'
+import { sharedNoteChannel } from '../vault/noteChannel.js'
 import { engagementFolderName, engagementFor, engagementTemplate, findEngagements, findingTemplate } from '../vault/engagement.js'
 import { titleForSlug } from '../blocks/toolSlugs.js'
 import { showFeedback } from '../utils/feedback'
@@ -36,6 +37,7 @@ const SearchPanel = lazy(() => import('./SearchPanel.jsx'))
 const GraphView = lazy(() => import('../graph/GraphView.jsx'))
 const BackupDialog = lazy(() => import('../backup/BackupDialog.jsx'))
 const ImportDialog = lazy(() => import('../import/ImportDialog.jsx'))
+const VaultDialog = lazy(() => import('./VaultDialog.jsx'))
 const TrashDialog = lazy(() => import('./TrashDialog.jsx'))
 const LockDialog = lazy(() => import('./LockDialog.jsx'))
 
@@ -60,6 +62,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
   const [backupMode, setBackupMode] = useState(null)
   const [trashOpen, setTrashOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
+  const [manageOpen, setManageOpen] = useState(false)
   const [newVaultOpen, setNewVaultOpen] = useState(false)
   const [newVaultName, setNewVaultName] = useState('')
   const [shellError, setShellError] = useState(null)
@@ -103,7 +106,14 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
 
   useEffect(() => {
     loadVaults()
+    return sharedNoteChannel().subscribeVaults(loadVaults)
   }, [loadVaults])
+
+  // After a vault was added, renamed or deleted here.
+  const vaultsChanged = () => {
+    sharedNoteChannel().announceVaults()
+    return loadVaults()
+  }
 
   const openVault = vaults
     ? vaults.find((vault) => vault.id === workspace.vaultId) ?? vaults[0] ?? null
@@ -159,7 +169,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
   }
 
   useEffect(() => {
-    modalOpenRef.current = Boolean(lockMode || backupMode || trashOpen || importOpen)
+    modalOpenRef.current = Boolean(lockMode || backupMode || trashOpen || importOpen || manageOpen)
   })
 
   const notesById = useMemo(() => new Map(notes.map((note) => [note.id, note])), [notes])
@@ -512,6 +522,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
     else if (run.type === 'export') setBackupMode('export')
     else if (run.type === 'trash') setTrashOpen(true)
     else if (run.type === 'import') setImportOpen(true)
+    else if (run.type === 'manageVault') setManageOpen(true)
     else if (run.type === 'unusedImages') setBackupMode('images')
     else if (run.type === 'lockNow') lockNow()
     else if (run.type === 'lock') setLockMode(encrypted ? 'manage' : 'setup')
@@ -581,8 +592,22 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
   }
 
   const onRestored = async (restoredId) => {
-    await loadVaults()
+    await vaultsChanged()
     dispatch({ type: 'setVault', vaultId: restoredId })
+  }
+
+  const renameVault = async (name) => {
+    await store.renameVault(vaultId, name)
+    await vaultsChanged()
+  }
+
+  const deleteVault = async () => {
+    // Nothing may still be on its way into the vault; whether it saved no longer matters.
+    await settleSaves()
+    await store.deleteVault(vaultId)
+    setManageOpen(false)
+    showFeedback(`Deleted the vault “${openVault.name}”.`)
+    await vaultsChanged()
   }
 
   const onFolderImported = async (importedId) => {
@@ -603,7 +628,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
     setShellError(null)
     try {
       const created = await store.createVault({ name, kind: 'personal' })
-      await loadVaults()
+      await vaultsChanged()
       dispatch({ type: 'setVault', vaultId: created.id })
       setNewVaultOpen(false)
       setNewVaultName('')
@@ -669,6 +694,9 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
             )}
             <button type="button" className="rb-button" onClick={() => setBackupMode('restore')}>Restore backup</button>
             <button type="button" className="rb-button" onClick={() => setImportOpen(true)}>Import…</button>
+            {vaultId && (
+              <button type="button" className="rb-button" onClick={() => setManageOpen(true)}>Rename or delete vault</button>
+            )}
             {canLock && (
               <button type="button" className="rb-button" onClick={() => setLockMode(encrypted ? 'manage' : 'setup')}>
                 {encrypted ? 'Lock settings' : 'Lock notes…'}
@@ -947,6 +975,23 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
             onFolderImported={onFolderImported}
             onScanImported={onScanImported}
             onClose={() => setImportOpen(false)}
+          />
+        </Suspense>
+      )}
+
+      {manageOpen && openVault && (
+        <Suspense fallback={null}>
+          <VaultDialog
+            key={openVault.id}
+            store={store}
+            vault={openVault}
+            onRename={renameVault}
+            onDelete={deleteVault}
+            onBackup={() => {
+              setManageOpen(false)
+              setBackupMode('backup')
+            }}
+            onClose={() => setManageOpen(false)}
           />
         </Suspense>
       )}

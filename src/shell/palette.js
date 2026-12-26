@@ -53,6 +53,7 @@ export function buildCommands({ notes, canInsert, hasVault = false, encrypted = 
     commands.push({ id: 'action:backup', label: 'Back up vault', group: 'Vault', run: { type: 'backup' } })
     commands.push({ id: 'action:export', label: 'Export as Markdown', group: 'Vault', run: { type: 'export' } })
     commands.push({ id: 'action:trash', label: 'Open trash', group: 'Vault', run: { type: 'trash' } })
+    commands.push({ id: 'action:manage-vault', label: 'Rename or delete vault', group: 'Vault', run: { type: 'manageVault' } })
     commands.push({ id: 'action:unused-images', label: 'Remove unused images', group: 'Vault', run: { type: 'unusedImages' } })
   }
   commands.push({ id: 'action:import', label: 'Import notes or a scan', group: 'Vault', run: { type: 'import' } })

@@ -61,6 +61,7 @@ describe('renderPreview with images', () => {
 
 async function pane(body = '', extra = {}) {
   const store = createMemoryStore()
+  await store.createVault({ id: 'v', name: 'v', kind: 'personal' })
   const note = { ...createNote({ vaultId: 'v', path: 'a.md', body }), rev: 1 }
   const onSave = vi.fn(async (n) => n)
   const props = { note, store, onSave, onRename: vi.fn(), onDelete: vi.fn(), ...extra }
@@ -173,6 +174,7 @@ describe('images in the report', () => {
 
   it('shows them, and downloads a zip that holds them', async () => {
     const store = createMemoryStore()
+    await store.createVault({ id: 'v', name: 'v', kind: 'personal' })
     await store.putImage({ vaultId: 'v', name: A, type: 'image/png', data: PNG })
     const { container } = render(<ReportView engagementNote={engagement} notes={notes} store={store} />)
     // Printing before the evidence is there would leave it out.

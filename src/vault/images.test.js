@@ -37,12 +37,14 @@ describe('checking images', () => {
   })
   it('stores a good image under a random name', async () => {
     const store = createMemoryStore()
+    await store.createVault({ id: 'v', name: 'v', kind: 'personal' })
     const name = await addImage(store, 'v', new File([PNG], 'acme-admin.png', { type: 'image/png' }))
     expect(name).toMatch(/^img-[0-9a-f]{32}\.png$/)
     expect((await store.getImage('v', name)).type).toBe('image/png')
   })
   it('refuses SVG, a lying type and a large file', async () => {
     const store = createMemoryStore()
+    await store.createVault({ id: 'v', name: 'v', kind: 'personal' })
     const svg = new File(['<svg onload="x()"/>'], 'x.png', { type: 'image/png' })
     await expect(addImage(store, 'v', svg)).rejects.toMatchObject({ code: 'IMAGE_TYPE' })
     await expect(addImage(store, 'v', { size: MAX_IMAGE_BYTES + 1 })).rejects.toMatchObject({ code: 'IMAGE_TOO_LARGE' })
@@ -52,6 +54,7 @@ describe('checking images', () => {
   })
   it('collects used images, counts missing ones and lists unused ones', async () => {
     const store = createMemoryStore()
+    await store.createVault({ id: 'v', name: 'v', kind: 'personal' })
     await restoreImage(store, 'v', { name: A, data: PNG })
     const notes = [{ body: `attachments/${A} attachments/${B}` }]
     const { images, missing } = await collectImages(store, 'v', notes)
