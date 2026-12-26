@@ -966,6 +966,10 @@ body {
 }
 
 .rb-shell .rb-main__files,
+.rb-shell .rb-left__backdrop {
+  display: none;
+}
+
 .rb-shell .rb-left__close {
   display: none;
   align-self: center;
@@ -1198,13 +1202,26 @@ body {
     z-index: 20;
     width: 260px;
     visibility: hidden;
+    /* While it slides away, taps go to the page below. */
+    pointer-events: none;
     transform: translateX(-100%);
     transition: transform 160ms ease-out, visibility 160ms;
   }
 
+  .rb-shell .rb-left__backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 19;
+    background: color-mix(in srgb, var(--binding-deep) 45%, transparent);
+  }
+
   .rb-shell.is-drawer-open .rb-left {
     visibility: visible;
+    pointer-events: auto;
     transform: translateX(0);
+    /* Visible at once: something hidden cannot take focus. */
+    transition: transform 160ms ease-out;
   }
 }
 

@@ -13,7 +13,6 @@ These items came out of the phase 0 reviews and were deliberately left for later
   - Legacy pages are still dark inside the light shell.
 - **Theme and drawer.**
   - Resolved: the Reading light switch overrides a dark operating system (`data-theme="light"`).
-  - The drawer has no Escape key or backdrop to close it.
 - **Back button.** It now leaves the app, because browser history was replaced by tabs.
 - **File tree.**
   - There is no arrow-key navigation using roving tabindex.

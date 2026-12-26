@@ -808,6 +808,48 @@ describe('Shell', () => {
       expect(toggle.getAttribute('aria-expanded')).toBe('true')
     })
   })
+  describe('the menu on a phone', () => {
+    const files = () => screen.getByRole('button', { name: 'Files' })
+    const isOpen = () => files().getAttribute('aria-expanded') === 'true'
+    const open = () => {
+      fireEvent.click(files())
+      expect(isOpen()).toBe(true)
+    }
+
+    it('takes focus when opened, and Escape closes it and gives focus back', async () => {
+      await setup()
+      open()
+      const close = screen.getByRole('button', { name: 'Close' })
+      expect(document.activeElement).toBe(close)
+      fireEvent.keyDown(close, { key: 'Escape' })
+      expect(isOpen()).toBe(false)
+      expect(document.activeElement).toBe(files())
+    })
+
+    it('closes on a tap beside it', async () => {
+      await setup()
+      expect(document.querySelector('.rb-left__backdrop')).toBeNull()
+      open()
+      fireEvent.click(document.querySelector('.rb-left__backdrop'))
+      expect(isOpen()).toBe(false)
+      expect(document.querySelector('.rb-left__backdrop')).toBeNull()
+    })
+
+    it('Escape in a form or dialog closes only that', async () => {
+      await setup()
+      open()
+      fireEvent.change(screen.getByLabelText('Vault'), { target: { value: '__new_vault__' } })
+      fireEvent.keyDown(screen.getByLabelText('Vault name'), { key: 'Escape' })
+      expect(screen.queryByLabelText('Vault name')).toBeNull()
+      expect(isOpen()).toBe(true)
+      fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+      fireEvent.keyDown(screen.getByRole('combobox', { name: 'Search commands' }), { key: 'Escape' })
+      expect(isOpen()).toBe(true)
+      fireEvent.keyDown(document.body, { key: 'Escape' })
+      expect(isOpen()).toBe(false)
+    })
+  })
+
   describe('backup and restore', () => {
     const PASS = 'correct horse battery'
 

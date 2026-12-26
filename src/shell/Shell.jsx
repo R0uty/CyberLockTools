@@ -1,4 +1,5 @@
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 // Legacy styles and tokens first: the components below pull in shell.css, which must come after App.css.
 import '../styles/app/App.css'
 import '../styles/shell/tokens.css'
@@ -86,6 +87,8 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
   const [palette, setPalette] = useState(null)
   const paletteOpenRef = useRef(false)
   const panelRef = useRef(null)
+  const filesRef = useRef(null)
+  const drawerCloseRef = useRef(null)
   const focusPanelRef = useRef(false)
   // True while the lock or backup dialog is open.
   const modalOpenRef = useRef(false)
@@ -363,6 +366,32 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
   const onRevealed = useCallback((nonce) => {
     setReveal((current) => (current?.nonce === nonce ? null : current))
   }, [])
+
+  // The side menu of the narrow layout. Closing it gives focus back to its button when the focused
+  // element is hidden with it.
+  const closeDrawer = useCallback(() => {
+    const focused = document.activeElement
+    if (!focused || focused === document.body || leftRef.current?.contains(focused)) filesRef.current?.focus()
+    setDrawerOpen(false)
+  }, [])
+  const toggleDrawer = () => {
+    if (drawerOpen) {
+      closeDrawer()
+      return
+    }
+    // Shown at once, so its button can take focus.
+    flushSync(() => setDrawerOpen(true))
+    drawerCloseRef.current?.focus()
+  }
+  useEffect(() => {
+    if (!drawerOpen) return undefined
+    // Forms, search and dialogs use up their own Escape.
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape' && !event.defaultPrevented) closeDrawer()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [drawerOpen, closeDrawer])
 
   // Capture phase, so Ctrl/Cmd+K reaches the palette before the editor or the browser handles it.
   useEffect(() => {
@@ -761,7 +790,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
       <nav className="rb-left" id="rb-left-pane" ref={leftRef} aria-label="Files and library">
         <div className="rb-left__brand">
           Rootbook
-          <button type="button" className="rb-button rb-left__close" onClick={() => setDrawerOpen(false)}>
+          <button type="button" className="rb-button rb-left__close" ref={drawerCloseRef} onClick={closeDrawer}>
             Close
           </button>
         </div>
@@ -789,7 +818,9 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
                 value={newVaultName}
                 onChange={(event) => setNewVaultName(event.target.value)}
                 onKeyDown={(event) => {
-                  if (event.key === 'Escape') setNewVaultOpen(false)
+                  if (event.key !== 'Escape') return
+                  event.preventDefault()
+                  setNewVaultOpen(false)
                 }}
                 autoFocus
               />
@@ -859,7 +890,9 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
                 value={clientName}
                 onChange={(event) => setClientName(event.target.value)}
                 onKeyDown={(event) => {
-                  if (event.key === 'Escape') closeForm()
+                  if (event.key !== 'Escape') return
+                  event.preventDefault()
+                  closeForm()
                 }}
                 autoFocus
               />
@@ -870,7 +903,9 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
                 value={chosenEngagement}
                 onChange={(event) => setChosenEngagement(event.target.value)}
                 onKeyDown={(event) => {
-                  if (event.key === 'Escape') closeForm()
+                  if (event.key !== 'Escape') return
+                  event.preventDefault()
+                  closeForm()
                 }}
                 autoFocus
               >
@@ -971,6 +1006,8 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
         </p>
       </nav>
 
+      {drawerOpen && <div className="rb-left__backdrop" onClick={closeDrawer} />}
+
       <main className="rb-main">
         <div className="rb-main__bar">
           <button
@@ -978,7 +1015,8 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
             className="rb-button rb-main__files"
             aria-expanded={drawerOpen}
             aria-controls="rb-left-pane"
-            onClick={() => setDrawerOpen((open) => !open)}
+            ref={filesRef}
+            onClick={toggleDrawer}
           >
             Files
           </button>

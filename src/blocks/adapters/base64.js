@@ -1,4 +1,4 @@
-import { toBase64 } from '../../utils/bytes.js'
+import { decodeText, encodeText } from '../../utils/base64Text.js'
 
 export default {
   slug: 'base64',
@@ -12,11 +12,10 @@ export default {
     if (!value.trim()) return { output: '' }
     try {
       if (mode === 'decode') {
-        const binary = atob(value.trim())
-        const bytes = Uint8Array.from(binary, (ch) => ch.charCodeAt(0))
-        return { output: new TextDecoder('utf-8', { fatal: true }).decode(bytes) }
+        const { text: decoded, binary } = decodeText(value)
+        return binary ? { error: 'This is valid Base64, but it holds binary data, not text' } : { output: decoded }
       }
-      return { output: toBase64(new TextEncoder().encode(value)) }
+      return { output: encodeText(value) }
     } catch {
       return { error: 'Invalid Base64 input' }
     }

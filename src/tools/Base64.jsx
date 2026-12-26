@@ -1,5 +1,6 @@
-import React, { useState } from 'react'
+import React, { useId, useState } from 'react'
 import { copyText } from '../utils/clipboard'
+import { decodeText, encodeText } from '../utils/base64Text'
 import { useSEO } from '../hooks/useSEO'
 
 export default function Base64() {
@@ -10,17 +11,20 @@ export default function Base64() {
   const [input, setInput] = useState('')
   const [output, setOutput] = useState('')
   const [error, setError] = useState('')
+  const [binary, setBinary] = useState(false)
+  const inputId = useId()
+  const outputId = useId()
 
   const handleEncode = () => {
     setError('')
+    setBinary(false)
     try {
       if (!input.trim()) {
         setError('Please enter text to encode')
         setOutput('')
         return
       }
-      const encoded = btoa(input)
-      setOutput(encoded)
+      setOutput(encodeText(input))
     } catch (err) {
       setError(`Encoding failed: ${err.message}`)
       setOutput('')
@@ -29,6 +33,7 @@ export default function Base64() {
 
   const handleDecode = () => {
     setError('')
+    setBinary(false)
     try {
       if (!input.trim()) {
         setError('Please enter text to decode')
@@ -36,8 +41,9 @@ export default function Base64() {
         return
       }
 
-      const decoded = atob(input)
-      setOutput(decoded)
+      const decoded = decodeText(input)
+      setOutput(decoded.text)
+      setBinary(decoded.binary)
     } catch {
       setError('Invalid Base64 input. Please check your input and try again.')
       setOutput('')
@@ -56,6 +62,7 @@ export default function Base64() {
     setInput('')
     setOutput('')
     setError('')
+    setBinary(false)
   }
 
   return (
@@ -79,15 +86,16 @@ export default function Base64() {
         </div>
 
         {error && (
-          <div className="error-message">
+          <div className="error-message" role="alert">
             {error}
           </div>
         )}
 
         <div className="tool-row">
           <div className="textarea-group">
-            <label>Input Text</label>
+            <label htmlFor={inputId}>Input Text</label>
             <textarea
+              id={inputId}
               value={input}
               onChange={(e) => {
                 setInput(e.target.value)
@@ -100,13 +108,17 @@ export default function Base64() {
           </div>
 
           <div className="textarea-group">
-            <label>Output</label>
+            <label htmlFor={outputId}>Output</label>
             <textarea
+              id={outputId}
               value={output}
               readOnly
               className="textarea output"
               rows="10"
             />
+            {binary && (
+              <p role="status">This is binary data, not UTF-8 text. Each character stands for one byte.</p>
+            )}
             {output && (
               <button onClick={handleCopy} className="copy-btn">
                 Copy to Clipboard

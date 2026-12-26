@@ -41,6 +41,10 @@ describe('pilot adapters', () => {
     expect(ADAPTERS.json.run({ text: '{', mode: 'minify' }).error).toBeTruthy()
   })
 
+  it('base64 says when valid input decodes to binary data', () => {
+    expect(ADAPTERS.base64.run({ text: 'rO0ABXQ=', mode: 'decode' })).toEqual({ error: 'This is valid Base64, but it holds binary data, not text' })
+  })
+
   it('base64 encodes long text', () => {
     const { output } = ADAPTERS.base64.run({ text: 'a'.repeat(300000), mode: 'encode' })
     expect(output).toBe('YWFh'.repeat(100000))
@@ -50,7 +54,6 @@ describe('pilot adapters', () => {
     expect(ADAPTERS.base64.run({ text: 'héllo', mode: 'encode' })).toEqual({ output: 'aMOpbGxv' })
     expect(ADAPTERS.base64.run({ text: 'aMOpbGxv', mode: 'decode' })).toEqual({ output: 'héllo' })
     expect(ADAPTERS.base64.run({ text: '%', mode: 'decode' })).toEqual({ error: 'Invalid Base64 input' })
-    expect(ADAPTERS.base64.run({ text: '/w==', mode: 'decode' })).toEqual({ error: 'Invalid Base64 input' })
   })
 
   it('url encodes and decodes', () => {
