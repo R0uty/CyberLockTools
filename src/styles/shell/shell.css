@@ -491,6 +491,22 @@ body {
   overflow: auto;
 }
 
+.rb-note__preview table {
+  display: block;
+  max-width: 100%;
+  margin: 0 0 0.75em;
+  overflow: auto;
+  border-collapse: collapse;
+}
+
+.rb-note__preview th,
+.rb-note__preview td {
+  padding: 4px 12px 4px 0;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--rule);
+}
+
 .rb-note__preview blockquote {
   margin: 0 0 0.75em;
   padding-left: 14px;
