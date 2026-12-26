@@ -68,7 +68,7 @@
 
 .rb-shell .rb-findings__table {
   width: 100%;
-  min-width: 44rem;
+  min-width: 40rem;
   border-collapse: collapse;
   font-size: var(--text-small);
 }
@@ -89,8 +89,13 @@
   border-bottom-color: var(--rule-strong);
 }
 
-.rb-shell .rb-findings__severity {
+.rb-shell .rb-findings__severity,
+.rb-shell .rb-findings__status {
   white-space: nowrap;
+}
+
+.rb-shell .rb-findings__name {
+  min-width: 9rem;
 }
 
 .rb-shell .rb-findings__severity.is-critical,
@@ -120,7 +125,7 @@
 
 .rb-shell .rb-findings__affected {
   display: -webkit-box;
-  max-width: 22rem;
+  max-width: 20rem;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;

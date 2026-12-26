@@ -97,11 +97,11 @@ export default function FindingsView({ notes, filters = NO_FILTERS, onFiltersCha
                 return (
                   <tr key={f.note.id}>
                     <td className={`rb-findings__severity is-${severityOf(f)}`}>{LABELS[severityOf(f)]}</td>
-                    <td>
+                    <td className="rb-findings__name">
                       <button type="button" className="rb-findings__open" title={f.note.path} onClick={() => onOpenNote(f.note.id)}>{f.title}</button>
                       {f.error && <span className="rb-findings__problem">Its fields could not be read</span>}
                     </td>
-                    <td>{STATUS_LABELS[f.status]}</td>
+                    <td className="rb-findings__status">{STATUS_LABELS[f.status]}</td>
                     <td>{f.engagement?.folder ?? 'No engagement'}</td>
                     <td><span className="rb-findings__affected" title={affected || undefined}>{affected}</span></td>
                     <td>
