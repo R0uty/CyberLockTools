@@ -11,7 +11,8 @@ function applyLink(view, completion, from, cursor) {
   const insert = closed ? completion.label : completion.label + ']]'
   view.dispatch({
     changes: { from, to, insert },
-    selection: { anchor: from + completion.label.length + 2 },
+    // Past the link, or after the name when an alias or heading follows it.
+    selection: { anchor: from + completion.label.length + (!closed || doc.sliceString(to, to + 2) === ']]' ? 2 : 0) },
     scrollIntoView: true,
     userEvent: 'input.complete',
   })

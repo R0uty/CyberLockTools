@@ -58,12 +58,13 @@ describe('linkCompletionSource', () => {
       const from = doc.lastIndexOf('[[', pos) + 2
       const opt = run('[[Re').options[0]
       opt.apply({ state, dispatch: (spec) => { state = state.update(spec).state } }, opt, from, pos)
-      return state.doc.toString()
+      const at = state.selection.main.head
+      return `${state.sliceDoc(0, at)}^${state.sliceDoc(at)}`
     }
-    expect(applied('see [[Re^con]] x')).toBe('see [[Recon]] x')
-    expect(applied('[[Re^c|alias]]')).toBe('[[Recon|alias]]')
-    expect(applied('[[Re^c#Top]]')).toBe('[[Recon#Top]]')
-    expect(applied('[[Re^ and [[Loot]]')).toBe('[[Recon]] and [[Loot]]')
-    expect(applied('[[Re^ and more')).toBe('[[Recon]] and more')
+    expect(applied('see [[Re^con]] x')).toBe('see [[Recon]]^ x')
+    expect(applied('[[Re^c|alias]]')).toBe('[[Recon^|alias]]')
+    expect(applied('[[Re^c#Top]]')).toBe('[[Recon^#Top]]')
+    expect(applied('[[Re^ and [[Loot]]')).toBe('[[Recon]]^ and [[Loot]]')
+    expect(applied('[[Re^ and more')).toBe('[[Recon]]^ and more')
   })
 })

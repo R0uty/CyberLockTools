@@ -230,6 +230,18 @@ describe('NoteEditor', () => {
     expect(getEditorText('Note text')).toBe('```sh\nid\nls\n```\n```tool:jwt\n```\nend')
   })
 
+  it('never removes code that was not selected', () => {
+    const doc = 'above\n```sh\nid\nls\n```\nend'
+    for (const [anchor, head] of [[2, 14], [14, 2], [14, doc.length]]) {
+      const apiRef = { current: null }
+      render(<NoteEditor value={doc} onChange={() => {}} apiRef={apiRef} label="Note text" />)
+      act(() => { getEditorView('Note text').dispatch({ selection: { anchor, head } }) })
+      act(() => apiRef.current.insertText('NEW'))
+      expect(getEditorText('Note text')).toBe('above\n```sh\nid\nls\n```\nNEW\nend')
+      cleanup()
+    }
+  })
+
   it('toggles a task checkbox on click without moving the selection', () => {
     const onChange = vi.fn()
     render(<NoteEditor value={'- [ ] a\n\nend'} onChange={onChange} label="Note text" />)

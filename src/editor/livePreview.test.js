@@ -34,6 +34,14 @@ describe('livePreviewRanges', () => {
     expect(of(ranges(doc), 'h1').map((r) => text(doc, r))).toEqual(['Two', 'lines'])
   })
 
+  it('leaves the properties at the top alone', () => {
+    const doc = '---\ntype: finding\nseverity: high\n---\n\n# T\n\nx'
+    const list = ranges(doc)
+    expect(of(list, 'h2')).toEqual([])
+    expect(of(list, 'h1').map((r) => text(doc, r))).toEqual(['# T'])
+    expect(of(list, 'hide').map((r) => text(doc, r))).toEqual(['# '])
+  })
+
   it('keeps the quote style on code inside a quote', () => {
     expect(of(ranges('> a\n> ```\n> code\n> ```\n> b\n\nx'), 'quote')).toHaveLength(5)
   })

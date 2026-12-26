@@ -58,8 +58,11 @@ function insertAsBlock(view, text) {
   // A note opens with the cursor above its properties: a block put there, or among them, would
   // stop them being read, and a finding would drop out of its report.
   const start = frontmatterEnd(doc.toString())
-  const from = outsideCode(view.state, Math.max(main.from, start))
-  const to = Math.max(from, outsideCode(view.state, Math.max(main.to, start)))
+  let from = Math.max(main.from, start)
+  let to = Math.max(main.to, start)
+  // With an end inside a code block nothing is replaced: that would cut the code in two.
+  const inside = [from, to].find((pos) => outsideCode(view.state, pos) !== pos)
+  if (inside !== undefined) from = to = outsideCode(view.state, inside)
   const before = from > 0 && doc.sliceString(from - 1, from) !== '\n' ? '\n' : ''
   const after = to >= doc.length || doc.sliceString(to, to + 1) !== '\n' ? '\n' : ''
   const insert = before + text + after

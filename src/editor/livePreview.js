@@ -1,5 +1,6 @@
 import { syntaxTree } from '@codemirror/language'
 import { Decoration, ViewPlugin } from '@codemirror/view'
+import { frontmatterEnd } from '../vault/note.js'
 
 const HEADINGS = {
   ATXHeading1: 'h1', ATXHeading2: 'h2', ATXHeading3: 'h3', ATXHeading4: 'h4', ATXHeading5: 'h5', ATXHeading6: 'h6',
@@ -36,6 +37,10 @@ export function livePreviewRanges(state, ranges = [{ from: 0, to: state.doc.leng
   // A mark followed by a single space hides the space too, so the text lines up.
   const withSpace = (node) => (doc.sliceString(node.to, node.to + 1) === ' ' ? node.to + 1 : node.to)
 
+  // Markdown reads the properties at the top as a rule and an underlined heading.
+  const head = doc.sliceString(0, 4) === '---\n' || doc.sliceString(0, 5) === '---\r\n'
+  const skip = head ? frontmatterEnd(doc.toString()) : 0
+
   const tree = syntaxTree(state)
   for (const range of ranges) {
     tree.iterate({
@@ -43,6 +48,7 @@ export function livePreviewRanges(state, ranges = [{ from: 0, to: state.doc.leng
       to: range.to,
       enter: (node) => {
         const { name } = node
+        if (node.from < skip && name !== 'Document') return node.to > skip
         if (name === 'FencedCode') {
           fenced.push({ from: node.from, to: node.to })
           return false
