@@ -120,6 +120,8 @@ describe('the Findings tab', () => {
     expect(titles()).toEqual(['Open', 'Theirs'])
     fireEvent.change(picker, { target: { value: vault.id } })
     await screen.findByRole('button', { name: 'Low one' })
+    expect(status().value).toBe('')
+    expect(titles()).toHaveLength(9)
   })
 
   it('says so when there is nothing to list', async () => {

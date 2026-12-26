@@ -64,6 +64,9 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
   const [trashOpen, setTrashOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
   const [manageOpen, setManageOpen] = useState(false)
+  // The Findings tab's filters, kept here so they survive opening a finding and coming back.
+  // Never stored, since an engagement's folder names the client. Undefined: none chosen.
+  const [findingFilters, setFindingFilters] = useState(undefined)
   const [newVaultOpen, setNewVaultOpen] = useState(false)
   const [newVaultName, setNewVaultName] = useState('')
   const [shellError, setShellError] = useState(null)
@@ -130,6 +133,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
   const [shownVaultId, setShownVaultId] = useState(null)
   if (vaultId !== shownVaultId) {
     setShownVaultId(vaultId)
+    setFindingFilters(undefined)
     if (shownVaultId && !vaults.some((item) => item.id === shownVaultId)) {
       setBackupMode(null)
       setTrashOpen(false)
@@ -244,11 +248,6 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
   }
 
   const openFindings = () => openTab({ kind: 'findings' })
-
-  // Kept here so they survive opening a finding and coming back; never stored, since an
-  // engagement's folder names the client. They belong to one vault.
-  const [findingFilters, setFindingFilters] = useState(null)
-  const vaultFindingFilters = findingFilters?.vaultId === vaultId ? findingFilters : undefined
 
   const openToolBySlug = useCallback((slug) => {
     const title = titleForSlug(slug)
@@ -976,8 +975,8 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
                   <Suspense fallback={<p className="rb-main__placeholder" role="status">Loading findings…</p>}>
                     <FindingsView
                       notes={notes}
-                      filters={vaultFindingFilters}
-                      onFiltersChange={(filters) => setFindingFilters({ ...filters, vaultId })}
+                      filters={findingFilters}
+                      onFiltersChange={setFindingFilters}
                       onOpenNote={openNote}
                       onOpenReport={(engagementId) => openTab({ kind: 'report', engagementId })}
                     />
