@@ -8,12 +8,13 @@ const UNKNOWN = 'This is not an Nmap XML file (-oX) or a Burp issues report in X
 
 export function parseScan(text) {
   // Neither tool declares entities; a file that does could expand without end.
-  if (/<!ENTITY/i.test(text)) throw new Error('This file declares XML entities, so Rootbook will not read it.')
+  // Only outside CDATA: a request in a Burp report may hold an XXE payload, which is just text.
+  if (/<!ENTITY/i.test(text.replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, ''))) throw new Error('This file declares XML entities, so Rootbook will not read it.')
   const doc = new DOMParser().parseFromString(text.replace(/^\ufeff/, ''), 'application/xml')
   if (doc.getElementsByTagName('parsererror').length > 0) {
     throw new Error(/<nmaprun[\s>]/.test(text)
       ? 'This Nmap file is incomplete or damaged. Did the scan finish?'
-      : /<issues[\s>]/.test(text) ? 'This Burp report is incomplete or damaged. Export it again.' : UNKNOWN)
+      : /<issues[\s>]/.test(text) ? 'This Burp report is incomplete or damaged. Export it again, with requests and responses encoded as Base64.' : UNKNOWN)
   }
   const root = doc.documentElement
   if (root.tagName === 'nmaprun') return parseNmap(root)

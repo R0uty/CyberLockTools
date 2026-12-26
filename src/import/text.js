@@ -17,13 +17,13 @@ export const escapeText = (value) => splitLinks(escapeStart(escapeInline(oneLine
 
 const longestRun = (text) => Math.max(0, ...(text.match(/`+/g) ?? []).map((run) => run.length))
 
-/** Inline code; safe in a table cell too. */
+/** Inline code, for use outside tables: there a | would end the cell. */
 export function inlineCode(value) {
   const text = oneLine(value)
   if (!text) return ''
   const ticks = '`'.repeat(longestRun(text) + 1)
   const pad = /^`|`$/.test(text) ? ' ' : ''
-  return `${ticks}${pad}${text.replace(/\|/g, '\\|')}${pad}${ticks}`
+  return `${ticks}${pad}${text}${pad}${ticks}`
 }
 
 /** A code block whose fence is longer than any run of backticks in `value`. */
@@ -37,6 +37,10 @@ const BLOCKS = new Set(['P', 'DIV', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'UL', 'O
 const DROPPED = new Set(['SCRIPT', 'STYLE', 'TEMPLATE', 'HEAD', 'NOSCRIPT', 'IFRAME', 'OBJECT'])
 const BULLET = '\ue000'
 const HELD = '\ue001'
+const URL_IN_TEXT = /https?:\/\/[^\s<>"'`]*[^\s<>"'`.,;:!?)\]]/gi
+
+// `<https://…>`: escapes inside a bare address would become part of it.
+const autolink = (url) => `<${url.replace(/[\s<>[\]\\`|]/g, (c) => encodeURIComponent(c))}>`
 
 /** The readable text of an HTML fragment, as Markdown paragraphs, lists and code. */
 export function htmlToMarkdown(html) {
@@ -45,7 +49,17 @@ export function htmlToMarkdown(html) {
   const held = []
   const hold = (text) => `${HELD}${held.push(text) - 1}${HELD}`
   const render = (node) => {
-    if (node.nodeType === 3) return escapeInline(node.data.replace(/\s+/g, ' '))
+    if (node.nodeType === 3) {
+      // Filtered again: the parser has decoded entities such as `&#x202E;` since.
+      const text = plain(node.data).replace(/\s+/g, ' ')
+      let out = ''
+      let at = 0
+      for (const m of text.matchAll(URL_IN_TEXT)) {
+        out += escapeInline(text.slice(at, m.index)) + hold(autolink(m[0]))
+        at = m.index + m[0].length
+      }
+      return out + escapeInline(text.slice(at))
+    }
     if (node.nodeType !== 1 || DROPPED.has(node.tagName)) return ''
     if (node.tagName === 'BR') return '\n'
     if (node.tagName === 'PRE') return node.textContent.trim() ? `\n\n${hold(fence(node.textContent))}\n\n` : ''
@@ -53,8 +67,8 @@ export function htmlToMarkdown(html) {
     const inner = [...node.childNodes].map(render).join('')
     if (node.tagName === 'LI') return `\n${BULLET}${inner.trim()}\n`
     if (node.tagName === 'A') {
-      const href = node.getAttribute('href') ?? ''
-      return /^https?:/i.test(href) && node.textContent.trim() !== href ? `${inner} (${escapeInline(oneLine(href))})` : inner
+      const href = oneLine(node.getAttribute('href'))
+      return /^https?:/i.test(href) && node.textContent.trim() !== href ? `${inner} (${hold(autolink(href))})` : inner
     }
     return BLOCKS.has(node.tagName) ? `\n\n${inner}\n\n` : inner
   }

@@ -1,8 +1,7 @@
 // Stores what the readers found. Whatever does not go in is counted, so the dialog can say so.
 import { addImage, imageMarkdown } from '../vault/images.js'
-import { createNote } from '../vault/note.js'
 import { numberedPath } from '../vault/kept.js'
-import { sanitizeFileName } from '../vault/note.js'
+import { createNote, sanitizeFileName } from '../vault/note.js'
 import { freePath } from './markdownFolder.js'
 
 /** Puts a folder read by `readFolder` into a new vault. `onProgress(done, total)` counts files. */
@@ -49,10 +48,15 @@ export async function importScan(store, vaultId, folder, scan) {
   const result = { notes: [], failed: 0 }
   for (const { name, body } of scan.notes) {
     const path = `${folder ? `${folder}/` : ''}${sanitizeFileName(name)}.md`
-    try {
-      result.notes.push(await store.putNote(createNote({ vaultId, path: freePath(path, taken), body })))
-    } catch {
-      result.failed += 1
+    for (let again = true; again;) {
+      again = false
+      try {
+        result.notes.push(await store.putNote(createNote({ vaultId, path: freePath(path, taken), body })))
+      } catch (err) {
+        // Taken by a note that is not in the list: a damaged one, or one another tab just made.
+        if (err?.code === 'PATH_TAKEN') again = true
+        else result.failed += 1
+      }
     }
   }
   return result

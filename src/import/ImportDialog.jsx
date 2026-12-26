@@ -67,10 +67,13 @@ export default function ImportDialog({ store, vault, folders, defaultFolder = ''
 
   const chooseFolder = (event) => {
     const files = [...event.target.files].map((file) => ({ path: file.webkitRelativePath || file.name, file }))
+    // Emptied, so choosing the same files again (a finished scan, say) is noticed.
+    event.target.value = ''
     if (files.length > 0) read(async () => ({ kind: 'folder', ...(await readFolder(files)) }))
   }
   const chooseScan = (event) => {
     const [file] = event.target.files
+    event.target.value = ''
     if (file) read(() => readScan(file))
   }
 

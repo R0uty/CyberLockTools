@@ -3,7 +3,15 @@ import React from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import Shell from '../shell/Shell.jsx'
+import { IDBFactory } from 'fake-indexeddb'
+import { EditorState } from '@codemirror/state'
+import { ensureSyntaxTree } from '@codemirror/language'
+import { markdown, markdownLanguage } from '@codemirror/lang-markdown'
+import { findToolBlocks } from '../blocks/findToolBlocks.js'
 import { createMemoryStore } from '../vault/store.js'
+import { createIndexedDbStore, openVaultStore } from '../vault/indexedDbStore.js'
+import { prepareLock } from '../vault/lockLifecycle.js'
+import { parseLinks } from '../vault/links.js'
 import { createNote, parseFrontmatter } from '../vault/note.js'
 import { engagementTemplate, findEngagements } from '../vault/engagement.js'
 import { imageNamesIn } from '../vault/images.js'
@@ -197,7 +205,7 @@ describe('Burp', () => {
     expect(content).toContain('- `https://acme.test/login [user parameter]`\n- `https://acme.test/search [q parameter]`')
     expect(content).toContain('```\nPOST /login HTTP/1.1\nCookie: s=1\n\nuser=a\n```')
     expect(content).toMatch(/… \d+ more characters left out/)
-    expect(content).toContain('- Academy (https://portswigger.net/x)')
+    expect(content).toContain('- Academy (<https://portswigger.net/x>)')
   })
 
   it('shows up in the client report', async () => {
@@ -211,6 +219,60 @@ describe('Burp', () => {
     const report = buildReport({ engagement: findEngagements([eng])[0], notes: await store.listNotes(v.id) })
     expect(JSON.stringify(report)).toContain('SQL injection arises when')
   })
+})
+
+it('nothing in a scan becomes a tool block or a wiki link', () => {
+  const { body } = parseScan(NMAP).notes[0]
+  const state = EditorState.create({ doc: body, extensions: [markdown({ base: markdownLanguage })] })
+  ensureSyntaxTree(state, body.length, 5000)
+  expect(findToolBlocks(state)).toEqual([])
+  expect(parseLinks(body)).toEqual([])
+  const eng = createNote({ vaultId: 'v', path: 'A/Engagement.md', body: engagementTemplate({ client: 'A', date: new Date() }) })
+  const finding = createNote({ vaultId: 'v', path: 'A/F.md', body: `---\ntype: finding\nseverity: low\n---\n## Evidence\n\n${body.replace(/^## .*$/gm, '')}` })
+  const report = JSON.stringify(buildReport({ engagement: findEngagements([eng])[0], notes: [eng, finding] }))
+  expect(report).toContain('tool:hash')
+  expect(report).not.toContain('**Tool:')
+})
+
+it('links lead exactly where the scan said', () => {
+  const url = 'https://owasp.org/SQL_Injection_(x)?a=1&b=*c*'
+  const md = htmlToMarkdown(`<p>See <a href="${url}">the_guide</a>, <a href="${url}">${url}</a> or ${url}.</p>`)
+  const doc = new DOMParser().parseFromString(renderPreview(md), 'text/html')
+  expect([...doc.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([url, url, url])
+  expect(doc.body.textContent.trim()).toBe(`See the_guide (${url}), ${url} or ${url}.`)
+  const eng = createNote({ vaultId: 'v', path: 'A/Engagement.md', body: engagementTemplate({ client: 'A', date: new Date() }) })
+  const finding = createNote({ vaultId: 'v', path: 'A/F.md', body: `---\ntype: finding\nseverity: low\n---\n## References\n\n${md}` })
+  const report = buildReport({ engagement: findEngagements([eng])[0], notes: [eng, finding] })
+  expect(report.warnings.filter((w) => /HTML/.test(w.text))).toEqual([])
+  expect(report.markdown).toContain(`<${url}>`)
+})
+
+it('reads a report about XXE, whose request declares an entity', () => {
+  const payload = '<!DOCTYPE x [<!ENTITY a SYSTEM "file:///etc/passwd">]><x>&a;</x>'
+  const { notes } = parseScan(burp(issue({ extra: `<requestresponse><request base64="false"><![CDATA[${payload}]]></request></requestresponse>` })))
+  expect(notes[0].body).toContain(payload)
+})
+
+it('imports into a locked vault: sealed, readable, and past a name a damaged note holds', async () => {
+  const options = { dbName: `i-${crypto.randomUUID()}`, indexedDB: new IDBFactory() }
+  const plain = await createIndexedDbStore(options)
+  await (await prepareLock(plain, 'correct horse battery staple', { iterations: 1000 })).commit()
+  const store = await (await openVaultStore(options)).unlock('correct horse battery staple', 'passphrase')
+  const files = Array.from({ length: 300 }, (_, i) => entry(`W/n${i}.md`, `SECRET-${i} ![[a.png]]`))
+  const { vault, notes, failed } = await importFolder(store, await readFolder([...files, entry('W/a.png', PNG)]))
+  expect([notes, failed]).toEqual([300, 0])
+  expect((await store.listNotes(vault.id)).filter((n) => /^SECRET-\d+ !\[a\]\(attachments/.test(n.body))).toHaveLength(300)
+  const raw = await new Promise((resolve) => {
+    const all = store._db.transaction('notes').objectStore('notes').getAll()
+    all.onsuccess = () => resolve(all.result)
+  })
+  expect(raw).toHaveLength(300)
+  expect(raw.some((rec) => JSON.stringify(rec).includes('SECRET') || 'body' in rec || 'path' in rec)).toBe(false)
+  // A damaged note is missing from the list but still owns its path.
+  const list = store.listNotes
+  store.listNotes = async (id) => (await list(id)).filter((n) => n.path !== 'n1.md')
+  const added = await importScan(store, vault.id, '', { notes: [{ name: 'n1', body: 'x' }] })
+  expect(added.notes[0].path).toBe('n1 2.md')
 })
 
 describe('scan files that cannot be read', () => {
@@ -232,7 +294,7 @@ describe('text', () => {
   it('escapes what would start markup', () => {
     expect(escapeText('- [[a]] | `b`\n# c')).toBe('\\- \\[ \\[a\\]\\] \\| \\`b\\` \\# c')
     expect(escapeText('1. x\u202e\u0007')).toBe('1\\. x')
-    expect(inlineCode('a`b|c')).toBe('``a`b\\|c``')
+    expect(inlineCode('a`b|c')).toBe('``a`b|c``')
     expect(inlineCode('')).toBe('')
     expect(fence('a\n````\n')).toBe('`````\na\n````\n`````')
   })
@@ -282,6 +344,7 @@ describe('the import dialog', () => {
     const put = vi.spyOn(store, 'putNote')
     await choose(/^Scan file/, [entry('scan.xml', '<nmaprun>').file])
     await screen.findByText(/Did the scan finish/)
+    expect(screen.getByLabelText(/^Scan file/).value).toBe('')
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(put).not.toHaveBeenCalled()
     expect(await store.listNotes(v.id)).toHaveLength(1)
