@@ -1,4 +1,4 @@
-import { parseFrontmatter, sanitizeFileName, serializeFrontmatter } from './note.js'
+import { parseFrontmatter, sanitizeFileName, serializeFrontmatter, titleFromPath } from './note.js'
 
 export const SEVERITIES = ['critical', 'high', 'medium', 'low', 'info']
 export const SEVERITY_LABELS = {
@@ -74,6 +74,15 @@ export function formatDate(value) {
   return String(value)
 }
 
+// A frontmatter value as one line of text.
+export function fieldValue(value) {
+  if (value === undefined || value === null) return ''
+  if (value instanceof Date) return formatDate(value)
+  if (Array.isArray(value)) return value.map(fieldValue).filter((v) => v !== '').join(', ')
+  if (typeof value === 'object') return JSON.stringify(value)
+  return String(value).trim()
+}
+
 // `YYYY-MM-DD` from a Date's local parts: the app passes `new Date()`, and the user's
 // day is the local one. Empty for a missing or invalid date.
 export function localIsoDate(date) {
@@ -147,16 +156,45 @@ export function engagementFor(noteId, notes) {
   return nearest(folderOf(target.path), findEngagements(notes))
 }
 
-export function findingsFor(engagement, notes) {
+const severityRank = (f) => (f.severity ? SEVERITIES.indexOf(f.severity) : SEVERITIES.length)
+
+// Worst first; findings without a valid severity last.
+function compareFindings(a, b) {
+  return (
+    severityRank(a) - severityRank(b) ||
+    (b.cvss.score ?? -1) - (a.cvss.score ?? -1) ||
+    a.title.localeCompare(b.title) ||
+    (a.note.path < b.note.path ? -1 : a.note.path > b.note.path ? 1 : 0)
+  )
+}
+
+/**
+ * Every finding in the vault, worst first. The report and the findings overview both read
+ * findings through this, so they agree. `engagement` is null for one outside any engagement's
+ * folder, `severity` null when missing or unknown, `error` set when its fields cannot be read.
+ */
+export function listFindings(notes) {
   const engagements = findEngagements(notes)
   const out = []
   for (const note of notes) {
     const parsed = parseFrontmatter(note.body)
     if (typeOf(note, parsed) !== 'finding') continue
-    if (nearest(folderOf(note.path), engagements)?.folder !== engagement.folder) continue
-    out.push({ note, data: parsed.data, error: parsed.error })
+    out.push({
+      note,
+      data: parsed.data,
+      error: parsed.error,
+      title: titleFromPath(note.path),
+      severity: normalizeSeverity(parsed.data.severity),
+      status: normalizeStatus(parsed.data.status),
+      cvss: parseCvss(parsed.data.cvss),
+      engagement: nearest(folderOf(note.path), engagements),
+    })
   }
-  return out
+  return out.sort(compareFindings)
+}
+
+export function findingsFor(engagement, notes) {
+  return listFindings(notes).filter((finding) => finding.engagement?.folder === engagement.folder)
 }
 
 export function engagementFolderName(client, date) {

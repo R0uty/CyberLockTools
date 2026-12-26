@@ -125,6 +125,15 @@ describe('workspace edge cases', () => {
     const tabs = [{ kind: 'report' }, { kind: 'report', engagementId: 4 }, { kind: 'report', engagementId: 'e1' }]
     expect(load({ vaultId: null, tabs, activeKey: null }).tabs.map(tabKey)).toEqual(['report:e1'])
   })
+  it('keeps one findings tab, through a reload and a vault switch', () => {
+    const tab = { kind: 'findings' }
+    let s = workspaceReducer(initialWorkspace, { type: 'open', tab })
+    s = workspaceReducer(s, { type: 'open', tab })
+    s = workspaceReducer(s, { type: 'setVault', vaultId: 'v2' })
+    s = workspaceReducer(s, { type: 'pruneNotes', existingIds: [] })
+    expect(loadWorkspace(() => JSON.stringify(s))).toEqual({ vaultId: 'v2', tabs: [tab], activeKey: 'findings' })
+  })
+
   describe('graph tab', () => {
     const g = focusId => ({ kind: 'graph', focusId })
     const saved = tabs => ({ vaultId: 'v', tabs, activeKey: null })

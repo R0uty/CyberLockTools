@@ -34,6 +34,7 @@ import '../styles/shell/safety.css'
 
 const ReportView = lazy(() => import('../report/ReportView.jsx'))
 const SearchPanel = lazy(() => import('./SearchPanel.jsx'))
+const FindingsView = lazy(() => import('../report/FindingsView.jsx'))
 const GraphView = lazy(() => import('../graph/GraphView.jsx'))
 const BackupDialog = lazy(() => import('../backup/BackupDialog.jsx'))
 const ImportDialog = lazy(() => import('../import/ImportDialog.jsx'))
@@ -211,6 +212,8 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
         result[key] = tab.title
       } else if (tab.kind === 'graph') {
         result[key] = 'Graph'
+      } else if (tab.kind === 'findings') {
+        result[key] = 'Findings'
       } else {
         result[key] = VIEW_LABELS[tab.view] ?? tab.view
       }
@@ -239,6 +242,13 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
     if (activeTab?.kind === 'graph') return openTab(activeTab)
     openTab({ kind: 'graph', focusId: activeTab?.kind === 'note' ? activeTab.noteId : null })
   }
+
+  const openFindings = () => openTab({ kind: 'findings' })
+
+  // Kept here so they survive opening a finding and coming back; never stored, since an
+  // engagement's folder names the client. They belong to one vault.
+  const [findingFilters, setFindingFilters] = useState(null)
+  const vaultFindingFilters = findingFilters?.vaultId === vaultId ? findingFilters : undefined
 
   const openToolBySlug = useCallback((slug) => {
     const title = titleForSlug(slug)
@@ -538,6 +548,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
     else if (run.type === 'theme') setTheme(run.theme)
     else if (run.type === 'search') openSearch()
     else if (run.type === 'graph') openGraph()
+    else if (run.type === 'findings') openFindings()
     else if (run.type === 'backup') setBackupMode('backup')
     else if (run.type === 'restore') setBackupMode('restore')
     else if (run.type === 'export') setBackupMode('export')
@@ -839,6 +850,16 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
                 Graph
               </button>
             </li>
+            <li>
+              <button
+                type="button"
+                className={`rb-library__item${activeTab?.kind === 'findings' ? ' is-active' : ''}`}
+                disabled={!vaultId}
+                onClick={openFindings}
+              >
+                Findings
+              </button>
+            </li>
             {LIBRARY.map((view) => (
               <li key={view}>
                 <button
@@ -946,7 +967,24 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
                   </Suspense>
                 )
               ) : null}
-              {activeTab.kind !== 'note' && activeTab.kind !== 'report' && activeTab.kind !== 'graph' ? (
+              {activeTab.kind === 'findings' ? (
+                vaults === null || notesLoading ? (
+                  <p className="rb-main__placeholder" role="status">Loading findings…</p>
+                ) : notesError ? (
+                  <p className="rb-main__placeholder">The notes could not be loaded, so findings cannot be listed</p>
+                ) : (
+                  <Suspense fallback={<p className="rb-main__placeholder" role="status">Loading findings…</p>}>
+                    <FindingsView
+                      notes={notes}
+                      filters={vaultFindingFilters}
+                      onFiltersChange={(filters) => setFindingFilters({ ...filters, vaultId })}
+                      onOpenNote={openNote}
+                      onOpenReport={(engagementId) => openTab({ kind: 'report', engagementId })}
+                    />
+                  </Suspense>
+                )
+              ) : null}
+              {activeTab.kind !== 'note' && activeTab.kind !== 'report' && activeTab.kind !== 'graph' && activeTab.kind !== 'findings' ? (
                 <LegacyView tab={activeTab} onOpenTab={openTab} onNewFlowNote={createFlowNote} />
               ) : null}
             </TabErrorBoundary>

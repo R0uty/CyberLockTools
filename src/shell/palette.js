@@ -40,6 +40,7 @@ export function buildCommands({ notes, canInsert, hasVault = false, encrypted = 
   }
   if (hasVault) {
     commands.push({ id: 'action:graph', label: 'Open graph', group: 'Navigate', run: { type: 'graph' } })
+    commands.push({ id: 'action:findings', label: 'Open findings', group: 'Navigate', run: { type: 'findings' } })
   }
   if (hasVault) {
     commands.push({ id: 'action:search', label: 'Search notes', group: 'Search', run: { type: 'search' } })

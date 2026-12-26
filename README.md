@@ -65,6 +65,10 @@ Paste or drop a screenshot into a note, or use **Add image** above it. PNG, JPEG
 
 **New engagement** (left column or palette) asks for a client name and creates `<Client> <YYYY-MM>/Engagement.md` with the report fields (client, title, tester, dates, scope) in its frontmatter. **New finding** adds a `New finding.md` note to the engagement of the open note, with severity, status, affected and CVSS fields and the standard sections. **Open report** (palette or the button on an engagement note) opens a Report tab that assembles the engagement and its findings, sorted by severity, into one document: **Print / Save as PDF** uses the browser's print dialog, and **Download Markdown** saves a `.md` file. Sections other than the report's own — like Notes — stay in the vault and never go into the report. Everything is built in the browser from your notes, and nothing is uploaded.
 
+### Findings overview
+
+**Findings** (left column, or **Open findings** in the palette) lists every finding in the open vault, worst first, with its severity, status, engagement, affected and CVSS. Click a severity count to see only those, or choose a status or an engagement; click a finding to open its note. False positives are hidden until you choose them. Findings outside any engagement, without a valid severity, or with fields that cannot be read are listed too, so nothing goes missing from a report unnoticed.
+
 ### Command palette
 
 Press **Ctrl K** (**⌘ K** on macOS) anywhere, including inside the editor, to open the command palette. Type to filter, use the arrow keys to move, Enter to run, and Escape or Ctrl/⌘ K again to close it. From the palette you can:
@@ -72,6 +76,7 @@ Press **Ctrl K** (**⌘ K** on macOS) anywhere, including inside the editor, to 
 - open a note, a tool or a Library view
 - insert a tool block at the cursor in the open note (`Insert <tool> block`)
 - create a new note, an engagement or a finding, or open an engagement's report
+- open the findings overview or the graph
 
 ## What's inside
 

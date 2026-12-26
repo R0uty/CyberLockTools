@@ -7,12 +7,10 @@ import {
   SEVERITY_LABELS,
   STATUS_LABELS,
   engagementProblems,
+  fieldValue,
   findingsFor,
   formatDate,
   localIsoDate,
-  normalizeSeverity,
-  normalizeStatus,
-  parseCvss,
 } from '../vault/engagement.js'
 import { WIKILINK, resolveLink } from '../vault/links.js'
 import { imageNameFromHref } from '../vault/images.js'
@@ -425,14 +423,6 @@ function anchorsFor(leadHeadings, body, targets) {
 
 // ---------- fields ----------
 
-function fieldValue(value) {
-  if (value === undefined || value === null) return ''
-  if (value instanceof Date) return formatDate(value)
-  if (Array.isArray(value)) return value.map(fieldValue).filter((v) => v !== '').join(', ')
-  if (typeof value === 'object') return JSON.stringify(value)
-  return String(value).trim()
-}
-
 const listOf = (value) =>
   (Array.isArray(value) ? value : [value]).map(fieldValue).filter((v) => v !== '')
 
@@ -459,30 +449,19 @@ export function buildReport({ engagement, notes, today = new Date() }) {
   const data = front.data
   if (front.error) warn(engagementNote.id, 'Engagement: frontmatter could not be read')
 
-  // Findings: sort and number before rendering, so links can name them.
+  // Findings: number before rendering, so links can name them.
   let falsePositives = 0
   const included = []
-  for (const { note, data: fdata, error } of findingsFor(engagement, notes)) {
-    const status = normalizeStatus(fdata.status)
+  for (const finding of findingsFor(engagement, notes)) {
+    const { note, title, severity, status, error } = finding
     if (status === 'false-positive') {
       falsePositives++
       continue
     }
-    const title = titleFromPath(note.path)
-    const severity = normalizeSeverity(fdata.severity)
-    const cvss = parseCvss(fdata.cvss)
     if (error) warn(note.id, `"${title}": frontmatter could not be read`)
     else if (!severity) warn(note.id, `"${title}": no valid severity`)
-    included.push({ note, data: fdata, title, severity, status, cvss })
+    included.push({ ...finding })
   }
-  const rank = (f) => (f.severity ? SEVERITIES.indexOf(f.severity) : SEVERITIES.length)
-  included.sort(
-    (a, b) =>
-      rank(a) - rank(b) ||
-      (b.cvss.score ?? -1) - (a.cvss.score ?? -1) ||
-      a.title.localeCompare(b.title) ||
-      (a.note.path < b.note.path ? -1 : a.note.path > b.note.path ? 1 : 0),
-  )
   included.forEach((f, i) => {
     f.id = `F-${String(i + 1).padStart(2, '0')}`
   })

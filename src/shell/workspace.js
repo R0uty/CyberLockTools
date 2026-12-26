@@ -12,6 +12,7 @@ export function tabKey(tab) {
   if (tab.kind === 'view') return `view:${tab.view}`
   if (tab.kind === 'report') return `report:${tab.engagementId}`
   if (tab.kind === 'graph') return 'graph'
+  if (tab.kind === 'findings') return 'findings'
   return `tool:${tab.title}`
 }
 
@@ -21,6 +22,7 @@ function isValidTab(tab) {
   if (tab.kind === 'view') return VIEWS.includes(tab.view)
   if (tab.kind === 'report') return typeof tab.engagementId === 'string'
   if (tab.kind === 'tool') return typeof tab.title === 'string'
+  if (tab.kind === 'findings') return true
   if (tab.kind === 'graph') {
     if (tab.scope !== undefined && !GRAPH_SCOPES.includes(tab.scope)) return false
     return tab.focusId === null || typeof tab.focusId === 'string'

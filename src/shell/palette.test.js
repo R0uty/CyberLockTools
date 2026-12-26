@@ -67,6 +67,12 @@ describe('buildCommands', () => {
     expect(found({ canLock: false, encrypted: true })).toEqual([])
   })
 
+  it('lists Open findings only when a vault is open', () => {
+    const found = (hasVault) => buildCommands({ notes, canInsert: false, hasVault }).filter((c) => c.id === 'action:findings')
+    expect(found(true).map((c) => c.run)).toEqual([{ type: 'findings' }])
+    expect(found(false)).toEqual([])
+  })
+
   it('lists Open graph only when a vault is open', () => {
     const found = (opts) => buildCommands({ notes, canInsert: false, ...opts }).filter((c) => c.id === 'action:graph')
     expect(found({ hasVault: true })).toEqual([{ id: 'action:graph', label: 'Open graph', group: 'Navigate', run: { type: 'graph' } }])
