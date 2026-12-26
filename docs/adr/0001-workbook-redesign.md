@@ -33,7 +33,7 @@ Rebuild the app shell as a **local-first vault**:
 
 - Notes are Markdown with YAML frontmatter, stored in the browser (SQLite-WASM on OPFS, with FTS5 for search). They export to a plain folder of `.md` files that opens in Obsidian.
 - Tools become **live blocks**: a fenced block such as ` ```tool:jwt ` renders the JWT debugger inline. Its input and output are saved in the note. Every tool is also reachable from a command palette (Ctrl/⌘ K).
-- Accounts arrive in a later phase **only to sync and share**. Sync is end-to-end encrypted: the server stores ciphertext plus the minimum metadata needed to route it. Tools never call the server, logged in or not.
+- Accounts arrive in a later phase **only to sync and share**. Sync is end-to-end encrypted: the server stores ciphertext plus the minimum metadata needed to route it. Tools never call the server, logged in or not. *(Exception, 2026-12-26: the owner may keep notes readable on their own home server, behind a password. See [`deploy`](../../deploy/README.md) and `docs/superpowers/specs/2026-12-26-rootbook-server-storage-design.md`. It is off until set up there, and the browser stays the default.)*
 
 **Update 2026-12-08:** phase 0 ships IndexedDB as the local store. SQLite-WASM on OPFS (and FTS5 search) moves to phase 2, behind the same `VaultStore` interface, so the shell and notes do not change when the store does.
 

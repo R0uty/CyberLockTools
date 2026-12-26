@@ -4,7 +4,7 @@ import '../styles/shell/backup.css'
 import '../styles/shell/imageEditor.css'
 
 const FOCUSABLE = 'input, button, canvas, [tabindex]:not([tabindex="-1"])'
-const NOT_FOUND = 'This image is not stored in this browser.'
+const NOT_FOUND = 'This image is not stored in this vault.'
 const NOT_OPENED = 'This image could not be opened.'
 
 function loadPicture(url) {

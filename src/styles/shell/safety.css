@@ -122,3 +122,38 @@
   padding-top: 14px;
   border-top: 1px solid var(--rule);
 }
+
+/* Where the notes are kept: only on a home server that keeps notes. */
+.rb-shell .rb-place {
+  margin-top: 10px;
+}
+
+.rb-shell .rb-place__choice {
+  display: block;
+  font-size: var(--text-small);
+  color: var(--ink-faint);
+}
+
+.rb-shell .rb-place__choice select {
+  display: block;
+  width: 100%;
+  min-height: 32px;
+  margin-top: 4px;
+  padding: 0 8px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--field);
+  border: 1px solid var(--rule-control);
+  border-radius: 2px;
+}
+
+.rb-shell .rb-place__choice select:focus-visible {
+  outline: 2px solid var(--lapis);
+  outline-offset: 2px;
+}
+
+.rb-shell .rb-place__hint {
+  margin: 4px 0 0;
+  font-size: var(--text-small);
+  color: var(--ink-faint);
+}

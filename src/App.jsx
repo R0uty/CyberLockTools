@@ -1,19 +1,15 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import Shell from './shell/Shell.jsx'
 import UnlockScreen from './shell/UnlockScreen.jsx'
+import ServerSignIn from './shell/ServerSignIn.jsx'
 import FeedbackToast from './components/FeedbackToast'
 import { openVaultStore } from './vault/indexedDbStore.js'
+import { createServerStore } from './vault/serverStore.js'
+import { notesPlace, serverKey, setNotesPlace } from './vault/storagePlace.js'
+import { WELCOME_BROWSER } from './vault/welcome.js'
 import { createNote } from './vault/note.js'
 import { onLockChange } from './vault/lockSession.js'
 import { reloadPage } from './utils/reloadPage.js'
-
-const WELCOME_INTRO = `# Welcome to Rootbook
-
-Rootbook is a workbook for security notes. A few things to know:
-
-- **Your notes stay in this browser.** They are stored on this device and are never sent anywhere. Clearing site data removes them.
-- **The Library holds every tool.** Open the Tools, guides and skills from the Library list in the left pane.
-`
 
 // The vault older versions filled with the classic Lab Notes screen's cases. Nothing is imported
 // into it any more, but a browser that already has it keeps it, and it is not the user's own.
@@ -23,11 +19,14 @@ const WELCOME_IMPORT = `- **Your Lab Notes cases were imported into "Lab Notes (
 `
 
 function welcomeBody(includeImport) {
-  return includeImport ? WELCOME_INTRO + WELCOME_IMPORT : WELCOME_INTRO
+  return includeImport ? WELCOME_BROWSER + WELCOME_IMPORT : WELCOME_BROWSER
 }
 
 // The rest of boot, once the store is open (and unlocked when the vault lock is on).
 async function bootVault(store) {
+  // The server makes its own first vault.
+  if (store.kind === 'server') return { store, lockMode: null }
+
   // Every user gets a personal vault to start in, even one who only has the Lab Notes vault.
   const before = await store.listVaults()
   const myVault = before.some((v) => v.id !== LAB_NOTES_VAULT_ID)
@@ -47,11 +46,16 @@ async function bootVault(store) {
   return { store, lockMode }
 }
 
-export default function App({ openStore = openVaultStore, reload = reloadPage }) {
+// The store of the place this browser chose.
+const openChosenStore = () => (notesPlace() === 'server' ? createServerStore() : openVaultStore())
+
+export default function App({ openStore = openChosenStore, reload = reloadPage }) {
   const [boot, setBoot] = useState(null)
   const [bootError, setBootError] = useState(null)
   // The locked handle while the unlock screen shows; dropped once unlocked.
   const [locked, setLocked] = useState(null)
+  // The server store while its sign-in screen shows.
+  const [signedOut, setSignedOut] = useState(null)
   const startedRef = useRef(false)
 
   const finishBoot = useCallback((store) => {
@@ -71,6 +75,7 @@ export default function App({ openStore = openVaultStore, reload = reloadPage })
       .then(
         (opened) => {
           if (opened?.kind === 'locked') setLocked(opened)
+          else if (opened?.kind === 'server' && !serverKey.read()) setSignedOut(opened)
           else finishBoot(opened)
         },
         // DB_BLOCKED carries the message to show.
@@ -96,11 +101,27 @@ export default function App({ openStore = openVaultStore, reload = reloadPage })
     finishBoot(store)
   }, [finishBoot])
 
+  const useBrowser = () => {
+    setNotesPlace('browser')
+    reload()
+  }
+
   let content
   if (bootError) {
     content = <p role="alert" className="rb-boot">{bootError}</p>
   } else if (locked) {
     content = <UnlockScreen handle={locked} onUnlocked={onUnlocked} />
+  } else if (signedOut) {
+    content = (
+      <ServerSignIn
+        store={signedOut}
+        onSignedIn={() => {
+          setSignedOut(null)
+          finishBoot(signedOut)
+        }}
+        onUseBrowser={useBrowser}
+      />
+    )
   } else if (!boot) {
     content = <p role="status" className="rb-boot">Opening your vault…</p>
   } else {

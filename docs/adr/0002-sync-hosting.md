@@ -25,7 +25,7 @@ What end-to-end encryption means for the server, and why it narrows the choice:
 
 **Confirmed by the owner on 2026-12-26:** one container serves both the static app and the sync API, from **one origin** (one scheme, name and port). One origin keeps the existing CSP (`connect-src 'self'`) working and avoids CORS.
 
-**Update, 2026-12-26: the app alone already runs there, over plain HTTP.** The owner asked for it on the home network without HTTPS. It is one container on port 3002 with no sync and no stored data (see [`deploy`](../../deploy/README.md)). It does not replace the decision below: passkeys and browser encryption need HTTPS, so sync as planned cannot run at that address. Whether to move to HTTPS for sync is the owner's call.
+**Update, 2026-12-26: the app alone already runs there, over plain HTTP.** The owner asked for it on the home network without HTTPS. It is one container on port 3002 (see [`deploy`](../../deploy/README.md)). The owner then chose an option to keep notes there too, in SQLite behind a password, **readable by the server and not encrypted on the way**. That is a deliberate departure from "the server never decrypts notes", for one owner at home; encrypted sync stays the better answer for confidential client work. It does not replace the decision below: passkeys and browser encryption need HTTPS, so sync as planned cannot run at that address. Whether to move to HTTPS for sync is the owner's call.
 
 ## Decision
 

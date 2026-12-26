@@ -29,6 +29,9 @@ export function useNoteSaves({ store, vault, activeNoteIdRef }) {
   // `noteId:rev` (or `noteId:deleted`) → the conflict copy made for that stored version.
   const conflictCopiesRef = useRef(new Map())
 
+  // Who else may have changed a note.
+  const elsewhere = store.kind === 'server' ? 'on another device or tab' : 'in another tab'
+
   const updateDrafts = (change) => {
     draftsRef.current = change(draftsRef.current)
     setDrafts(draftsRef.current)
@@ -80,7 +83,7 @@ export function useNoteSaves({ store, vault, activeNoteIdRef }) {
     conflictCopiesRef.current.set(key, copy)
     const copyTitle = titleFromPath(copy.path)
     const what = stored ? 'changed' : 'deleted'
-    showFeedback(`“${titleFromPath(note.path)}” was ${what} in another tab. Your version was saved as “${copyTitle}”.`, 'error', 8000)
+    showFeedback(`“${titleFromPath(note.path)}” was ${what} ${elsewhere}. Your version was saved as “${copyTitle}”.`, 'error', 8000)
     return result(copyTitle)
   }
 
@@ -201,5 +204,5 @@ export function useNoteSaves({ store, vault, activeNoteIdRef }) {
     }
   }
 
-  return { drafts, flushRef, keepUnsaved, forgetDraft, saveNote, renameNote, editNote, settleSaves }
+  return { drafts, flushRef, keepUnsaved, forgetDraft, saveNote, renameNote, editNote, settleSaves, saveDrafts }
 }

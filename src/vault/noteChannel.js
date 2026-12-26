@@ -6,7 +6,7 @@ const MESSAGE = 'notes'
 const VAULTS_MESSAGE = 'vaults'
 
 /** @returns {{ announce: (vaultId: string) => void, subscribe: (fn: (vaultId: string) => void) => () => void,
- *   announceVaults: () => void, subscribeVaults: (fn: () => void) => () => void }} */
+ *   receive: (vaultId: string) => void, announceVaults: () => void, subscribeVaults: (fn: () => void) => () => void }} */
 export function createNoteChannel() {
   const Channel = typeof globalThis.BroadcastChannel === 'function' ? globalThis.BroadcastChannel : null
   const listeners = new Set()
@@ -32,6 +32,10 @@ export function createNoteChannel() {
       open()
       listeners.add(fn)
       return () => listeners.delete(fn)
+    },
+    /** Another device changed the vault: tells this tab only. Each tab watches the server itself. */
+    receive(vaultId) {
+      for (const listener of [...listeners]) listener(vaultId)
     },
     announceVaults() {
       open()?.postMessage({ type: VAULTS_MESSAGE })

@@ -1,4 +1,4 @@
-# Rootbook for a home server: the built app (npm run build) and a small file server.
+# Rootbook for a home server: the built app (npm run build) and its server (npm run build:server).
 # Only Node itself and the libraries it needs are taken from node:22; there is no shell.
 FROM node:22 AS node
 RUN mkdir -p /out && ldd /usr/local/bin/node | grep -oE '/[^ ]+' | sort -u | xargs -I{} cp -L --parents {} /out
@@ -6,8 +6,10 @@ RUN mkdir -p /out && ldd /usr/local/bin/node | grep -oE '/[^ ]+' | sort -u | xar
 FROM scratch
 COPY --from=node /out/ /
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
-COPY deploy/server.js deploy/package.json /app/
+COPY dist-server/server.js deploy/package.json /app/
 COPY dist /app/dist
+# Only the SQLite notice, which would show in the middle of the password prompt.
+ENV NODE_OPTIONS=--disable-warning=ExperimentalWarning
 USER 1000:1000
 ENV PORT=3002
 EXPOSE 3002

@@ -1,7 +1,7 @@
 # Notes on the home server
 
 **Date:** 2026-12-26
-**Status:** draft, waiting for the owner's approval. Nothing is built.
+**Status:** approved by the owner and built, 2026-12-26.
 
 ## Why
 

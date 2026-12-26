@@ -1,4 +1,4 @@
 *
 !dist
-!deploy/server.js
+!dist-server/server.js
 !deploy/package.json

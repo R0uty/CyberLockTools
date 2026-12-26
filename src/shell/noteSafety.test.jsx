@@ -118,7 +118,7 @@ describe('history', () => {
     expect((await screen.findByLabelText(/^Text from/)).value).toBe('first')
     await click('Restore this version')
     await waitFor(async () => expect((await store.getNote(note.id)).body).toBe('first'))
-    expect(getEditorText('Note text')).toBe('first')
+    await waitFor(() => expect(getEditorText('Note text')).toBe('first'))
     expect((await store.listVersions(note.id)).entries.map((e) => e.note.body)).toEqual(['unsaved third', 'first'])
   })
 

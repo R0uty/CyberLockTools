@@ -3,6 +3,7 @@ import { createNote as buildNote } from '../vault/note.js'
 import { renameLinks } from '../vault/links.js'
 import { sharedNoteChannel } from '../vault/noteChannel.js'
 import { byPath } from '../vault/store.js'
+import { isAway } from '../vault/serverStore.js'
 
 const UNTITLED = 'Untitled'
 
@@ -52,7 +53,10 @@ export function useVault(store, vaultId, { channel = sharedNoteChannel() } = {})
         },
         (err) => {
           if (isLatest()) {
-            setState({ vaultId, notes: [], error: err?.message || 'Could not load notes' })
+            // While the home server is away, the notes already read stay; watching it reads them again.
+            setState((prev) => (isAway(err) && prev.vaultId === vaultId && !prev.error
+              ? prev
+              : { vaultId, notes: [], error: err?.message || 'Could not load notes' }))
           }
           return []
         },

@@ -233,7 +233,7 @@ describe('the dialog', () => {
     const { rerender } = render(<NotePane note={note} {...props} />)
     await screen.findByLabelText('Note text')
     fireEvent.click(screen.getByRole('button', { name: 'Edit image' }))
-    expect((await screen.findByRole('alert')).textContent).toBe('This image is not stored in this browser.')
+    expect((await screen.findByRole('alert')).textContent).toBe('This image is not stored in this vault.')
     expect(screen.getByRole('button', { name: 'Save image' }).disabled).toBe(true)
     rerender(<NotePane note={{ ...note, id: 'n2', body: 'text' }} {...props} />)
     expect(screen.queryByRole('dialog')).toBeNull()

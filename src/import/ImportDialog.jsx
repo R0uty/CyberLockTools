@@ -142,7 +142,7 @@ export default function ImportDialog({ store, vault, folders, defaultFolder = ''
   } else {
     body = (
       <>
-        <p className="rb-backup__hint">Files are read in this browser and never sent anywhere. You see what was found before anything is saved.</p>
+        <p className="rb-backup__hint">{store.kind === 'server' ? 'Files are read in this browser. What you import is saved on your home server.' : 'Files are read in this browser and never sent anywhere.'} You see what was found before anything is saved.</p>
         <label className="rb-backup__field">
           <span>Folder of Markdown notes, such as an Obsidian vault</span>
           <input type="file" webkitdirectory="" multiple onChange={chooseFolder} disabled={Boolean(busy)} />

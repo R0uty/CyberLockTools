@@ -28,22 +28,22 @@ export function backupFileName(date = new Date()) {
   return `Rootbook backup ${day}.rootbook`
 }
 
-export function restoredVaultName(name, existingNames) {
+export function restoredVaultName(name, existingNames, word = 'restored') {
   const base = typeof name === 'string' ? name.trim() : ''
   if (!base) return FALLBACK_NAME
   const taken = new Set(existingNames)
   if (!taken.has(base)) return base
-  let candidate = `${base} (restored)`
-  for (let n = 2; taken.has(candidate); n += 1) candidate = `${base} (restored ${n})`
+  let candidate = `${base} (${word})`
+  for (let n = 2; taken.has(candidate); n += 1) candidate = `${base} (${word} ${n})`
   return candidate
 }
 
-export async function restoreBackup(store, payload) {
+export async function restoreBackup(store, payload, { word } = {}) {
   const source = isObject(payload) ? payload : {}
   const meta = isObject(source.vault) ? source.vault : {}
   const existing = await store.listVaults()
   const vault = await store.createVault({
-    name: restoredVaultName(meta.name, existing.map((v) => v.name)),
+    name: restoredVaultName(meta.name, existing.map((v) => v.name), word),
     kind: KINDS.includes(meta.kind) ? meta.kind : 'personal',
   })
 

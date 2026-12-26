@@ -22,6 +22,21 @@ The tools themselves, the flows and the reference library are public and need no
 | Someone who copies the browser profile or the disk while Rootbook is closed or locked | Read IndexedDB offline, try passphrases at their own pace | With the vault lock on, they see ciphertext and the shape of the data, plus anything written before the lock that the browser has not yet compacted, and non-secret settings (the auto-lock time, the key derivation settings). With it off, everything. | Same | Same |
 | The user forgetting their passphrase | | n/a | **Not defended, by design.** No recovery: the data in that file is gone. The app says this before the first backup. | Needs a recovery design (recovery key or second device) before 3b ships |
 
+## Notes kept on the home server (optional, 2026-12-26)
+
+Off until the owner sets a password on the server, and then chosen per browser. Rootbook is served there over plain HTTP, so the promises above do not hold for these notes:
+
+| Who | Can do |
+|---|---|
+| Someone who can capture traffic on the home network | **Not defended.** Reads the password, the session key and the notes, and can change the app on its way to a browser. |
+| Anyone with access to the server or a copy of its `data` folder | **Not defended.** Notes, images, trash, history and 14 nightly copies are readable files. The password and session keys are stored only as hashes. |
+| Someone else on the home network, without the password | Every request needs a session key. The password is at least 12 characters, stored with scrypt, checked one at a time, and wrong tries wait longer and longer. |
+| Another website open in the same browser | The key is not a cookie, so the browser never adds it by itself; requests must be JSON, and no other origin is allowed. |
+| Another service on the same server | Never receives the key: a cookie would be sent to every port of the address, this key is not. |
+| Someone at the owner's unlocked browser | Not defended, as above. The session key is in `localStorage` until signing out, 30 days without use, or a new password. |
+
+Deleted notes stay in the nightly copies for up to 14 more days. The copies are on the same disk as the notes.
+
 ## Decisions that follow
 
 - **Encryption happens in the browser, with WebCrypto only.** No home-grown ciphers, and not `crypto-js` (already a dependency for the hash tools, but it is not a vetted AEAD and not constant-time). AES-256-GCM with a fresh random 96-bit IV for every encryption.
@@ -31,7 +46,7 @@ The tools themselves, the flows and the reference library are public and need no
 - **A wrong passphrase and a damaged file give the same message.** AES-GCM cannot tell them apart, and we do not try.
 - **Restoring never overwrites.** A backup always restores as a new vault with new ids, so a bad or hostile file cannot replace work the user already has.
 - **The Markdown export is plain text, and says so.** Export as Markdown exists so leaving Rootbook is easy (ADR-0001). It downloads an unencrypted `.zip`, even with the lock on; the dialog says the file is not encrypted before anything is written. Its file name, like the backup's, carries only the date.
-- **Keys are not stored.** Neither the passphrase nor the derived key is written to IndexedDB, localStorage or the file; both are dropped when the dialog closes.
+- **Keys are not stored.** (The home server's session key above is not an encryption key.) Neither the passphrase nor the derived key is written to IndexedDB, localStorage or the file; both are dropped when the dialog closes.
 
 ## Known gaps, accepted for now
 

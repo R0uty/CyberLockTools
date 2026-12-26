@@ -4,6 +4,7 @@ import { sanitizeFileName, titleFromPath } from '../vault/note.js'
 import { findEngagements, noteType } from '../vault/engagement.js'
 import { IMAGE_ACCEPT, addImage, imageMarkdown, imageNamesIn, imageNearLine } from '../vault/images.js'
 import { KEEP_DAYS } from '../vault/kept.js'
+import { isAway, outlivesPage } from '../vault/serverStore.js'
 import { useNoteImages } from './useNoteImages.js'
 import '../styles/shell/shell.css'
 
@@ -50,6 +51,8 @@ function notSaved(err) {
 
 export default function NotePane({
   note, store, draft, draftRev, onSave, onRename, onDelete, onUnsaved, editorApiRef, onOpenTool, onOpenLink, onOpenReport, linkExists, linkNotes, autosaveMs = 400, reveal, onRevealed, onCursorLine,
+  // Above 0 for notes kept on a server: how often text it did not take is sent again.
+  retryMs = 0,
   // Deletes an image this note no longer uses; resolves true once it is gone, false when kept.
   onDropImage,
   // Shows a message outside this pane, for when its note is no longer open.
@@ -112,10 +115,13 @@ export default function NotePane({
   const onSaveRef = useRef(onSave)
   const onUnsavedRef = useRef(onUnsaved)
   const autosaveRef = useRef(autosaveMs)
+  const retryRef = useRef(retryMs)
   const busyRef = useRef(false)
   // The open note's session. Work that started under another session must not touch this one.
   const sessionRef = useRef(null)
   const savingRef = useRef(null)
+  // Whether the last save of the open note failed.
+  const failedRef = useRef(false)
   const renamingRef = useRef(null)
 
   useEffect(() => {
@@ -152,6 +158,7 @@ export default function NotePane({
     onSaveRef.current = onSave
     onUnsavedRef.current = onUnsaved
     autosaveRef.current = autosaveMs
+    retryRef.current = retryMs
   })
 
   const reportUnsaved = (target, text, err) => {
@@ -175,6 +182,7 @@ export default function NotePane({
       const target = noteRef.current
       try {
         const saved = await onSaveRef.current({ ...target, body: pending.body, rev: session.rev }, ...saveOptions(pending))
+        failedRef.current = false
         if (saved?.conflict) {
           // Kept as a copy; the stored version is shown once nothing else is pending.
           if (sessionRef.current === session) setStatus(CONFLICT_SAVED)
@@ -184,8 +192,13 @@ export default function NotePane({
         }
       } catch (err) {
         if (sessionRef.current === session) {
+          failedRef.current = true
           if (!pendingRef.current) pendingRef.current = pending
           setStatus(notSaved(err))
+          if (retryRef.current > 0 && isAway(err)) {
+            clearTimeout(timerRef.current)
+            timerRef.current = setTimeout(() => flushRef.current(), retryRef.current)
+          }
         } else if (!session.handedOff) {
           // The note was closed while this save ran, and no newer text was handed off after it.
           reportUnsaved({ ...target, rev: session.rev }, pending.body, err)
@@ -312,11 +325,20 @@ export default function NotePane({
     const onVisibility = () => {
       if (document.visibilityState === 'hidden') flushNow()
     }
+    // A server may not get the text before the page is gone: ask first when that is likely.
+    const onBeforeUnload = (event) => {
+      if (retryRef.current === 0) return
+      const behind = pendingRef.current && (savingRef.current || failedRef.current)
+      const large = (pendingRef.current || savingRef.current) && !outlivesPage(bodyRef.current)
+      if (behind || large) event.preventDefault()
+    }
     document.addEventListener('visibilitychange', onVisibility)
     window.addEventListener('pagehide', flushNow)
+    window.addEventListener('beforeunload', onBeforeUnload)
     return () => {
       document.removeEventListener('visibilitychange', onVisibility)
       window.removeEventListener('pagehide', flushNow)
+      window.removeEventListener('beforeunload', onBeforeUnload)
     }
   }, [])
 

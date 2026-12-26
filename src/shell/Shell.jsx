@@ -30,6 +30,8 @@ import { titleForSlug } from '../blocks/toolSlugs.js'
 import { showFeedback } from '../utils/feedback'
 import { canEncrypt } from '../utils/browserCrypto.js'
 import { reloadPage } from '../utils/reloadPage.js'
+import { isAway } from '../vault/serverStore.js'
+import NotesPlace from './NotesPlace.jsx'
 import '../styles/shell/shell.css'
 import '../styles/shell/safety.css'
 
@@ -55,6 +57,9 @@ function errorText(err, fallback) {
 
 // How long locking waits for saves before it gives up.
 const DAMAGED = 'Some notes could not be decrypted and are hidden.'
+
+// How often text the home server did not take is sent again.
+const RETRY_MS = 3000
 
 export default function Shell({ store, storageKind, reload = reloadPage, initialLockMode = null }) {
   const [workspace, dispatch] = useReducer(workspaceReducer, undefined, () => loadWorkspace())
@@ -94,15 +99,19 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
   const [cursor, setCursor] = useState(null)
   const revealNonceRef = useRef(0)
 
+  const vaultsReadRef = useRef(false)
   const loadVaults = useCallback(() => (
     Promise.resolve()
       .then(() => store.listVaults())
       .then(
         (list) => {
+          vaultsReadRef.current = true
           setVaults([...list].sort(byCreatedAt))
           setVaultsError(null)
         },
         (err) => {
+          // While the home server is away, the vaults already read stay.
+          if (isAway(err) && vaultsReadRef.current) return
           setVaults([])
           setVaultsError(errorText(err, 'Could not load vaults'))
         },
@@ -148,8 +157,8 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
     const last = lastVaultRef.current
     lastVaultRef.current = openVault
     if (!last || vaultsError || last.id === deletedHereRef.current || vaults.some((item) => item.id === last.id)) return
-    showFeedback(`The vault “${last.name}” was deleted in another tab.`, 'error', 8000)
-  }, [openVault, vaults, vaultsError])
+    showFeedback(`The vault “${last.name}” was deleted ${store.kind === 'server' ? 'on another device or tab' : 'in another tab'}.`, 'error', 8000)
+  }, [openVault, vaults, vaultsError, store])
 
   const vault = useVault(store, vaultId)
   const { notes, loading: notesLoading, error: notesError } = vault
@@ -165,6 +174,36 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
 
   const reminder = useBackupReminder({ store, vaultId, notes, enabled: storageKind === 'indexeddb' })
   const { refused: mayBeCleared, askAfterSave } = usePersistentStorage(storageKind === 'indexeddb')
+
+  // What other devices change on the home server.
+  const onServer = storageKind === 'server'
+  const [backupFailed, setBackupFailed] = useState(false)
+  useEffect(() => {
+    if (typeof store.watch !== 'function') return undefined
+    return store.watch({
+      onVault: (id) => sharedNoteChannel().receive(id),
+      onVaults: loadVaults,
+      onInfo: (info) => setBackupFailed(info.backupFailed),
+    })
+  }, [store, loadVaults])
+
+  // Text of closed notes that could not be saved while the server was away: try again, and
+  // ask before the page closes with it.
+  const unsavedDrafts = Object.keys(drafts).length > 0
+  const saveDraftsRef = useRef(null)
+  useEffect(() => {
+    saveDraftsRef.current = saves.saveDrafts
+  })
+  useEffect(() => {
+    if (!onServer || !unsavedDrafts) return undefined
+    const timer = setInterval(() => saveDraftsRef.current(), RETRY_MS)
+    const warn = (event) => event.preventDefault()
+    window.addEventListener('beforeunload', warn)
+    return () => {
+      clearInterval(timer)
+      window.removeEventListener('beforeunload', warn)
+    }
+  }, [onServer, unsavedDrafts])
 
   // Housekeeping, so a failure is left for the next start.
   useEffect(() => {
@@ -770,6 +809,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
             </div>
           )}
           {vaultsError && <p className="rb-error" role="alert">{vaultsError}</p>}
+          <NotesPlace store={store} vault={openVault} settleSaves={settleSaves} reload={reload} onError={setShellError} />
         </div>
 
         {vaultId && (
@@ -902,7 +942,9 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
               : mayBeCleared
               ? 'Notes are stored in this browser, which may clear them if space runs low. Back up regularly.'
               : 'Notes are stored in this browser'
-            : 'Notes are kept in memory only and are lost on reload'}
+            : onServer
+              ? `Notes are kept on your home server, unencrypted, with a nightly copy there.${backupFailed ? ' The last copy failed: see the server’s log.' : ''}`
+              : 'Notes are kept in memory only and are lost on reload'}
         </p>
       </nav>
 
@@ -948,6 +990,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
                   onDropImage={dropImage}
                   onNotice={setShellError}
                   onUnsaved={keepUnsaved}
+                  retryMs={onServer ? RETRY_MS : 0}
                   editorApiRef={editorApiRef}
                   flushRef={flushRef}
                   onOpenTool={openToolBySlug}
