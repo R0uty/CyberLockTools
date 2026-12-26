@@ -1,12 +1,13 @@
 /* @vitest-environment jsdom */
 import React from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { cleanup, configure, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import Shell from '../shell/Shell.jsx'
 import { createMemoryStore } from '../vault/store.js'
 import { createNote } from '../vault/note.js'
 import { findEngagements, listFindings } from '../vault/engagement.js'
 import { buildReport } from './buildReport.js'
+import { getEditorView } from '../editor/editorTestUtils.js'
 
 configure({ asyncUtilTimeout: 4000 })
 beforeEach(() => window.localStorage?.clear?.())
@@ -60,7 +61,7 @@ describe('the Findings tab', () => {
     render(<Shell store={store} storageKind="indexeddb" />)
     await screen.findByRole('tree', { name: 'Notes' })
     fireEvent.click(screen.getByRole('button', { name: 'Findings' }))
-    return { vault, other }
+    return { store, vault, other }
   }
   const titles = () => within(screen.getByRole('table')).getAllByRole('button').map((b) => b.textContent)
   const status = () => screen.getByLabelText('Status')
@@ -122,6 +123,91 @@ describe('the Findings tab', () => {
     await screen.findByRole('button', { name: 'Low one' })
     expect(status().value).toBe('')
     expect(titles()).toHaveLength(9)
+  })
+
+  const picker = (title) => screen.getByLabelText(`Status of ${title}`)
+  const pick = (title, value) => fireEvent.change(picker(title), { target: { value } })
+  const stored = async ({ store, vault }, title) => (await store.listNotes(vault.id)).filter((n) => n.path.includes(title))
+
+  it('changes a status, and keeps the row until a filter changes', async () => {
+    const ctx = await open()
+    await screen.findByRole('table')
+    pick('Scored', 'false-positive')
+    expect(picker('Scored').value).toBe('false-positive')
+    await screen.findByText('“Scored” is now false positive. It stays listed until you change a filter.')
+    expect((await stored(ctx, 'Scored'))[0].body).toBe(fields('severity: high\ncvss: 7.5\nstatus: false-positive'))
+    expect(titles()).toContain('Scored')
+    expect(screen.getByRole('button', { name: 'High 2' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'High 2' }))
+    expect(titles()).toEqual(['A high', 'B high'])
+    expect(text()).toContain('2 marked false positive are hidden')
+    expect(screen.queryByLabelText('Status of Broken')).toBeNull()
+  })
+
+  it('ends on the last of several quick choices', async () => {
+    const ctx = await open()
+    await screen.findByRole('table')
+    pick('Scored', 'fixed')
+    pick('Scored', 'accepted')
+    pick('Loose', 'fixed')
+    await screen.findByText('“Loose” is now fixed.')
+    expect(picker('Scored').value).toBe('accepted')
+    expect((await stored(ctx, 'Scored'))[0].body).toContain('status: accepted')
+  })
+
+  it('keeps text still being saved, without a conflict copy', async () => {
+    const ctx = await open()
+    fireEvent.click(await screen.findByRole('button', { name: 'Scored' }))
+    await screen.findByLabelText('Note text')
+    const { putNote } = ctx.store
+    ctx.store.putNote = async (...args) => {
+      await new Promise((resolve) => { setTimeout(resolve, 150) })
+      return putNote(...args)
+    }
+    const type = (insert) => act(async () => {
+      const view = getEditorView('Note text')
+      view.dispatch({ changes: { from: view.state.doc.length, insert } })
+    })
+    await type('first ')
+    // Leaves while that is saving and with newer text waiting.
+    await act(() => new Promise((resolve) => { setTimeout(resolve, 850) }))
+    await type('second')
+    fireEvent.click(screen.getByRole('tab', { name: 'Findings' }))
+    await screen.findByRole('table')
+    pick('Scored', 'fixed')
+    await screen.findByText('“Scored” is now fixed.')
+    const notes = await stored(ctx, 'Scored')
+    expect(notes).toHaveLength(1)
+    expect(notes[0].body).toMatch(/status: fixed[\s\S]*first second$/)
+  })
+
+  it('changes the newer text when another tab saved first', async () => {
+    const ctx = await open()
+    await screen.findByRole('table')
+    const { getNote } = ctx.store
+    let raced = false
+    ctx.store.getNote = async (id) => {
+      const note = await getNote(id)
+      if (!raced) {
+        raced = true
+        await ctx.store.putNote({ ...note, body: `${note.body}from another tab` })
+      }
+      return note
+    }
+    pick('Scored', 'fixed')
+    await screen.findByText('“Scored” is now fixed.')
+    const notes = await stored(ctx, 'Scored')
+    expect(notes).toHaveLength(1)
+    expect(notes[0].body).toMatch(/status: fixed[\s\S]*from another tab$/)
+  })
+
+  it('says why a change failed and shows the stored status again', async () => {
+    const ctx = await open()
+    await screen.findByRole('table')
+    ctx.store.putNote = async () => { throw new Error('disk full') }
+    pick('Scored', 'fixed')
+    expect((await screen.findByRole('alert')).textContent).toBe('Could not change the status of “Scored”: disk full')
+    await waitFor(() => expect(picker('Scored').value).toBe('open'))
   })
 
   it('says so when there is nothing to list', async () => {

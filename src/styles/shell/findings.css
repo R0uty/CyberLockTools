@@ -44,7 +44,8 @@
   color: var(--ink-soft);
 }
 
-.rb-shell .rb-findings__filters select {
+.rb-shell .rb-findings__filters select,
+.rb-shell .rb-findings__status select {
   min-height: 32px;
   max-width: min(22rem, 100%);
   padding: 0 8px;
@@ -60,6 +61,26 @@
   margin: 0;
   font-size: var(--text-small);
   color: var(--ink-soft);
+}
+
+/* Quieter than the filters: one sits in every row. */
+.rb-shell .rb-findings__status select {
+  min-height: 28px;
+  margin: -3px 0;
+  padding: 0 4px;
+  background: transparent;
+  border-color: var(--rule);
+}
+
+.rb-shell .rb-findings__status select:hover,
+.rb-shell .rb-findings__status select:focus {
+  background: var(--field);
+  border-color: var(--rule-control);
+}
+
+.rb-shell .rb-findings__message {
+  display: block;
+  color: var(--ink);
 }
 
 .rb-shell .rb-findings__scroll {
@@ -139,7 +160,8 @@
 .rb-shell .rb-findings__choice:focus-visible,
 .rb-shell .rb-findings__open:focus-visible,
 .rb-shell .rb-findings__scroll:focus-visible,
-.rb-shell .rb-findings__filters select:focus-visible {
+.rb-shell .rb-findings__filters select:focus-visible,
+.rb-shell .rb-findings__status select:focus-visible {
   outline: 2px solid var(--lapis);
   outline-offset: 2px;
 }

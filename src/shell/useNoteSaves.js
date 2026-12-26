@@ -24,6 +24,8 @@ export function useNoteSaves({ store, vault, activeNoteIdRef }) {
   const flushRef = useRef(null)
   // Saves and renames still running, including those of notes already closed.
   const writesRef = useRef(new Set())
+  // The last of the edits made by editNote, which run one after another; never rejects.
+  const editsRef = useRef(Promise.resolve())
   // `noteId:rev` (or `noteId:deleted`) → the conflict copy made for that stored version.
   const conflictCopiesRef = useRef(new Map())
 
@@ -100,6 +102,47 @@ export function useNoteSaves({ store, vault, activeNoteIdRef }) {
     Promise.resolve().then(() => vault.renameNote(note, path, new Set(Object.keys(draftsRef.current)))),
   )
 
+  // Waits until no save is running. A note closed in the middle of a save starts its last one
+  // only after that, hence the second look.
+  const savesDone = async () => {
+    const until = Date.now() + LOCK_WAIT_MS
+    let timer
+    const timeout = new Promise((resolve) => { timer = setTimeout(resolve, LOCK_WAIT_MS) })
+    try {
+      do {
+        await Promise.race([Promise.allSettled([...writesRef.current]), timeout])
+        await new Promise((resolve) => { setTimeout(resolve, 0) })
+        if (Date.now() >= until) throw new Error('other changes are still being saved. Try again in a moment.')
+      } while (writesRef.current.size > 0)
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+
+  // Changes the stored text of a note that is not open: `change(body)` returns the new text, or
+  // null when it cannot. One edit at a time, after every running save. A newer version from
+  // another tab is read again and changed instead, so this never makes a conflict copy.
+  const editNote = (noteId, change) => {
+    const edit = editsRef.current.then(async () => {
+      await savesDone()
+      if (noteId in draftsRef.current) throw new Error('it has text that is not saved yet. Open it first.')
+      for (let tries = 1; ; tries += 1) {
+        const note = await store.getNote(noteId)
+        if (!note) throw new Error('the note was deleted.')
+        const body = change(note.body)
+        if (body === null) throw new Error('its fields are written in a way Rootbook cannot change safely. Open the note and edit them there.')
+        if (body === note.body) return note
+        try {
+          return await vault.saveNote({ ...note, body })
+        } catch (err) {
+          if (err?.code !== 'CONFLICT' || tries >= 5) throw err
+        }
+      }
+    })
+    editsRef.current = edit.catch(() => {})
+    return edit
+  }
+
   // Saves each closed note's draft once; resolves to the titles of those that would not save.
   // The open note's draft is left to its pane, whose text may be newer.
   const saveDrafts = async () => {
@@ -143,7 +186,7 @@ export function useNoteSaves({ store, vault, activeNoteIdRef }) {
       } catch {
         flushed = false
       }
-      const results = await Promise.allSettled([...earlier, ...writesRef.current])
+      const results = await Promise.allSettled([...earlier, ...writesRef.current, editsRef.current])
       if (!flushed) return false
       // A save that failed just now hands its text over as a draft a moment later.
       await new Promise((resolve) => setTimeout(resolve, 0))
@@ -158,5 +201,5 @@ export function useNoteSaves({ store, vault, activeNoteIdRef }) {
     }
   }
 
-  return { drafts, flushRef, keepUnsaved, forgetDraft, saveNote, renameNote, settleSaves }
+  return { drafts, flushRef, keepUnsaved, forgetDraft, saveNote, renameNote, editNote, settleSaves }
 }

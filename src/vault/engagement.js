@@ -1,4 +1,4 @@
-import { parseFrontmatter, sanitizeFileName, serializeFrontmatter, titleFromPath } from './note.js'
+import { frontmatterEnd, parseFrontmatter, sanitizeFileName, serializeFrontmatter, titleFromPath } from './note.js'
 
 export const SEVERITIES = ['critical', 'high', 'medium', 'low', 'info']
 export const SEVERITY_LABELS = {
@@ -195,6 +195,31 @@ export function listFindings(notes) {
 
 export function findingsFor(engagement, notes) {
   return listFindings(notes).filter((finding) => finding.engagement?.folder === engagement.folder)
+}
+
+const STATUS_LINE = /^(status[ \t]*:)[^\r\n]*?([ \t]+#[^\r\n]*)?(?=\r?$)/m
+const withoutStatus = (data) => JSON.stringify(Object.entries(data).filter(([key]) => key !== 'status'))
+
+/**
+ * The finding's text with its `status:` line changed, or added, and nothing else touched.
+ * Null when that cannot be done safely (fields written in an unusual way): the result is read
+ * back, and must be the same finding but for its status.
+ */
+export function setFindingStatus(body, status) {
+  const text = String(body ?? '')
+  const end = frontmatterEnd(text)
+  const before = parseFrontmatter(text)
+  if (end === 0 || before.error) return null
+  const fields = text.slice(0, end)
+  const newline = fields.startsWith('---\r\n') ? '\r\n' : '\n'
+  const changed = STATUS_LINE.test(fields)
+    ? fields.replace(STATUS_LINE, (_line, key, comment = '') => `${key} ${status}${comment}`)
+    : fields.replace(/---[ \t]*(?:\r?\n)?$/, (close) => `status: ${status}${newline}${close}`)
+  const result = changed + text.slice(end)
+  const after = parseFrontmatter(result)
+  const same = !after.error && clean(after.data.type) === 'finding' && after.data.status === status &&
+    after.content === before.content && withoutStatus(after.data) === withoutStatus(before.data)
+  return same ? result : null
 }
 
 export function engagementFolderName(client, date) {

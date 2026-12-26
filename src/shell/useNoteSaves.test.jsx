@@ -51,6 +51,42 @@ describe('useNoteSaves', () => {
     expect((await store.getNote(note.id)).body).toBe('draft text')
   })
 
+  it('editNote refuses a note with unsaved text, and keeps that text', async () => {
+    const { store, note, hook } = await setup()
+    act(() => hook.result.current.keepUnsaved(note, 'draft text'))
+    await act(async () => {
+      await expect(hook.result.current.editNote(note.id, () => 'changed')).rejects.toThrow(/not saved yet/)
+    })
+    expect(hook.result.current.drafts[note.id].body).toBe('draft text')
+    expect((await store.getNote(note.id)).body).toBe('one')
+  })
+
+  it('editNote says why it cannot change a note, and the next edit still runs', async () => {
+    const { store, note, hook } = await setup()
+    await act(async () => {
+      await expect(hook.result.current.editNote('gone', () => 'x')).rejects.toThrow(/deleted/)
+      await expect(hook.result.current.editNote(note.id, () => null)).rejects.toThrow(/cannot change safely/)
+      await hook.result.current.editNote(note.id, (body) => `${body} two`)
+    })
+    expect((await store.getNote(note.id)).body).toBe('one two')
+  })
+
+  it('settleSaves waits for an edit that is still running', async () => {
+    const { store, note, hook } = await setup()
+    const { putNote } = store
+    store.putNote = async (...args) => {
+      await new Promise((resolve) => { setTimeout(resolve, 60) })
+      return putNote(...args)
+    }
+    let result
+    await act(async () => {
+      hook.result.current.editNote(note.id, () => 'edited')
+      result = await hook.result.current.settleSaves()
+    })
+    expect(result).toBe(true)
+    expect((await store.getNote(note.id)).body).toBe('edited')
+  })
+
   it('settleSaves names a draft that would not save', async () => {
     const { store, note, hook } = await setup()
     act(() => hook.result.current.keepUnsaved(note, 'draft text'))

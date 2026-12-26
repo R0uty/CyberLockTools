@@ -25,7 +25,7 @@ import { resolveLink } from '../vault/links.js'
 import { imageNamesIn } from '../vault/images.js'
 import { expireKept } from '../vault/trash.js'
 import { sharedNoteChannel } from '../vault/noteChannel.js'
-import { engagementFolderName, engagementFor, engagementTemplate, findEngagements, findingTemplate } from '../vault/engagement.js'
+import { engagementFolderName, engagementFor, engagementTemplate, findEngagements, findingTemplate, setFindingStatus } from '../vault/engagement.js'
 import { titleForSlug } from '../blocks/toolSlugs.js'
 import { showFeedback } from '../utils/feedback'
 import { reloadPage } from '../utils/reloadPage.js'
@@ -607,6 +607,19 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
     return saved
   }
 
+  // Resolves true when saved; says why not otherwise.
+  const changeFindingStatus = async (finding, status) => {
+    setShellError(null)
+    try {
+      await saves.editNote(finding.note.id, (body) => setFindingStatus(body, status))
+      askAfterSave()
+      return true
+    } catch (err) {
+      setShellError(`Could not change the status of “${finding.title}”: ${errorText(err, 'unknown error')}`)
+      return false
+    }
+  }
+
   const closeBackup = () => {
     setBackupMode(null)
     reminder.reload()
@@ -978,6 +991,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
                       filters={findingFilters}
                       onFiltersChange={setFindingFilters}
                       onOpenNote={openNote}
+                      onStatusChange={changeFindingStatus}
                       onOpenReport={(engagementId) => openTab({ kind: 'report', engagementId })}
                     />
                   </Suspense>

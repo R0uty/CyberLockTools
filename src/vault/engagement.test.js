@@ -15,8 +15,7 @@ import {
   noteType,
   normalizeSeverity,
   normalizeStatus,
-  parseCvss,
-} from './engagement.js'
+  parseCvss, setFindingStatus } from './engagement.js'
 
 const note = (id, path, type, extra = '') => ({
   id,
@@ -180,5 +179,37 @@ describe('templates', () => {
     expect(error).toBeNull()
     expect(data).toMatchObject({ type: 'finding', severity: 'medium', status: 'open', affected: '', cvss: '' })
     expect(content).toContain('## Steps to reproduce')
+  })
+})
+
+describe('setFindingStatus', () => {
+  const note = (fields, rest = '\n## Notes\n\nstatus: open\n') => `---\n${fields}\n---\n${rest}`
+
+  it('changes only the status line', () => {
+    const fields = (status) => `type: finding   # mine\nseverity: "High"\nstatus: ${status}  # retest in May\nfound: 2026-12-01\nmeta:\n  status: nested\naffected: [a, b]`
+    expect(setFindingStatus(note(fields("'open'")), 'false-positive')).toBe(note(fields('false-positive')))
+  })
+
+  it.each([['an alias', 'false positive', 'false-positive'], ['an empty value', '', 'open'], ['a tight comment', 'a#b', 'fixed']])('replaces %s', (_what, from, to) => {
+    expect(setFindingStatus(note(`type: finding\nstatus: ${from}`), to)).toBe(note(`type: finding\nstatus: ${to}`))
+  })
+
+  it('adds a missing line, and keeps Windows line endings', () => {
+    expect(setFindingStatus(note('type: finding'), 'fixed')).toBe(note('type: finding\nstatus: fixed'))
+    const crlf = (text) => text.replaceAll('\n', '\r\n')
+    expect(setFindingStatus(crlf(note('type: finding')), 'fixed')).toBe(crlf(note('type: finding\nstatus: fixed')))
+    expect(setFindingStatus(crlf(note('status: open # x\ntype: finding')), 'fixed')).toBe(crlf(note('status: fixed # x\ntype: finding')))
+    expect(setFindingStatus('---\ntype: finding\n---', 'fixed')).toBe('---\ntype: finding\nstatus: fixed\n---')
+  })
+
+  it.each([
+    ['a value over several lines', note('type: finding\nstatus: >\n  open')],
+    ['fields in braces', note('{type: finding, status: open}')],
+    ['a quoted key', note('type: finding\n"status": open')],
+    ['unreadable fields', note('type: finding\nseverity: [high')],
+    ['another kind of note', note('type: engagement\nstatus: open')],
+    ['no fields', 'type: finding\nstatus: open\n'],
+  ])('refuses %s', (_what, body) => {
+    expect(setFindingStatus(body, 'fixed')).toBeNull()
   })
 })
