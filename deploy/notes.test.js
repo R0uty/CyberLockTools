@@ -68,6 +68,11 @@ describe('saving over a network', () => {
     store = await device(server.base, {
       fetch: async (...args) => {
         const res = await fetch(...args)
+        // 'second': this reply arrives, the one after it does not.
+        if (lose === 'second') {
+          lose = true
+          return res
+        }
         if (!lose) return res
         await res.text()
         throw new TypeError('network error')
@@ -87,6 +92,28 @@ describe('saving over a network', () => {
     const other = await device(server.base)
     await other.putNote({ ...again, body: 'other' })
     await expect(store.putNote({ ...note, body: '2' })).rejects.toMatchObject({ code: 'CONFLICT' })
+  })
+
+  it('saves newer text after a lost reply, also when replies keep getting lost', async () => {
+    const note = await store.putNote(createNote({ vaultId: vault.id, path: 'a.md', body: '1' }))
+    lose = true
+    for (const body of ['2', '2 3']) await expect(store.putNote({ ...note, body })).rejects.toMatchObject({ code: 'OFFLINE' })
+    lose = 'second'
+    await expect(store.putNote({ ...note, body: '2 3 4' })).rejects.toMatchObject({ code: 'OFFLINE' })
+    lose = false
+    expect(await store.putNote({ ...note, body: '2 3 4 5' })).toMatchObject({ body: '2 3 4 5' })
+    expect(await store.listNotes(vault.id)).toHaveLength(1)
+  })
+
+  it('still finds a conflict when another device saved after the lost reply', async () => {
+    const note = await store.putNote(createNote({ vaultId: vault.id, path: 'a.md', body: '1' }))
+    lose = true
+    await expect(store.putNote({ ...note, body: '2' })).rejects.toMatchObject({ code: 'OFFLINE' })
+    lose = false
+    const other = await device(server.base)
+    await other.putNote({ ...(await other.getNote(note.id)), body: 'other' })
+    await expect(store.putNote({ ...note, body: '2 3' })).rejects.toMatchObject({ code: 'CONFLICT' })
+    expect((await store.getNote(note.id)).body).toBe('other')
   })
 
   it('takes an image or a vault sent twice once', async () => {
@@ -159,6 +186,7 @@ describe('the password', () => {
     const auth = { Authorization: `Bearer ${signedIn.key.read()}` }
     expect((await post(base, 'store/constructor', [], auth)).status).toBe(400)
     expect((await post(base, 'store/putNote', [{}], auth)).status).toBe(400)
+    expect((await post(base, 'sign-in', { password: 'x'.repeat(9000) })).status).toBe(413)
     expect((await fetch(`${base}/api/sign-in`, { method: 'POST', body: JSON.stringify({ password: PASSWORD }) })).status).toBe(400)
   })
 

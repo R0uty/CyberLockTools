@@ -196,7 +196,14 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
   })
   useEffect(() => {
     if (!onServer || !unsavedDrafts) return undefined
-    const timer = setInterval(() => saveDraftsRef.current(), RETRY_MS)
+    // One round at a time: two saves of one draft could each make a conflict copy.
+    let running = false
+    const timer = setInterval(async () => {
+      if (running) return
+      running = true
+      await saveDraftsRef.current().catch(() => {})
+      running = false
+    }, RETRY_MS)
     const warn = (event) => event.preventDefault()
     window.addEventListener('beforeunload', warn)
     return () => {

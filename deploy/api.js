@@ -7,19 +7,21 @@ import { gzipSync } from 'node:zlib'
 import { createSignIn } from './password.js'
 
 const MAX_BODY = 15 * 1024 * 1024
+// Read before anyone has signed in.
+const MAX_SIGN_IN = 8 * 1024
 const STATUS = {
   SIGNED_OUT: 401, WRONG_PASSWORD: 403, TOO_MANY: 429, NOT_SET_UP: 409, CONFLICT: 409, PATH_TAKEN: 409, VAULT_GONE: 410, BAD_REQUEST: 400, TOO_LARGE: 413,
 }
 const coded = (code, message) => Object.assign(new Error(message), { code })
 
-async function readJson(req) {
+async function readJson(req, limit = MAX_BODY) {
   // Another site's page cannot send this type without asking first, and it is never allowed.
   if (!/^application\/json\b/.test(req.headers['content-type'] ?? '')) throw coded('BAD_REQUEST', 'JSON only')
   const parts = []
   let size = 0
   for await (const part of req) {
     size += part.length
-    if (size > MAX_BODY) throw coded('TOO_LARGE', 'This is too large to save (over 15 MB).')
+    if (size > limit) throw coded('TOO_LARGE', 'This is too large to save (over 15 MB).')
     parts.push(part)
   }
   try {
@@ -34,7 +36,7 @@ export function createApi(db, { headers = {}, log = console.error, now } = {}) {
   const answer = async (req) => {
     if (req.method !== 'POST') throw coded('BAD_REQUEST', 'POST only')
     const path = req.url.split('?')[0]
-    if (path === '/api/sign-in') return { key: await sessions.signIn((await readJson(req))?.password, req.socket.remoteAddress) }
+    if (path === '/api/sign-in') return { key: await sessions.signIn((await readJson(req, MAX_SIGN_IN))?.password, req.socket.remoteAddress) }
     const key = /^Bearer (\S+)$/.exec(req.headers.authorization ?? '')?.[1]
     if (!sessions.signedIn(key)) throw coded('SIGNED_OUT', 'You are signed out of the home server.')
     if (path === '/api/sign-out') {

@@ -183,6 +183,45 @@ describe('while the server is away', () => {
     await waitFor(() => expect(leaves()).toBe(true))
   })
 
+  it('sends the text of a closed note again, one save at a time', async () => {
+    const server = fakeServer()
+    const vault = await server.memory.createVault({ name: 'acme', kind: 'personal' })
+    for (const path of ['First.md', 'Second.md']) await server.memory.putNote(createNote({ vaultId: vault.id, path }))
+    let hanging = null
+    let most = 0
+    let now = 0
+    const { putNote } = server
+    server.putNote = async (...args) => {
+      if (!hanging) return putNote(...args)
+      now += 1
+      most = Math.max(most, now)
+      await hanging
+      now -= 1
+      return putNote(...args)
+    }
+    render(<Shell store={server} storageKind="server" />)
+    fireEvent.click(await screen.findByRole('treeitem', { name: 'First' }))
+    await screen.findByLabelText('Note text')
+    server.set('OFFLINE')
+    const { EditorView } = await import('@codemirror/view')
+    const view = EditorView.findFromDOM(document.querySelector('.cm-editor'))
+    act(() => view.dispatch({ changes: { from: 0, insert: 'typed' } }))
+    fireEvent.click(screen.getByRole('treeitem', { name: 'Second' }))
+    await screen.findByRole('heading', { name: 'Second' }).catch(() => {})
+    await act(() => new Promise((resolve) => { setTimeout(resolve, 300) }))
+    let release
+    hanging = new Promise((resolve) => { release = resolve })
+    server.set(null)
+    await act(() => new Promise((resolve) => { setTimeout(resolve, 7000) }))
+    expect(most).toBe(1)
+    hanging = null
+    release()
+    await waitFor(async () => {
+      const notes = await server.memory.listNotes(vault.id)
+      expect(notes.map((note) => note.body)).toEqual(['typed', ''])
+    })
+  }, 20000)
+
   it('keeps showing the notes it has, and reads them again when another device changes them', async () => {
     const server = fakeServer()
     const vault = await server.memory.createVault({ name: 'acme', kind: 'personal' })

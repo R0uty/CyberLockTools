@@ -113,6 +113,44 @@ export function createServerStore({ base = '', key = serverKey, fetch = (...args
   }
   const value = async (name, args, options) => (await call(name, args, options)).value
 
+  // A save without a reply may have gone through. By note id: `base`, the revision the caller
+  // still builds on; `rev`, the one the server is known to have; `sent`, the save in doubt.
+  const doubts = new Map()
+  const sendNote = (note, options) => value('putNote', [note, options ?? {}], { outlive: true })
+  // Newer text would clash with our own save in doubt, so that one is settled first: sent again,
+  // it is taken as saved, unless another device saved since.
+  const putNote = async (note, options) => {
+    const base = note.rev ?? 0
+    let doubt = doubts.get(note.id)
+    if (doubt && doubt.base !== base) {
+      doubts.delete(note.id)
+      doubt = undefined
+    }
+    let rev = doubt?.rev ?? base
+    const giveUp = (err) => {
+      if (err.code === 'CONFLICT' || (rev === base && !isAway(err))) doubts.delete(note.id)
+      throw err
+    }
+    if (doubt?.sent && ['vaultId', 'path', 'body'].some((field) => doubt.sent.note[field] !== note[field])) {
+      const { sent } = doubt
+      try {
+        rev = (await sendNote({ ...sent.note, rev }, sent.options)).rev
+      } catch (err) {
+        // Refused for another reason, such as a taken name: it never went through.
+        if (isAway(err) || err.code === 'CONFLICT') giveUp(err)
+      }
+      doubts.set(note.id, { base, rev, sent: null })
+    }
+    try {
+      const saved = await sendNote({ ...note, rev }, options)
+      doubts.delete(note.id)
+      return saved
+    } catch (err) {
+      if (err.code === 'OFFLINE') doubts.set(note.id, { base, rev, sent: { note, options } })
+      return giveUp(err)
+    }
+  }
+
   return {
     kind: 'server',
 
@@ -181,7 +219,7 @@ export function createServerStore({ base = '', key = serverKey, fetch = (...args
       return (await readAs(`vault:${vaultId}`, () => call('listNotes', [vaultId]))).sort(byPath)
     },
     getNote: (id) => value('getNote', [id]),
-    putNote: (note, options) => value('putNote', [note, options ?? {}], { outlive: true }),
+    putNote,
     deleteNote: (id) => value('deleteNote', [id]),
     listTrash: (vaultId) => value('listTrash', [vaultId]),
     restoreNote: (entryId) => value('restoreNote', [entryId]),
