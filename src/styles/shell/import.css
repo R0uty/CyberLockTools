@@ -1,0 +1,37 @@
+/* The import dialog, on the backup dialog's plate. */
+.rb-shell .rb-backup.rb-import {
+  width: min(620px, 100%);
+}
+
+.rb-shell .rb-import__facts,
+.rb-shell .rb-import__skipped ul {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--ink);
+}
+
+.rb-shell .rb-import__skipped {
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+}
+
+.rb-shell .rb-import__skipped summary {
+  cursor: pointer;
+}
+
+.rb-shell .rb-import__skipped ul {
+  max-height: 24vh;
+  margin-top: 6px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+
+.rb-shell .rb-import__target {
+  min-height: 34px;
+  padding: 4px 8px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--field);
+  border: 1px solid var(--rule-control);
+  border-radius: 2px;
+}

@@ -24,7 +24,7 @@ export function closesFence(line, fence) {
 }
 
 // Offset ranges [from, to) of the body that must not yield links.
-function codeRanges(body, start) {
+export function codeRanges(body, start) {
   const ranges = []
   if (start > 0) ranges.push([0, start])
   let fence = null

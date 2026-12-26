@@ -55,6 +55,7 @@ export function buildCommands({ notes, canInsert, hasVault = false, encrypted = 
     commands.push({ id: 'action:trash', label: 'Open trash', group: 'Vault', run: { type: 'trash' } })
     commands.push({ id: 'action:unused-images', label: 'Remove unused images', group: 'Vault', run: { type: 'unusedImages' } })
   }
+  commands.push({ id: 'action:import', label: 'Import notes or a scan', group: 'Vault', run: { type: 'import' } })
   commands.push({ id: 'action:restore', label: 'Restore backup', group: 'Vault', run: { type: 'restore' } })
   if (canLock) {
     const label = encrypted ? 'Lock settings' : 'Lock notes with a passphrase'

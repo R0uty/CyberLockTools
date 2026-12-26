@@ -176,6 +176,7 @@ export function useVault(store, vaultId, { channel = sharedNoteChannel() } = {})
     renameNote,
     deleteNote,
     restoreNote,
+    written,
     refresh,
   }
 }

@@ -47,6 +47,7 @@ export default defineConfig({
         // branches more strictly; same tests, so only the lowered numbers changed.
         'src/vault/**': { statements: 95, branches: 86, functions: 92, lines: 95 },
         'src/backup/**': { statements: 87, branches: 85, functions: 85, lines: 90 },
+        'src/import/**': { statements: 90, branches: 80, functions: 90, lines: 92 },
         'src/export/**': { statements: 96, branches: 80, functions: 98, lines: 98 },
         // Moved out of src/vault on 2026-12-24; limits set a little under their coverage that day.
         'src/flows/**': { statements: 98, branches: 82, functions: 98, lines: 98 },

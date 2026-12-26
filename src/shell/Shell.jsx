@@ -35,6 +35,7 @@ const ReportView = lazy(() => import('../report/ReportView.jsx'))
 const SearchPanel = lazy(() => import('./SearchPanel.jsx'))
 const GraphView = lazy(() => import('../graph/GraphView.jsx'))
 const BackupDialog = lazy(() => import('../backup/BackupDialog.jsx'))
+const ImportDialog = lazy(() => import('../import/ImportDialog.jsx'))
 const TrashDialog = lazy(() => import('./TrashDialog.jsx'))
 const LockDialog = lazy(() => import('./LockDialog.jsx'))
 
@@ -58,6 +59,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
   // null, 'backup', 'restore', 'export' or 'images': which backup dialog is open.
   const [backupMode, setBackupMode] = useState(null)
   const [trashOpen, setTrashOpen] = useState(false)
+  const [importOpen, setImportOpen] = useState(false)
   const [newVaultOpen, setNewVaultOpen] = useState(false)
   const [newVaultName, setNewVaultName] = useState('')
   const [shellError, setShellError] = useState(null)
@@ -157,7 +159,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
   }
 
   useEffect(() => {
-    modalOpenRef.current = Boolean(lockMode || backupMode || trashOpen)
+    modalOpenRef.current = Boolean(lockMode || backupMode || trashOpen || importOpen)
   })
 
   const notesById = useMemo(() => new Map(notes.map((note) => [note.id, note])), [notes])
@@ -509,6 +511,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
     else if (run.type === 'restore') setBackupMode('restore')
     else if (run.type === 'export') setBackupMode('export')
     else if (run.type === 'trash') setTrashOpen(true)
+    else if (run.type === 'import') setImportOpen(true)
     else if (run.type === 'unusedImages') setBackupMode('images')
     else if (run.type === 'lockNow') lockNow()
     else if (run.type === 'lock') setLockMode(encrypted ? 'manage' : 'setup')
@@ -580,6 +583,17 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
   const onRestored = async (restoredId) => {
     await loadVaults()
     dispatch({ type: 'setVault', vaultId: restoredId })
+  }
+
+  const onFolderImported = async (importedId) => {
+    await onRestored(importedId)
+    askAfterSave()
+  }
+
+  const onScanImported = async (added) => {
+    await vault.written()
+    if (added.length > 0) openNote(added[0].id)
+    askAfterSave()
   }
 
   const submitNewVault = async (event) => {
@@ -654,6 +668,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
               <button type="button" className="rb-button" onClick={() => setBackupMode('export')}>Export as Markdown</button>
             )}
             <button type="button" className="rb-button" onClick={() => setBackupMode('restore')}>Restore backup</button>
+            <button type="button" className="rb-button" onClick={() => setImportOpen(true)}>Import…</button>
             {canLock && (
               <button type="button" className="rb-button" onClick={() => setLockMode(encrypted ? 'manage' : 'setup')}>
                 {encrypted ? 'Lock settings' : 'Lock notes…'}
@@ -918,6 +933,20 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
             onClose={closeBackup}
             onRestored={onRestored}
             beforeChange={settleSaves}
+          />
+        </Suspense>
+      )}
+
+      {importOpen && (
+        <Suspense fallback={null}>
+          <ImportDialog
+            store={store}
+            vault={openVault ?? null}
+            folders={engagements.map((item) => item.folder)}
+            defaultFolder={(activeEngagement ?? (engagements.length === 1 ? engagements[0] : null))?.folder ?? ''}
+            onFolderImported={onFolderImported}
+            onScanImported={onScanImported}
+            onClose={() => setImportOpen(false)}
           />
         </Suspense>
       )}

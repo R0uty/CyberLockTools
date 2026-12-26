@@ -30,6 +30,14 @@ Open the **Graph** tab from the Library or with **Open graph** in the palette (C
 
 **Lock notes…** (under the vault picker, or **Lock notes with a passphrase** in the palette) encrypts every vault, note and image in this browser, the trash and history included. You choose a passphrase (at least 12 characters) and save a recovery key, shown once. From then on Rootbook opens on an unlock screen; either one unlocks it. If you lose both your passphrase and your recovery key, every note in this browser is gone for good, and Rootbook cannot recover it, so make a backup first. **Lock now** locks at once, and Rootbook also locks itself after a time with no activity (15 minutes by default; 5, 60 or never in **Lock settings**). **Lock settings** also changes the passphrase, makes a new recovery key, or turns the lock off. The lock does not protect notes while Rootbook is unlocked.
 
+### Importing notes and scans
+
+**Import…** (by **Restore backup**, or **Import notes or a scan** in the palette) reads files in the browser and shows what it found before it saves anything.
+
+- **A folder of Markdown notes**, such as an Obsidian vault or an unzipped Rootbook export, becomes a new vault with the same subfolders. Images the notes show come along; other files are left out and listed. `[text](note.md)` links are kept as written, not turned into `[[links]]`.
+- **An Nmap XML file** (`nmap -oX scan.xml …`) becomes one note with a section per host.
+- **A Burp issues report in XML** becomes one finding per type of issue, listing every address. The description, request and response come from the first address. Requests and responses can hold passwords or session cookies, so check them before you share a report.
+
 ### Trash and history
 
 **Delete note** moves a note to the **Trash** (below the notes, or **Open trash** in the palette) for 30 days, with its images and history. Restore it, delete it permanently, or empty the trash. **History** above a note lists its older versions: up to 50, for 30 days, kept about every 10 minutes while you write and whenever a save removes a lot of text. To get rid of something secret, delete it from the note first, then use **Clear history**. Backups and exports hold current notes only.

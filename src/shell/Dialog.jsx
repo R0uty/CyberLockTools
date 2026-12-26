@@ -2,7 +2,7 @@ import React, { useEffect, useId, useRef } from 'react'
 import '../styles/shell/shell.css'
 import '../styles/shell/backup.css'
 
-const FOCUSABLE = 'input, button, textarea, [tabindex]:not([tabindex="-1"])'
+const FOCUSABLE = 'input, button, select, textarea, summary, [tabindex]:not([tabindex="-1"])'
 
 // A modal plate: keeps Tab inside, closes on Escape or a click beside it, and gives focus back.
 export default function Dialog({ title, className = '', onClose, children }) {
