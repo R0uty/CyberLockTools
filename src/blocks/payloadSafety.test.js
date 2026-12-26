@@ -32,13 +32,20 @@ const REAL_HOSTS = {
   'www.youtube.com': 'CSP preset for a provider',
   'yaml.org': 'the YAML tag namespace',
 }
-const HOST = /\b(?:[a-z0-9-]+\.)+(?:com|org|net|io|dev|co|app|cloud|site|xyz|info|biz)\b/gi
+const HOST = /\b(?:[a-z0-9-]+\.)+(?:com|org|net|io|dev|co|app|cloud|site|xyz|info|biz|me|ru|uk|de|us|ly|gg|ai|tv|tk|ninja|live|online|zone|network|pro)\b/gi
 // Look like addresses but are names of software.
 const NOT_HOSTS = ['asp.net', 'system.net']
 const RESERVED = /(^|\.)example\.(com|org|net)$/i
 
+// Addresses that stay on the machine or network, or are reserved for documentation.
+const LOCAL_IP = /^(0|10|127|169\.254|172\.(1[6-9]|2\d|3[01])|192\.168|192\.0\.2|198\.51\.100|203\.0\.113|255)\./
+const OCTAL = /^0\d/
+// An SNMP object number, written like an address.
+const NOT_IPS = ['1.3.6.1']
+
 function strangers(text) {
-  return [...new Set(text.match(HOST) ?? [])].filter((host) => !RESERVED.test(host) && !NOT_HOSTS.includes(host.toLowerCase()) && !Object.hasOwn(REAL_HOSTS, host.toLowerCase()))
+  const ips = (text.match(/(?<![\d.])(?:\d{1,4}\.){3}\d{1,4}(?!\d)/g) ?? []).filter((ip) => !LOCAL_IP.test(ip) && !OCTAL.test(ip) && !NOT_IPS.includes(ip))
+  return [...ips, ...new Set(text.match(HOST) ?? [])].filter((host) => !RESERVED.test(host) && !NOT_HOSTS.includes(host.toLowerCase()) && !Object.hasOwn(REAL_HOSTS, host.toLowerCase()))
 }
 
 function sources(dir) {
@@ -83,6 +90,7 @@ describe('payload safety', () => {
   it('finds the kinds of payload it is meant to find', () => {
     for (const bad of ["'; DROP TABLE users;--", 'rm -rf /', 'gopher://x/_FLUSHALL', '{"$unset": {}}', "' AND SLEEP(5)-- -"]) expect(bad).toMatch(DESTRUCTIVE)
     expect(strangers('http://attacker.com/ http://a.example.com/ {CALLBACK_HOST}')).toEqual(['attacker.com'])
+    expect(strangers('http://localtest.me/ http://8.8.8.8/ http://127.0.0.1/ http://203.0.113.5/')).toEqual(['8.8.8.8', 'localtest.me'])
   })
 })
 

@@ -321,6 +321,7 @@ const payloads = {
   FRAGMENT_EXPLOITATION: [
     {
       name: 'Fragment Type Confusion',
+      warning: SECRET_DATA,
       description: 'Use fragments to access restricted data',
       payload: `fragment UserData on User {
   id

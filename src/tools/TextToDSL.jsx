@@ -48,7 +48,7 @@ fuzz url <value>`}</code></pre>
               id="text-to-dsl-input"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder={"e.g. scan target 192.168.1.1\nping host 10.0.0.1\nconnect host example.com port 443\nblock ip 1.2.3.4\nauth user admin\nfuzz url https://example.com"}
+              placeholder={"e.g. scan target 192.168.1.1\nping host 10.0.0.1\nconnect host example.com port 443\nblock ip 192.0.2.4\nauth user admin\nfuzz url https://example.com"}
               className="textarea"
               rows="8"
             />
