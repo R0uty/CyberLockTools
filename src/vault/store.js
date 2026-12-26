@@ -1,5 +1,6 @@
 import { keepCutoff, keptEntry, MAX_VERSIONS, restoredNote, worthKeeping } from './kept.js'
 import { normalizePath } from './note.js'
+import { newId } from '../utils/browserCrypto.js'
 
 const CONFLICT_MESSAGE = 'This note was changed in another tab.'
 
@@ -107,7 +108,7 @@ export function createMemoryStore({ now = Date.now } = {}) {
 
     async createVault({ name, kind, id }) {
       const vault = {
-        id: id ?? crypto.randomUUID(),
+        id: id ?? newId(),
         name,
         kind,
         createdAt: new Date().toISOString(),

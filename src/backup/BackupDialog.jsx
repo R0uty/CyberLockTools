@@ -6,6 +6,7 @@ import { buildMarkdownExport, exportFileName } from '../export/markdownExport.js
 import { collectImages, unusedImages } from '../vault/images.js'
 import { allTexts } from '../vault/trash.js'
 import { recordBackup } from './reminder.js'
+import { canEncrypt } from '../utils/browserCrypto.js'
 import { notSavedMessage } from '../vault/lockSession.js'
 import '../styles/shell/shell.css'
 import '../styles/shell/backup.css'
@@ -177,6 +178,8 @@ export default function BackupDialog({
     const bytes = buildMarkdownExport(notes, now, images)
     if (cancelledRef.current) return
     download(exportFileName(now), bytes, 'application/zip')
+    // Where the browser cannot encrypt, an export is the only backup there is.
+    if (!canEncrypt()) await recordBackup(store, vault.id, now).catch(() => {})
     finish(`Exported ${withImages(notes.length, images.length)}.${leftOut()}${missingImages(missing)}`)
   }
 

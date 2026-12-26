@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { announceLockChange, notSavedMessage, onLockChange, onLockSettings, startAutoLock } from '../vault/lockSession.js'
 import { showFeedback } from '../utils/feedback'
+import { canEncrypt } from '../utils/browserCrypto.js'
 
 const NOT_LOCKED = 'Could not save your changes, so Rootbook did not lock. Try again.'
 const KEY_UNSAVED = 'Save your new recovery key first, so Rootbook did not lock.'
@@ -9,8 +10,8 @@ const KEY_UNSAVED = 'Save your new recovery key first, so Rootbook did not lock.
 // page first runs `settleSaves` (see useNoteSaves), then calls `reload`.
 export function useLock({ store, initialLockMode = null, reload, settleSaves }) {
   const encrypted = Boolean(store.encrypted)
-  // Only the IndexedDB store can be locked; the memory store has no lockInfo.
-  const canLock = typeof store.lockInfo === 'function'
+  // Only the IndexedDB store can be locked; the memory store has no lockInfo. Needs HTTPS too.
+  const canLock = typeof store.lockInfo === 'function' && canEncrypt()
   // Which lock dialog is open: null, 'setup', 'manage', or 'change' (after a recovery-key
   // unlock, so the dialog opens at once and asks for a new passphrase).
   const [lockMode, setLockMode] = useState(canLock ? initialLockMode : null)

@@ -25,6 +25,8 @@ What end-to-end encryption means for the server, and why it narrows the choice:
 
 **Confirmed by the owner on 2026-12-26:** one container serves both the static app and the sync API, from **one origin** (one scheme, name and port). One origin keeps the existing CSP (`connect-src 'self'`) working and avoids CORS.
 
+**Update, 2026-12-26: the app alone already runs there, over plain HTTP.** The owner asked for it on the home network without HTTPS. It is one container on port 3002 with no sync and no stored data (see [`deploy`](../../deploy/README.md)). It does not replace the decision below: passkeys and browser encryption need HTTPS, so sync as planned cannot run at that address. Whether to move to HTTPS for sync is the owner's call.
+
 ## Decision
 
 **Run Rootbook, app and sync API, in one Docker container on the home server next to vasago, reachable on the home LAN only, over HTTPS on a local name signed by the owner's own CA. Registration closes after the owner's account exists.**
@@ -106,7 +108,7 @@ For example, in a Caddyfile:
 rootbook.home.arpa:8443 {
 	tls /certs/rootbook.crt /certs/rootbook.key
 	header {
-		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; worker-src 'self' blob:; upgrade-insecure-requests"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; worker-src 'self' blob:"
 		X-Frame-Options "DENY"
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "strict-origin-when-cross-origin"
@@ -144,7 +146,8 @@ Notes:
 ## Still open
 
 1. The passkey spike on every device that will sync ("Check before building").
-2. Accept this ADR, once the spike passes.
+2. Whether the owner still wants sync over HTTPS, now that the app runs over plain HTTP.
+3. Accept this ADR, once both are settled.
 
 ## Sources
 

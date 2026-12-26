@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { useSEO } from '../hooks/useSEO'
 import PageHeader from '../components/PageHeader'
+import { copyText } from '../utils/clipboard'
 import { TOOL_GUIDES, TOOL_GUIDE_CATEGORY_ORDER } from '../data/toolGuides'
 import '../styles/pages/Skills.css'
 import '../styles/pages/ToolGuides.css'
@@ -45,7 +46,8 @@ export default function ToolGuides({ initialToolName = '' }) {
   }, [highlightedId])
 
   const copyExample = (example, key) => {
-    navigator.clipboard.writeText(example).then(() => {
+    copyText(example, { showSuccess: false }).then((copied) => {
+      if (!copied) return
       setCopiedExampleKey(key)
       window.setTimeout(() => setCopiedExampleKey(''), 1400)
     })

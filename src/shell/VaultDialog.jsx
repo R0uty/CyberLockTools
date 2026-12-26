@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import Dialog from './Dialog.jsx'
 import { readBackupRecord } from '../backup/reminder.js'
+import { canEncrypt } from '../utils/browserCrypto.js'
 import '../styles/shell/safety.css'
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
@@ -90,7 +91,7 @@ export default function VaultDialog({ store, vault, onRename, onDelete, onBackup
         </label>
         <div className="rb-backup__actions">
           <button type="submit" className="rb-button rb-trash__danger" disabled={busy || !holds || seen(typed) !== seen(vault.name)}>Delete vault</button>
-          <button type="button" className="rb-button" onClick={onBackup} disabled={busy}>Back up first</button>
+          <button type="button" className="rb-button" onClick={onBackup} disabled={busy}>{canEncrypt() ? 'Back up first' : 'Export first'}</button>
           <button type="button" className="rb-button" onClick={onClose} disabled={busy}>Close</button>
         </div>
       </form>

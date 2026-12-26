@@ -28,6 +28,7 @@ import { sharedNoteChannel } from '../vault/noteChannel.js'
 import { engagementFolderName, engagementFor, engagementTemplate, findEngagements, findingTemplate, setFindingStatus } from '../vault/engagement.js'
 import { titleForSlug } from '../blocks/toolSlugs.js'
 import { showFeedback } from '../utils/feedback'
+import { canEncrypt } from '../utils/browserCrypto.js'
 import { reloadPage } from '../utils/reloadPage.js'
 import '../styles/shell/shell.css'
 import '../styles/shell/safety.css'
@@ -187,6 +188,10 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
     damagedShownRef.current = true
     showFeedback(DAMAGED, 'error')
   }, [store, vaults, notes])
+
+  // Over plain HTTP the browser cannot encrypt, so a copy of the vault is a Markdown export.
+  const encrypts = canEncrypt()
+  const copyVault = () => setBackupMode(encrypts ? 'backup' : 'export')
 
   // "Back up vault first" in the lock dialog: close it and open the backup dialog.
   const openBackupFromLock = () => {
@@ -731,13 +736,15 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
             </form>
           )}
           <div className="rb-vault__backup">
-            {vaultId && (
+            {vaultId && encrypts && (
               <button type="button" className="rb-button" onClick={() => setBackupMode('backup')}>Back up vault</button>
             )}
             {vaultId && (
               <button type="button" className="rb-button" onClick={() => setBackupMode('export')}>Export as Markdown</button>
             )}
-            <button type="button" className="rb-button" onClick={() => setBackupMode('restore')}>Restore backup</button>
+            {encrypts && (
+              <button type="button" className="rb-button" onClick={() => setBackupMode('restore')}>Restore backup</button>
+            )}
             <button type="button" className="rb-button" onClick={() => setImportOpen(true)}>Import…</button>
             {vaultId && (
               <button type="button" className="rb-button" onClick={() => setManageOpen(true)}>Rename or delete vault</button>
@@ -757,7 +764,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
             <div className="rb-reminder" role="note" aria-label="Backup reminder">
               <p>{reminder.message}</p>
               <div className="rb-reminder__actions">
-                <button type="button" className="rb-button" onClick={() => setBackupMode('backup')}>Back up now</button>
+                <button type="button" className="rb-button" onClick={copyVault}>{encrypts ? 'Back up now' : 'Export now'}</button>
                 <button type="button" className="rb-button" onClick={reminder.snooze}>Remind me in a week</button>
               </div>
             </div>
@@ -890,7 +897,9 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
 
         <p className="rb-left__storage">
           {storageKind === 'indexeddb'
-            ? mayBeCleared
+            ? !encrypts
+              ? 'Notes are stored only in this browser. The lock and encrypted backups need HTTPS, so they are off at this address. Use Export as Markdown to keep a copy.'
+              : mayBeCleared
               ? 'Notes are stored in this browser, which may clear them if space runs low. Back up regularly.'
               : 'Notes are stored in this browser'
             : 'Notes are kept in memory only and are lost on reload'}
@@ -1062,7 +1071,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
             onDelete={deleteVault}
             onBackup={() => {
               setManageOpen(false)
-              setBackupMode('backup')
+              copyVault()
             }}
             onClose={() => setManageOpen(false)}
           />

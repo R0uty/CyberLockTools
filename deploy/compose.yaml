@@ -1,0 +1,16 @@
+# Rootbook on the home server. The image is built elsewhere and loaded with `docker load`.
+name: rootbook
+services:
+  web:
+    image: rootbook:latest
+    pull_policy: never
+    # IPv4 only. Not bound to the server's own address: Docker can start before the network is
+    # up, and binding to an address that is not there yet fails for good.
+    # Never forward this port on the router.
+    ports:
+      - "0.0.0.0:3002:3002"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    restart: unless-stopped

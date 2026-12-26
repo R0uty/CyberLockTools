@@ -1,3 +1,5 @@
+import { newId } from '../utils/browserCrypto.js'
+
 // What the `kept` store holds: notes in the trash (`deleted`) and older versions of notes
 // (`version`). See docs/superpowers/specs/2026-12-24-rootbook-note-safety-design.md.
 
@@ -14,7 +16,7 @@ export const keepCutoff = (now) => new Date(now - KEEP_DAYS * DAY_MS).toISOStrin
 export const daysLeft = (at, now) => Math.max(0, Math.ceil((Date.parse(at) + KEEP_DAYS * DAY_MS - now) / DAY_MS))
 
 export function keptEntry(note, kind, now) {
-  return { id: crypto.randomUUID(), vaultId: note.vaultId, noteId: note.id, kind, at: new Date(now).toISOString(), note: structuredClone(note) }
+  return { id: newId(), vaultId: note.vaultId, noteId: note.id, kind, at: new Date(now).toISOString(), note: structuredClone(note) }
 }
 
 // How much of `before` is gone in `after`, taking the change as one replaced stretch.

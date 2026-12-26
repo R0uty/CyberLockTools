@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react'
 import { useSEO } from '../hooks/useSEO'
 import PageHeader from '../components/PageHeader'
+import { copyText } from '../utils/clipboard'
 import '../styles/pages/Skills.css'
 
 const SKILL_CATEGORIES = {
@@ -550,7 +551,8 @@ export default function Skills() {
 
   const copySkill = (skill) => {
     const json = JSON.stringify(skill, null, 2)
-    navigator.clipboard.writeText(json).then(() => {
+    copyText(json, { showSuccess: false }).then((copied) => {
+      if (!copied) return
       setCopied(skill.id)
       setTimeout(() => setCopied(null), 1800)
     })
@@ -558,7 +560,8 @@ export default function Skills() {
 
   const copyAll = () => {
     const json = JSON.stringify(filtered, null, 2)
-    navigator.clipboard.writeText(json).then(() => {
+    copyText(json, { showSuccess: false }).then((copied) => {
+      if (!copied) return
       setCopied('all')
       setTimeout(() => setCopied(null), 1800)
     })

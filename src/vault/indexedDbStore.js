@@ -1,5 +1,6 @@
 import { keepCutoff, keptEntry, MAX_VERSIONS, restoredNote, worthKeeping } from './kept.js'
 import { normalizePath } from './note.js'
+import { newId } from '../utils/browserCrypto.js'
 import { byPath, conflictError, createMemoryStore, newestFirst, nextRevision, vaultGone } from './store.js'
 import { openImage, openKept, openNote, openVault, sealImage, sealKept, sealNote, sealVault, unlock as unlockLock } from './lockCrypto.js'
 
@@ -400,7 +401,7 @@ function makeStore(db, session, now = Date.now) {
       },
 
       async createVault({ name, kind, id }) {
-        const vault = { id: id ?? crypto.randomUUID(), name, kind, createdAt: new Date().toISOString() }
+        const vault = { id: id ?? newId(), name, kind, createdAt: new Date().toISOString() }
         await guardedWrite(db, ['vaults'], null, (tx) => tx.objectStore('vaults').put(vault))
         return structuredClone(vault)
       },
@@ -483,7 +484,7 @@ function makeStore(db, session, now = Date.now) {
     },
 
     async createVault({ name, kind, id }) {
-      const vault = { id: id ?? crypto.randomUUID(), name, kind, createdAt: new Date().toISOString() }
+      const vault = { id: id ?? newId(), name, kind, createdAt: new Date().toISOString() }
       const sealed = await sealVault(session, vault)
       await guardedWrite(db, ['vaults'], lockId, (tx) => tx.objectStore('vaults').put(sealed))
       return structuredClone(vault)

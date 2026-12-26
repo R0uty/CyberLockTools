@@ -1,3 +1,4 @@
+import { canEncrypt } from '../utils/browserCrypto.js'
 import { TOOL_SLUGS } from '../blocks/toolSlugs.js'
 import { titleFromPath } from '../vault/note.js'
 import { flowList } from '../flows/flowTemplates.js'
@@ -51,14 +52,14 @@ export function buildCommands({ notes, canInsert, hasVault = false, encrypted = 
     commands.push({ id: 'engagement:report', label: 'Open report', group: 'Engagement', run: { type: 'openReport' } })
   }
   if (hasVault) {
-    commands.push({ id: 'action:backup', label: 'Back up vault', group: 'Vault', run: { type: 'backup' } })
+    if (canEncrypt()) commands.push({ id: 'action:backup', label: 'Back up vault', group: 'Vault', run: { type: 'backup' } })
     commands.push({ id: 'action:export', label: 'Export as Markdown', group: 'Vault', run: { type: 'export' } })
     commands.push({ id: 'action:trash', label: 'Open trash', group: 'Vault', run: { type: 'trash' } })
     commands.push({ id: 'action:manage-vault', label: 'Rename or delete vault', group: 'Vault', run: { type: 'manageVault' } })
     commands.push({ id: 'action:unused-images', label: 'Remove unused images', group: 'Vault', run: { type: 'unusedImages' } })
   }
   commands.push({ id: 'action:import', label: 'Import notes or a scan', group: 'Vault', run: { type: 'import' } })
-  commands.push({ id: 'action:restore', label: 'Restore backup', group: 'Vault', run: { type: 'restore' } })
+  if (canEncrypt()) commands.push({ id: 'action:restore', label: 'Restore backup', group: 'Vault', run: { type: 'restore' } })
   if (canLock) {
     const label = encrypted ? 'Lock settings' : 'Lock notes with a passphrase'
     commands.push({ id: 'action:lock', label, group: 'Vault', run: { type: 'lock' } })

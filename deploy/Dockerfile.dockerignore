@@ -1,0 +1,4 @@
+*
+!dist
+!deploy/server.js
+!deploy/package.json

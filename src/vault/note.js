@@ -1,4 +1,5 @@
 import { DEFAULT_SCHEMA, Type, dump, load, types } from 'js-yaml'
+import { newId } from '../utils/browserCrypto.js'
 
 // YAML's own timestamp, except that the day must exist: js-yaml would roll
 // `2026-02-31` over to 3 March, so an impossible day stays a string, as written.
@@ -80,7 +81,7 @@ export function serializeFrontmatter(data, content) {
 export function createNote({ vaultId, path, body = '', id }) {
   const now = new Date().toISOString()
   return {
-    id: id ?? crypto.randomUUID(),
+    id: id ?? newId(),
     vaultId,
     path,
     body,

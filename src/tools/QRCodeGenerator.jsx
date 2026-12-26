@@ -47,15 +47,19 @@ export default function QRCodeGenerator() {
   const copyToClipboard = async () => {
     const canvas = qrRef.current?.querySelector('canvas')
     if (!canvas) return
-
-    try {
-      canvas.toBlob((blob) => {
-        navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
-        showFeedback('QR code copied to clipboard!')
-      })
-    } catch (err) {
-      showFeedback('Failed to copy: ' + err.message, 'error')
+    if (!navigator.clipboard?.write) {
+      showFeedback('This browser cannot copy images here. Download the QR code instead.', 'error')
+      return
     }
+
+    canvas.toBlob(async (blob) => {
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
+        showFeedback('QR code copied to clipboard!')
+      } catch (err) {
+        showFeedback('Failed to copy: ' + err.message, 'error')
+      }
+    })
   }
 
   const presetTexts = [

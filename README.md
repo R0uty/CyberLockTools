@@ -26,6 +26,8 @@ Open the **Graph** tab from the Library or with **Open graph** in the palette (C
 
 **Export as Markdown** (under the vault picker, or in the palette) downloads the open vault as a `.zip` of plain `.md` files in their folders, to open in Obsidian or any text editor. The export is **not encrypted**: anyone who gets the file can read every note in it. Notes that cannot be decrypted are left out, and the dialog says how many.
 
+The lock and encrypted backups need HTTPS or localhost. Over plain HTTP, as on a [home server](deploy/README.md), they are hidden and **Export as Markdown** takes their place.
+
 ### Lock
 
 **Lock notes…** (under the vault picker, or **Lock notes with a passphrase** in the palette) encrypts every vault, note and image in this browser, the trash and history included. You choose a passphrase (at least 12 characters) and save a recovery key, shown once. From then on Rootbook opens on an unlock screen; either one unlocks it. If you lose both your passphrase and your recovery key, every note in this browser is gone for good, and Rootbook cannot recover it, so make a backup first. **Lock now** locks at once, and Rootbook also locks itself after a time with no activity (15 minutes by default; 5, 60 or never in **Lock settings**). **Lock settings** also changes the passphrase, makes a new recovery key, or turns the lock off. The lock does not protect notes while Rootbook is unlocked.
