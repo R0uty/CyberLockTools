@@ -81,7 +81,7 @@ describe('buildCommands', () => {
   })
 
   it('builds one entry per note, tool and view', () => {
-    const commands = buildCommands({ notes, canInsert: false })
+    const commands = buildCommands({ notes, canInsert: false, hasVault: true })
     const inGroup = (group) => commands.filter((c) => c.group === group)
     expect(inGroup('Notes').map((c) => c.label)).toEqual(['F-03', 'Welcome'])
     expect(inGroup('Notes')[0].run).toEqual({ type: 'note', noteId: 'n1' })
@@ -99,6 +99,12 @@ describe('buildCommands', () => {
     ])
     expect(inGroup('Settings')[2].run).toEqual({ type: 'theme', theme: 'dark' })
     expect(new Set(commands.map((c) => c.id)).size).toBe(commands.length)
+  })
+
+  it('lists New note only when a vault is open', () => {
+    const found = (hasVault) => buildCommands({ notes: [], canInsert: false, hasVault }).some((c) => c.id === 'action:new-note')
+    expect(found(true)).toBe(true)
+    expect(found(false)).toBe(false)
   })
 
   it('Insert block entries only when a note is open', () => {
@@ -122,11 +128,19 @@ describe('rankCommands', () => {
     expect(rankCommands(commands, 'ABC').map((c) => c.label)).toEqual(['abc', 'abc long', 'the abc', 'xa_b_c'])
   })
 
-  it('empty query keeps order', () => {
-    const commands = buildCommands({ notes, canInsert: true })
-    expect(commands.length).toBeGreaterThan(50)
-    expect(rankCommands(commands, '')).toEqual(commands.slice(0, 50))
-    expect(rankCommands(commands, '   ')).toEqual(commands.slice(0, 50))
+  it('an empty query shows some of every group, with New note right after the notes', () => {
+    const many = Array.from({ length: 60 }, (_, i) => ({ id: `m${i}`, path: `Note ${i}.md` }))
+    const commands = buildCommands({ notes: many, canInsert: true, hasVault: true, encrypted: true, canLock: true })
+    const shown = rankCommands(commands, '')
+    expect(shown[6].label).toBe('New note')
+    expect(new Set(shown.map((c) => c.group))).toEqual(new Set(commands.map((c) => c.group)))
+    expect(shown.filter((c) => c.group === 'Notes').map((c) => c.label)).toEqual(['Note 0', 'Note 1', 'Note 2', 'Note 3', 'Note 4', 'Note 5'])
+    expect(shown.length).toBeLessThanOrEqual(50)
+    // Only the long groups are shortened.
+    for (const group of ['Views', 'Vault', 'Settings', 'Engagement']) {
+      expect(shown.filter((c) => c.group === group)).toEqual(commands.filter((c) => c.group === group))
+    }
+    expect(rankCommands(commands, '   ')).toEqual(shown)
   })
 
   it('returns at most 50 results', () => {

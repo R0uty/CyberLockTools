@@ -9,7 +9,11 @@ const LOAD_FAILED = "This tool's saved form could not be loaded. The tool below 
 const SECRET_HINT = 'Not saved in the note'
 
 const asText = (value) => (value === undefined || value === null ? '' : String(value))
-const isNumber = (value) => typeof value === 'number' && Number.isFinite(value)
+// A number, also when the note holds it as quoted text; NaN for anything else.
+const numberOf = (value) => (typeof value === 'number' || (typeof value === 'string' && value.trim() !== '') ? Number(value) : NaN)
+const isNumber = (value) => Number.isFinite(numberOf(value))
+const isNested = (value) => value !== null && typeof value === 'object'
+const NESTED_HINT = 'This value has several parts. Use Edit source to change it.'
 
 // `value` is whatever the note holds, so a hand-edited value of the wrong type must still display.
 function Field({ field, value, fallback, onChange }) {
@@ -17,11 +21,23 @@ function Field({ field, value, fallback, onChange }) {
   const hintId = useId()
   const update = (event) => onChange(field.name, event.target.value)
   let control
+  // Typing over a list or mapping would flatten it to text.
+  if (isNested(value) && field.kind !== 'checkbox') {
+    return (
+      <div className="rb-block__field">
+        <label htmlFor={id}>{field.label}</label>
+        <textarea id={id} value={JSON.stringify(value)} readOnly rows={3} spellCheck={false} aria-describedby={hintId} />
+        <span id={hintId} className="rb-block__hint">{NESTED_HINT}</span>
+      </div>
+    )
+  }
   if (field.kind === 'textarea') {
     control = <textarea id={id} value={asText(value)} onChange={update} rows={3} spellCheck={false} />
   } else if (field.kind === 'select') {
+    const unknown = asText(value) !== '' && !(field.options || []).some((option) => String(option) === asText(value))
     control = (
       <select id={id} value={asText(value)} onChange={update}>
+        {unknown && <option value={asText(value)}>{`${asText(value)} (not an option)`}</option>}
         {(field.options || []).map((option) => (
           <option key={option} value={option}>{option}</option>
         ))}
@@ -62,7 +78,7 @@ function Field({ field, value, fallback, onChange }) {
 // the field or typing '-' does not snap it back; an unusable draft becomes the default on blur.
 function NumberField({ id, field, value, fallback, onChange }) {
   const [draft, setDraft] = useState(null)
-  const shown = draft ?? (isNumber(value) ? String(value) : '')
+  const shown = draft ?? (isNumber(value) ? String(numberOf(value)) : '')
   const toNumber = (text) => (text.trim() === '' ? NaN : Number(text))
   const change = (event) => {
     const text = event.target.value
@@ -90,7 +106,7 @@ function runInputFor(adapter, input) {
   for (const field of adapter.fields) {
     if (runInput[field.name] === null || runInput[field.name] === undefined) runInput[field.name] = adapter.defaults?.[field.name]
     if (field.kind === 'checkbox') runInput[field.name] = runInput[field.name] === true
-    else if (field.kind === 'number' && !isNumber(runInput[field.name])) runInput[field.name] = adapter.defaults?.[field.name]
+    else if (field.kind === 'number') runInput[field.name] = isNumber(runInput[field.name]) ? numberOf(runInput[field.name]) : adapter.defaults?.[field.name]
   }
   return runInput
 }

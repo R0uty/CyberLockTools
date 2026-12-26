@@ -140,6 +140,44 @@ describe('field kinds', () => {
   })
 })
 
+describe('saved values that do not fit their field', () => {
+  const adapter = {
+    slug: 'jwt',
+    fields: [
+      { name: 'mode', label: 'Mode', kind: 'select', options: ['a', 'b'] },
+      { name: 'n', label: 'Count', kind: 'number' },
+      { name: 'text', label: 'Text', kind: 'text' },
+    ],
+    defaults: { mode: 'a', n: 3, text: '' },
+    run: ({ mode, n }) => ({ output: `${mode}:${n}:${typeof n}` }),
+  }
+
+  it('a select shows a saved value that is not an option', () => {
+    setAdapters({ jwt: adapter })
+    mount(noteWith(serializeBlock('jwt', { input: { mode: 'old' }, output: '' })))
+    const select = screen.getByLabelText('Mode')
+    expect(select.value).toBe('old')
+    act(() => { fireEvent.change(select, { target: { value: 'b' } }) })
+    expect([...select.options].map((o) => o.value)).toEqual(['a', 'b'])
+  })
+
+  it('a number saved as quoted text is shown and used', () => {
+    setAdapters({ jwt: adapter })
+    const view = mount(noteWith(serializeBlock('jwt', { input: { n: '12' }, output: '' })))
+    expect(screen.getByLabelText('Count').value).toBe('12')
+    act(() => { fireEvent.click(screen.getByRole('button', { name: 'Run again' })) })
+    expect(savedBlock(view).output).toBe('a:12:number')
+  })
+
+  it('a nested value is shown read-only', () => {
+    setAdapters({ jwt: adapter })
+    mount(noteWith(serializeBlock('jwt', { input: { text: { a: [1, 2] } }, output: '' })))
+    const field = screen.getByLabelText('Text')
+    expect(field.value).toBe('{"a":[1,2]}')
+    expect(field.readOnly).toBe(true)
+  })
+})
+
 describe('null values in the note', () => {
   it('an empty field runs as its default, not the text "null"', async () => {
     setAdapters(null)

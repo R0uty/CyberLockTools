@@ -1,3 +1,5 @@
+import { toBase64 } from '../../utils/bytes.js'
+
 export default {
   slug: 'base64',
   fields: [
@@ -14,8 +16,7 @@ export default {
         const bytes = Uint8Array.from(binary, (ch) => ch.charCodeAt(0))
         return { output: new TextDecoder('utf-8', { fatal: true }).decode(bytes) }
       }
-      const bytes = new TextEncoder().encode(value)
-      return { output: btoa(String.fromCharCode(...bytes)) }
+      return { output: toBase64(new TextEncoder().encode(value)) }
     } catch {
       return { error: 'Invalid Base64 input' }
     }

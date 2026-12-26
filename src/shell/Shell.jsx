@@ -85,6 +85,8 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
   // `{ canInsert }` while the command palette is open, else null.
   const [palette, setPalette] = useState(null)
   const paletteOpenRef = useRef(false)
+  const panelRef = useRef(null)
+  const focusPanelRef = useRef(false)
   // True while the lock or backup dialog is open.
   const modalOpenRef = useRef(false)
   const returnFocusRef = useRef(null)
@@ -588,8 +590,17 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
     }
   }
 
+  // A command that opens a tab can remove the element that had focus. The tab's panel takes it
+  // then, not the note's text: its cursor starts above the properties, where typing would break them.
+  useEffect(() => {
+    if (!focusPanelRef.current) return
+    focusPanelRef.current = false
+    if (!document.activeElement || document.activeElement === document.body) panelRef.current?.focus()
+  }, [workspace.activeKey])
+
   const runCommand = (command) => {
     closePalette()
+    focusPanelRef.current = true
     const { run } = command
     if (run.type === 'note') openNote(run.noteId)
     else if (run.type === 'tool') openTab({ kind: 'tool', title: run.title })
@@ -982,6 +993,8 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
         {shellError && <p className="rb-error rb-main__error" role="alert">{shellError}</p>}
         <div
           className={`rb-main__content${activeTab ? '' : ' rb-main__content--empty'}`}
+          ref={panelRef}
+          tabIndex={-1}
           role={activeTab ? 'tabpanel' : undefined}
           aria-label={activeTab ? titles[workspace.activeKey] : undefined}
         >

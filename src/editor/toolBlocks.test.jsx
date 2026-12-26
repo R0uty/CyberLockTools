@@ -70,6 +70,62 @@ describe('tool blocks', () => {
     expect(view.contentDOM.textContent).toContain('token: abc')
   })
 
+  it('shows the card of a block the note starts with', () => {
+    const view = mount(`${JWT_BLOCK}\n\nend`)
+    expect(view.state.selection.main.head).toBe(0)
+    expect(view.contentDOM.querySelectorAll('.rb-block')).toHaveLength(1)
+    dispatch(view, { selection: { anchor: 1 } })
+    expect(view.contentDOM.querySelector('.rb-block')).toBeNull()
+  })
+
+  it('keeps the card of the block just below the cursor', () => {
+    const view = mount(`${JWT_BLOCK}\n${JWT_BLOCK}\n`)
+    dispatch(view, { selection: { anchor: blockAt(view, 1).from } })
+    expect(view.contentDOM.querySelectorAll('.rb-block')).toHaveLength(2)
+  })
+
+  it('gives text typed or pasted before a block its own line', () => {
+    const doc = `${JWT_BLOCK}\n`
+    const view = mount(doc)
+    const type = new InputEvent('beforeinput', { inputType: 'insertText', data: 'x', bubbles: true, cancelable: true })
+    act(() => { view.contentDOM.dispatchEvent(type) })
+    expect(type.defaultPrevented).toBe(true)
+    expect(getEditorText(LABEL)).toBe(`x\n${doc}`)
+    expect(view.state.selection.main.head).toBe(1)
+    expect(view.contentDOM.querySelectorAll('.rb-block')).toHaveLength(1)
+    act(() => { undo(view) })
+    expect(getEditorText(LABEL)).toBe(doc)
+    act(() => { view.dispatch({ ...view.state.replaceSelection('a\nb'), userEvent: 'input.paste' }) })
+    expect(getEditorText(LABEL)).toBe(`a\nb\n${doc}`)
+    expect(view.state.selection.main.head).toBe(3)
+  })
+
+  it('Enter before a block adds one line only', () => {
+    const view = mount(`${JWT_BLOCK}\n`)
+    act(() => { view.dispatch({ ...view.state.replaceSelection('\n'), userEvent: 'input' }) })
+    expect(getEditorText(LABEL)).toBe(`\n${JWT_BLOCK}\n`)
+  })
+
+  it('Delete before a block selects it first', () => {
+    const view = mount(`${JWT_BLOCK}\nend`)
+    fireEvent.keyDown(view.contentDOM, { key: 'Delete', keyCode: 46 })
+    expect(getEditorText(LABEL)).toBe(`${JWT_BLOCK}\nend`)
+    expect(view.state.selection.main.from).toBe(0)
+    expect(view.state.selection.main.to).toBe(JWT_BLOCK.length)
+    fireEvent.keyDown(view.contentDOM, { key: 'Delete', keyCode: 46 })
+    expect(getEditorText(LABEL)).toBe('\nend')
+  })
+
+  it('undoes quick typing in a field as one step', () => {
+    const doc = noteWith(JWT_BLOCK)
+    const view = mount(doc)
+    for (const value of ['abcd', 'abcde', 'abcdef']) {
+      act(() => { fireEvent.change(screen.getByLabelText('Token'), { target: { value } }) })
+    }
+    act(() => { undo(view) })
+    expect(getEditorText(LABEL)).toBe(doc)
+  })
+
   it('unknown slug shows a message and leaves the text', () => {
     const doc = noteWith('```tool:nope\ninput: {x: 1}   # keep me\n```')
     const view = mount(doc)
@@ -216,13 +272,13 @@ describe('writeBlock', () => {
     expect(getEditorText(LABEL)).toBe(doc)
   })
 
-  it('tags the write as input.tool', () => {
+  it('tags the write as typing in a tool', () => {
     const transactions = []
     const spy = EditorView.updateListener.of((update) => transactions.push(...update.transactions))
     render(<NoteEditor value={noteWith(JWT_BLOCK)} onChange={() => {}} label={LABEL} extensions={[spy]} />)
     const view = getEditorView(LABEL)
     act(() => { writeBlock(view, blockAt(view).from, { input: { token: 'z' }, output: 'Z' }) })
-    expect(transactions.filter((tr) => tr.docChanged).map((tr) => tr.isUserEvent('input.tool'))).toEqual([true])
+    expect(transactions.filter((tr) => tr.docChanged).map((tr) => tr.isUserEvent('input.type.tool'))).toEqual([true])
   })
 })
 

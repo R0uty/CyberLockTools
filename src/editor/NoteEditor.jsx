@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react'
 import { Annotation, EditorState, Transaction } from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
-import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
+import { HighlightStyle, syntaxHighlighting, syntaxTree } from '@codemirror/language'
 import { markdownKeymap, markdownLanguage } from '@codemirror/lang-markdown'
 import { livePreview } from './livePreview'
 import { wikiLinks } from './wikiLinks'
@@ -44,14 +44,22 @@ const codeFont = syntaxHighlighting(
   ]),
 )
 
+// Where to insert when `pos` is inside a code block: below it, as text put inside would split it.
+function outsideCode(state, pos) {
+  for (let node = syntaxTree(state).resolveInner(pos); node; node = node.parent) {
+    if (node.name === 'FencedCode' && pos > node.from && pos < node.to) return node.to
+  }
+  return pos
+}
+
 function insertAsBlock(view, text) {
   const { main } = view.state.selection
   const doc = view.state.doc
   // A note opens with the cursor above its properties: a block put there, or among them, would
   // stop them being read, and a finding would drop out of its report.
   const start = frontmatterEnd(doc.toString())
-  const from = Math.max(main.from, start)
-  const to = Math.max(main.to, start)
+  const from = outsideCode(view.state, Math.max(main.from, start))
+  const to = Math.max(from, outsideCode(view.state, Math.max(main.to, start)))
   const before = from > 0 && doc.sliceString(from - 1, from) !== '\n' ? '\n' : ''
   const after = to >= doc.length || doc.sliceString(to, to + 1) !== '\n' ? '\n' : ''
   const insert = before + text + after

@@ -1,8 +1,13 @@
 import { linkNamesFor, linkRoundTrips } from '../vault/links.js'
 
-function applyLink(view, completion, from, to) {
+// The rest of a name the cursor is in the middle of, when its link is closed further on.
+const REST_OF_NAME = /^[^[\]\n|#]*(?=(?:[|#][^[\]\n]*)?\]\])/
+
+function applyLink(view, completion, from, cursor) {
   const doc = view.state.doc
-  const closed = doc.sliceString(to, to + 2) === ']]'
+  const rest = REST_OF_NAME.exec(doc.sliceString(cursor, doc.lineAt(cursor).to))
+  const closed = rest !== null
+  const to = closed ? cursor + rest[0].length : cursor
   const insert = closed ? completion.label : completion.label + ']]'
   view.dispatch({
     changes: { from, to, insert },

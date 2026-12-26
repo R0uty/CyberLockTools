@@ -1,6 +1,6 @@
 # Rootbook phase 0: follow-ups
 
-These items came out of the phase 0 reviews and were deliberately left for later. They are ordered by how likely they are to hurt someone.
+These items came out of the phase 0 reviews and were deliberately left for later. They are ordered by how likely they are to hurt someone. Fixed items are removed; the last pass over the editor and command palette was on 2026-12-27.
 
 ## Fix before it matters
 
@@ -20,16 +20,12 @@ These items came out of the phase 0 reviews and were deliberately left for later
   - `aria-expanded` is set on both the folder item and its toggle.
   - Sorting needs a tie-breaker, and React keys could collide between a note and a folder.
 - **Note editor.**
-  - Autosaves of the same note can still overlap: a save on note switch can run while an earlier one is in flight.
-  - If a closed note's save fails after you have opened that note again, the failed text is never shown. It is kept as a draft, and the draft is dropped when the reopened note next saves successfully.
-  - After switching A → B → A, a save from the first visit to A can still be in flight when you rename A in the second visit. `commitRename` does not wait for it, so a late write could restore the old path.
   - A rename in flight blocks the save on page hide, because `flush` returns early while `busyRef` is set.
   - The name flickers when Enter is followed by blur.
   - Renaming to a name that sanitizes to the current one does nothing.
   - Error messages linger.
   - Relative images are blocked in the preview.
   - `<template>` content is not stripped. It is inert today.
-- **Side pane.** Dates and `undefined` values render oddly, and the outline shows raw inline Markdown.
 - **Startup.**
   - The raw `err.message` is shown to the user.
   - Deleting My vault while the import vault exists brings My vault back on the next start.
@@ -45,7 +41,6 @@ The phase 1b reviews rated these as minor and left them for later.
 - **Block card:**
   - A number field's draft stays visible over an outside change until the field loses focus.
   - The card decides whether the saved input changed by comparing `JSON.stringify` output, so it depends on key order.
-  - A number field holding the text "12" shows as empty. In the note it is a quoted string.
   - The "Not saved in the note" hint is wrong for a hand-typed secret. It still shows for a secret typed by hand into the note's source, until the next write removes it.
   - Tools that finish later, such as regex, write twice per edit. The input is written first, then the output, so undo can land on input with no output.
 - **Adapter loading:**
@@ -74,27 +69,11 @@ The phase 1b reviews rated these as minor and left them for later.
 The final phase 1 review rated all of these "can wait".
 
 - **Tool blocks:**
-  - A note that starts with a tool block opens with the raw source showing, because the cursor starts at 0 and the cursor-inside check is inclusive. The same thing happens when a block is inserted directly above another tool block: that next block shows raw until the cursor moves.
-  - Each keystroke in a card is its own undo step. Switch the block-write `userEvent` to `input.type.tool` so typing groups, and update the test that pins `input.tool`.
   - The first render of a card is asynchronous, so CodeMirror can measure a stale height. Consider `estimatedHeight`.
-  - A nested YAML value in a block's input shows as `[object Object]`, and editing that field flattens it. Consider making such fields read-only.
-  - A select whose saved value is not among its options shows the first option.
   - A refused `writeBlock` is silent.
-  - Inserting a block while the cursor is inside another fenced block splits that block. Undo restores it.
-- **Adapters:**
-  - base64 encode spreads the bytes into `String.fromCharCode`. Above about 100k characters it throws, and the user sees "Invalid Base64 input".
 - **Embedded tools:**
   - `EmbedBoundary` has no test and does not log in `componentDidCatch`.
   - Embedded tools keep their own localStorage.
-- **Palette:**
-  - After a command that opens a tab, focus falls to `body`.
-  - Tab is not trapped inside the dialog, although it sets `aria-modal`.
-  - New note is listed even when there is no vault.
-  - With a note open, the empty-query cap of 50 hides Tools, Views and New note.
-- **Live preview:**
-  - `.rb-md-quote` padding ties with `.cm-line { padding: 0 }` on specificity.
-  - Setext headings and h4–h6 have their marks hidden but get no styling.
-  - The quote border has a gap on fenced lines inside a quote.
 
 ## Store contract
 
@@ -127,12 +106,9 @@ The final phase 1 review rated all of these "can wait".
 - linkNameFor can produce an ambiguous bare name for two root notes differing only by case.
 - A `[[link|alias]]` inside a GFM table cell is cut at the `|`.
 - A link whose target contains a backtick is not clickable in the preview.
-- In the editor, a plain click on a link opens it, so the mouse cannot place the caret inside link text.
-- Accepting a completion mid-word (`[[Re|con]]`) leaves the rest of the word after the inserted `]]`.
 - Renaming does not rewrite the renamed note's own links to itself, or notes with an unsaved draft.
 - When a rename makes the renamed note shadow another note, the renamed note's own link to that other note becomes a link to itself, with no alert.
 - If one link in a note cannot be rewritten safely on rename, none of that note's links are rewritten; the note is counted once in the alert.
-- A rename can overwrite a closed note whose save is still in flight, losing that newer text (narrow race; fix by re-reading each note just before writing or awaiting hand-off saves).
 - Escaped `\[\[x]]` and entity-encoded brackets still render as links in the preview.
 - Creating or renaming a note so that its shorter path takes over an existing bare `[[Name]]` (including a link that was missing before) retargets it silently.
 

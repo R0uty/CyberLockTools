@@ -187,6 +187,7 @@ describe('NoteEditor', () => {
   it('styles fenced and inline code in the mono font', () => {
     render(<NoteEditor value={'```tool:jwt\nalg: HS256\n```\n\nuse `inline` here'} onChange={() => {}} label="Note text" />)
     const view = getEditorView('Note text')
+    act(() => { view.dispatch({ selection: { anchor: 5 } }) })
     const monoSpan = (text) => [...view.dom.querySelectorAll('.cm-line span')]
       .find((el) => el.textContent.includes(text) && /var\(--font-mono\)|IBM Plex Mono/.test(getComputedStyle(el).fontFamily))
     expect(monoSpan('alg: HS256')).toBeTruthy()
@@ -195,7 +196,7 @@ describe('NoteEditor', () => {
 
   it('opens a [[link]] on mousedown', () => {
     const onOpenLink = vi.fn()
-    render(<NoteEditor value={'see [[Recon]]\n\nend'} onChange={() => {}} onOpenLink={onOpenLink} label="Note text" />)
+    render(<NoteEditor value={'start\n\nsee [[Recon]]'} onChange={() => {}} onOpenLink={onOpenLink} label="Note text" />)
     const link = document.querySelector('.rb-md-wikilink')
     fireEvent.mouseDown(link, { button: 0, shiftKey: true })
     fireEvent.mouseDown(document.querySelector('.cm-editor'), { button: 0 })
@@ -205,6 +206,28 @@ describe('NoteEditor', () => {
     expect(onOpenLink).toHaveBeenCalledTimes(1)
     expect(onOpenLink).toHaveBeenCalledWith('Recon')
     expect(getEditorView('Note text').state.selection.main.head).toBe(before)
+  })
+
+  it('a click on a link in the line being edited places the cursor instead of opening it', () => {
+    const onOpenLink = vi.fn()
+    render(<NoteEditor value={'see [[Recon]]\n\nsee [[Loot]]'} onChange={() => {}} onOpenLink={onOpenLink} label="Note text" />)
+    const view = getEditorView('Note text')
+    act(() => { view.focus() })
+    const [recon, loot] = document.querySelectorAll('.rb-md-wikilink')
+    fireEvent.mouseDown(recon, { button: 0 })
+    expect(onOpenLink).not.toHaveBeenCalled()
+    fireEvent.mouseDown(recon, { button: 0, ctrlKey: true })
+    expect(onOpenLink).toHaveBeenLastCalledWith('Recon')
+    fireEvent.mouseDown(loot, { button: 0 })
+    expect(onOpenLink).toHaveBeenLastCalledWith('Loot')
+  })
+
+  it('inserts below a code block the cursor is in, not into it', () => {
+    const apiRef = { current: null }
+    render(<NoteEditor value={'```sh\nid\nls\n```\nend'} onChange={() => {}} apiRef={apiRef} label="Note text" />)
+    act(() => { getEditorView('Note text').dispatch({ selection: { anchor: 8 } }) })
+    act(() => apiRef.current.insertText('```tool:jwt\n```'))
+    expect(getEditorText('Note text')).toBe('```sh\nid\nls\n```\n```tool:jwt\n```\nend')
   })
 
   it('toggles a task checkbox on click without moving the selection', () => {

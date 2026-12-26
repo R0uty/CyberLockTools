@@ -41,6 +41,11 @@ describe('pilot adapters', () => {
     expect(ADAPTERS.json.run({ text: '{', mode: 'minify' }).error).toBeTruthy()
   })
 
+  it('base64 encodes long text', () => {
+    const { output } = ADAPTERS.base64.run({ text: 'a'.repeat(300000), mode: 'encode' })
+    expect(output).toBe('YWFh'.repeat(100000))
+  })
+
   it('base64 round-trips UTF-8', () => {
     expect(ADAPTERS.base64.run({ text: 'héllo', mode: 'encode' })).toEqual({ output: 'aMOpbGxv' })
     expect(ADAPTERS.base64.run({ text: 'aMOpbGxv', mode: 'decode' })).toEqual({ output: 'héllo' })

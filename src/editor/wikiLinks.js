@@ -55,7 +55,10 @@ function build(view) {
   )
 }
 
-// `onOpen(target)` runs on a plain primary click on a rendered link.
+const isMac = /Mac|iPhone|iPad/.test(globalThis.navigator?.platform ?? '')
+
+// `onOpen(target)` runs on a primary click on a link. In the line being edited a plain click
+// places the cursor, so the link's text can be changed; Ctrl/Cmd+click opens it anywhere.
 export function wikiLinks(onOpen) {
   return [
     ViewPlugin.fromClass(
@@ -71,10 +74,18 @@ export function wikiLinks(onOpen) {
       { decorations: (plugin) => plugin.decorations },
     ),
     EditorView.domEventHandlers({
-      mousedown(event) {
-        if (event.button !== 0 || event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return false
+      mousedown(event, view) {
+        // On a Mac, Ctrl+click is a right click.
+        const opener = isMac ? event.metaKey : event.ctrlKey
+        const other = isMac ? event.ctrlKey : event.metaKey
+        if (event.button !== 0 || event.shiftKey || event.altKey || other) return false
         const link = event.target.closest?.('.rb-md-wikilink')
         if (!link) return false
+        if (!opener && view.hasFocus) {
+          const { doc, selection } = view.state
+          const at = doc.lineAt(view.posAtDOM(link))
+          if (selection.ranges.some((r) => r.from <= at.to && r.to >= at.from)) return false
+        }
         onOpen(link.dataset.link)
         return true
       },

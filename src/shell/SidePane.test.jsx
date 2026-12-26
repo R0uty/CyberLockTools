@@ -58,3 +58,17 @@ describe('SidePane outline and long fences', () => {
     expect(screen.getByRole('button', { name: /Alpha/ }).textContent).toContain('see [[Target]]')
   })
 })
+
+describe('SidePane text', () => {
+  it('shows lists, dates and empty properties as plain text', () => {
+    const note = mk('N.md', '---\ntags:\n  - web\n  - api\ndate: 2026-12-26\nat: 2026-12-26T10:30:00Z\nowner:\nmap: {a: 1}\n---\n')
+    const { container } = render(<SidePane note={note} notes={[note]} />)
+    expect([...container.querySelectorAll('dd')].map((dd) => dd.textContent)).toEqual(['web, api', '2026-12-26', '2026-12-26 10:30 UTC', '', '{"a":1}'])
+  })
+
+  it('shows headings without their Markdown marks', () => {
+    const note = mk('N.md', '# **Bold** and `code`\n## See [[Recon|the notes]] and [site](https://example.com)\n## [[Loot#Keys]] *now*\n## snake_case_name 2*3*4')
+    render(<SidePane note={note} notes={[note]} />)
+    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Bold and code', 'See the notes and site', 'Loot#Keys now', 'snake_case_name 2*3*4'])
+  })
+})

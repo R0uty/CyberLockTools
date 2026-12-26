@@ -8,7 +8,26 @@ const HIDDEN_PROPERTIES = new Set(['snapshot'])
 const HEADING = /^(#{1,2})\s+(.+?)\s*#*\s*$/
 
 function formatValue(value) {
-  return typeof value === 'string' ? value : JSON.stringify(value)
+  if (value === null || value === undefined) return ''
+  if (typeof value === 'string') return value
+  if (value instanceof Date) {
+    if (Number.isNaN(value.getTime())) return ''
+    const [day, time] = value.toISOString().split('T')
+    return time === '00:00:00.000Z' ? day : `${day} ${time.slice(0, 5)} UTC`
+  }
+  if (Array.isArray(value) && value.every((item) => item === null || typeof item !== 'object' || item instanceof Date)) {
+    return value.map(formatValue).join(', ')
+  }
+  return JSON.stringify(value)
+}
+
+// A heading as it reads: links by their text, no emphasis or code marks.
+function plainHeading(text) {
+  return text.split(/(`[^`]+`)/).map((part) => (/^`[^`]+`$/.test(part) ? part.slice(1, -1) : part
+    .replace(/!?\[\[([^[\]|]*)(?:\|([^[\]]*))?\]\]/g, (_, target, alias) => alias || target)
+    .replace(/!?\[([^[\]]*)\]\([^()]*\)/g, '$1')
+    .replace(/(^|[^\w*])(\*{1,3})(?=\S)([^*]*[^\s*])\2(?![\w*])/g, '$1$3')
+    .replace(/(^|[^\w_])(_{1,3})(?=\S)([^_]*[^\s_])\2(?![\w_])/g, '$1$3'))).join('')
 }
 
 function outlineOf(content) {
@@ -22,7 +41,7 @@ function outlineOf(content) {
     fence = openFence(line)
     if (fence) continue
     const match = HEADING.exec(line)
-    if (match) headings.push({ level: match[1].length, text: match[2] })
+    if (match) headings.push({ level: match[1].length, text: plainHeading(match[2]) })
   }
   return headings
 }

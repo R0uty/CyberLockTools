@@ -1,7 +1,10 @@
 import { syntaxTree } from '@codemirror/language'
 import { Decoration, ViewPlugin } from '@codemirror/view'
 
-const HEADINGS = { ATXHeading1: 'h1', ATXHeading2: 'h2', ATXHeading3: 'h3' }
+const HEADINGS = {
+  ATXHeading1: 'h1', ATXHeading2: 'h2', ATXHeading3: 'h3', ATXHeading4: 'h4', ATXHeading5: 'h5', ATXHeading6: 'h6',
+  SetextHeading1: 'h1', SetextHeading2: 'h2',
+}
 const INLINE = { StrongEmphasis: 'strong', Emphasis: 'em', InlineCode: 'code' }
 const MARKS = new Set(['EmphasisMark', 'CodeMark'])
 
@@ -45,7 +48,9 @@ export function livePreviewRanges(state, ranges = [{ from: 0, to: state.doc.leng
           return false
         }
         if (HEADINGS[name]) {
-          line(node.from, HEADINGS[name])
+          // An underlined heading can span lines; the last one is the underline.
+          const last = name.startsWith('Setext') ? doc.lineAt(node.to).number - 1 : doc.lineAt(node.from).number
+          for (let n = doc.lineAt(node.from).number; n <= last; n++) line(doc.line(n).from, HEADINGS[name])
         } else if (name === 'HeaderMark') {
           // Only the opening mark owns the space after it; a closing `#` run just hides.
           hide(node.from, node.from === node.node.parent?.from ? withSpace(node) : node.to)
@@ -80,8 +85,10 @@ export function livePreviewRanges(state, ranges = [{ from: 0, to: state.doc.leng
 
   const result = out.filter(
     (r) =>
-      !fenced.some((f) => r.from < f.to && r.to > f.from) &&
-      !(r.from === r.to && fenced.some((f) => r.from >= f.from && r.from <= f.to)),
+      // The quote's border runs on beside code inside it.
+      r.kind === 'quote' ||
+      (!fenced.some((f) => r.from < f.to && r.to > f.from) &&
+        !(r.from === r.to && fenced.some((f) => r.from >= f.from && r.from <= f.to))),
   )
   // Nodes can be reached twice when visible ranges touch; keep one of each.
   const seen = new Set()
@@ -111,7 +118,7 @@ function build(view) {
   const decos = []
   for (const r of livePreviewRanges(view.state, view.visibleRanges)) {
     if (r.kind === 'hide') decos.push(hideDeco.range(r.from, r.to))
-    else if (r.kind === 'quote' || /^h[123]$/.test(r.kind)) {
+    else if (r.kind === 'quote' || /^h[1-6]$/.test(r.kind)) {
       decos.push(Decoration.line({ class: `rb-md-${r.kind}` }).range(r.from))
     } else decos.push(Decoration.mark({ class: `rb-md-${r.kind}` }).range(r.from, r.to))
   }

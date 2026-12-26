@@ -26,6 +26,9 @@ function PaletteDialog({ commands, onRun, onClose }) {
     } else if (event.key === 'Enter') {
       event.preventDefault()
       if (results[current]) onRun(results[current])
+    } else if (event.key === 'Tab') {
+      // The field is the only stop in here: Tab would land on the page behind.
+      event.preventDefault()
     } else if (event.key === 'Escape') {
       event.preventDefault()
       onClose()
@@ -79,6 +82,7 @@ function PaletteDialog({ commands, onRun, onClose }) {
             </li>
           ))}
         </ul>
+        {!query.trim() && results.length < commands.length && <div className="rb-palette__more">Type to find the rest</div>}
         {results.length === 0 && <div className="rb-palette__empty">No matching commands</div>}
       </div>
     </div>

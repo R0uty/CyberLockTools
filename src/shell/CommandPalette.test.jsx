@@ -204,4 +204,32 @@ describe('CommandPalette', () => {
     expect(palette()).toBeNull()
     expect(document.activeElement).toBe(trigger)
   })
+
+  it('keeps Tab inside the palette', async () => {
+    await setup()
+    pressK(window)
+    const tab = createEvent.keyDown(input(), { key: 'Tab' })
+    fireEvent(input(), tab)
+    expect(tab.defaultPrevented).toBe(true)
+  })
+
+  it('says there is more until something is typed', async () => {
+    await setup()
+    await openNote()
+    pressK(window)
+    expect(screen.getByText('Type to find the rest')).toBeTruthy()
+    fireEvent.change(input(), { target: { value: 'jwt' } })
+    expect(screen.queryByText('Type to find the rest')).toBeNull()
+  })
+
+  it('moves focus to the new tab when the old one held it', async () => {
+    await setup()
+    const view = await openNote()
+    act(() => view.contentDOM.focus())
+    pressK(view.contentDOM)
+    fireEvent.change(input(), { target: { value: 'JWT Debugger' } })
+    fireEvent.click(list().getByRole('option', { name: /^JWT Debugger/ }))
+    await screen.findByRole('tab', { name: /JWT Debugger/, selected: true })
+    expect(document.activeElement).toBe(screen.getByRole('tabpanel'))
+  })
 })

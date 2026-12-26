@@ -27,6 +27,17 @@ describe('livePreviewRanges', () => {
     expect(of(on, 'h1')).toHaveLength(1)
   })
 
+  it('styles h4 to h6 and underlined headings', () => {
+    const list = ranges('#### Four\n\n##### Five\n\n###### Six\n\nTitle\n===\n\nSub\n---\n\nx')
+    for (const kind of ['h1', 'h2', 'h4', 'h5', 'h6']) expect(of(list, kind)).toHaveLength(1)
+    const doc = 'Two\nlines\n===\n\nx'
+    expect(of(ranges(doc), 'h1').map((r) => text(doc, r))).toEqual(['Two', 'lines'])
+  })
+
+  it('keeps the quote style on code inside a quote', () => {
+    expect(of(ranges('> a\n> ```\n> code\n> ```\n> b\n\nx'), 'quote')).toHaveLength(5)
+  })
+
   it('styles h2 and h3 lines', () => {
     const doc = '## Two\n### Three\n\nx'
     const list = ranges(doc)

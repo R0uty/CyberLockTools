@@ -16,12 +16,18 @@ export const LIBRARY = Object.keys(VIEW_LABELS)
 
 const MAX_RESULTS = 50
 
+// Before anything is typed, the long groups show only this many, so the short ones are in sight too.
+const LONG_GROUPS = new Set(['Notes', 'Insert block', 'Tools', 'Flows'])
+const LONG_GROUP_PREVIEW = 6
+
 // A command's `run` is plain data; the Shell decides what it does.
 export function buildCommands({ notes, canInsert, hasVault = false, encrypted = false, canLock = false }) {
   const commands = []
   for (const note of notes) {
     commands.push({ id: `note:${note.id}`, label: titleFromPath(note.path), group: 'Notes', run: { type: 'note', noteId: note.id } })
   }
+  // After the notes, so Enter on the untouched list opens one rather than making one.
+  if (hasVault) commands.push({ id: 'action:new-note', label: 'New note', group: 'Actions', run: { type: 'newNote' } })
   const tools = Object.entries(TOOL_SLUGS)
   if (canInsert) {
     for (const [title, slug] of tools) {
@@ -67,7 +73,6 @@ export function buildCommands({ notes, canInsert, hasVault = false, encrypted = 
   if (encrypted) {
     commands.push({ id: 'action:lock-now', label: 'Lock now', group: 'Vault', run: { type: 'lockNow' } })
   }
-  commands.push({ id: 'action:new-note', label: 'New note', group: 'Actions', run: { type: 'newNote' } })
   for (const theme of THEMES) {
     commands.push({ id: `theme:${theme}`, label: `Theme: ${THEME_LABELS[theme]}`, group: 'Settings', run: { type: 'theme', theme } })
   }
@@ -94,7 +99,13 @@ function matchTier(label, query) {
 
 export function rankCommands(commands, query) {
   const q = String(query ?? '').trim().toLowerCase()
-  if (!q) return commands.slice(0, MAX_RESULTS)
+  if (!q) {
+    const shown = {}
+    return commands.filter(({ group }) => {
+      shown[group] = (shown[group] ?? 0) + 1
+      return !LONG_GROUPS.has(group) || shown[group] <= LONG_GROUP_PREVIEW
+    })
+  }
   const scored = []
   commands.forEach((command, index) => {
     const tier = matchTier(command.label.toLowerCase(), q)

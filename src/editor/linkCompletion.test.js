@@ -51,4 +51,19 @@ describe('linkCompletionSource', () => {
     expect(calls[1].changes.insert).toBe(opt.label)
     expect(calls[1].selection.anchor).toBe(2 + opt.label.length + 2)
   })
+  it('apply replaces the rest of the name in a closed link', () => {
+    const applied = (doc) => {
+      const pos = doc.indexOf('^')
+      let state = EditorState.create({ doc: doc.replace('^', '') })
+      const from = doc.lastIndexOf('[[', pos) + 2
+      const opt = run('[[Re').options[0]
+      opt.apply({ state, dispatch: (spec) => { state = state.update(spec).state } }, opt, from, pos)
+      return state.doc.toString()
+    }
+    expect(applied('see [[Re^con]] x')).toBe('see [[Recon]] x')
+    expect(applied('[[Re^c|alias]]')).toBe('[[Recon|alias]]')
+    expect(applied('[[Re^c#Top]]')).toBe('[[Recon#Top]]')
+    expect(applied('[[Re^ and [[Loot]]')).toBe('[[Recon]] and [[Loot]]')
+    expect(applied('[[Re^ and more')).toBe('[[Recon]] and more')
+  })
 })

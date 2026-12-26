@@ -1,7 +1,7 @@
 import React from 'react'
 import { createRoot } from 'react-dom/client'
-import { Facet, StateField } from '@codemirror/state'
-import { Decoration, EditorView, WidgetType } from '@codemirror/view'
+import { EditorState, Facet, Prec, StateField } from '@codemirror/state'
+import { Decoration, EditorView, WidgetType, keymap } from '@codemirror/view'
 import { syntaxTree } from '@codemirror/language'
 import { findToolBlocks } from '../blocks/findToolBlocks'
 import { parseBlockBody, serializeBlock } from '../blocks/blockFormat'
@@ -15,8 +15,9 @@ export function writeBlock(view, at, data) {
   const block = findToolBlocks(view.state).find((b) => b.from === at)
   if (!block || !titleForSlug(block.slug) || !parseBlockBody(block.body).ok) return false
   const insert = serializeBlock(block.slug, data)
+  // `input.type` lets the history join quick typing in a field into one undo step.
   if (view.state.doc.sliceString(block.from, block.to) !== insert) {
-    view.dispatch({ changes: { from: block.from, to: block.to, insert }, userEvent: 'input.tool' })
+    view.dispatch({ changes: { from: block.from, to: block.to, insert }, userEvent: 'input.type.tool' })
   }
   return true
 }
@@ -46,9 +47,13 @@ class ToolBlockWidget extends WidgetType {
   }
 
   toDOM(view) {
+    // The space around a card is the slot's padding. CodeMirror does not count margins, so with
+    // them every click below a card would land too low.
     const dom = document.createElement('div')
-    dom.className = 'rb-block'
-    mounted.set(dom, { root: createRoot(dom), slug: this.slug })
+    dom.className = 'rb-block-slot'
+    const card = dom.appendChild(document.createElement('div'))
+    card.className = 'rb-block'
+    mounted.set(dom, { root: createRoot(card), slug: this.slug })
     this.render(dom, view)
     return dom
   }
@@ -86,11 +91,13 @@ class ToolBlockWidget extends WidgetType {
   }
 }
 
+// A cursor just before a block is not in it: a note opens with the cursor at 0, and inserting a
+// block leaves it at the start of the next one.
 function decorate(state, blocks) {
   const heads = state.selection.ranges.map((r) => r.head)
   return Decoration.set(
     blocks
-      .filter((b) => !heads.some((h) => h >= b.from && h <= b.to))
+      .filter((b) => !heads.some((h) => h > b.from && h <= b.to))
       .map((b) => Decoration.replace({ widget: new ToolBlockWidget(b.slug, b.body), block: true }).range(b.from, b.to)),
   )
 }
@@ -110,6 +117,48 @@ const toolBlockField = StateField.define({
   provide: (field) => EditorView.decorations.from(field, (value) => value.decorations),
 })
 
+// The block whose card starts right after the cursor, if any.
+function blockAfterCursor(state) {
+  const { ranges, main } = state.selection
+  if (ranges.length !== 1 || !main.empty) return null
+  return state.field(toolBlockField).blocks.find((b) => b.from === main.head) ?? null
+}
+
+// Text put just before a block would join its opening fence and break it: it gets its own line.
+const ownLineBeforeBlock = EditorState.transactionFilter.of((tr) => {
+  if (!tr.docChanged || !tr.isUserEvent('input') || tr.isUserEvent('input.type.tool')) return tr
+  const block = blockAfterCursor(tr.startState)
+  if (!block) return tr
+  let end = null
+  tr.changes.iterChanges((from, to, _start, newEnd, text) => {
+    if (from === block.from && to === from && !text.toString().endsWith('\n')) end = newEnd
+  })
+  return end === null ? tr : [tr, { changes: { from: end, insert: '\n' }, sequential: true }]
+})
+
+// There is no text line beside a card, so the browser would put a typed letter after it.
+const typeBeforeBlock = EditorView.domEventHandlers({
+  beforeinput(event, view) {
+    if (event.inputType !== 'insertText' || !event.data || view.state.readOnly) return false
+    // Not for the fields inside a card.
+    if (event.target !== view.contentDOM || !blockAfterCursor(view.state)) return false
+    event.preventDefault()
+    view.dispatch(view.state.replaceSelection(event.data), { userEvent: 'input.type', scrollIntoView: true })
+    return true
+  },
+})
+
+// Delete before a card selects the block, which shows its text; pressed again it removes it.
+const deleteBeforeBlock = Prec.high(keymap.of([{
+  key: 'Delete',
+  run(view) {
+    const block = blockAfterCursor(view.state)
+    if (!block) return false
+    view.dispatch({ selection: { anchor: block.from, head: block.to }, scrollIntoView: true })
+    return true
+  },
+}]))
+
 export function toolBlocks() {
-  return [toolBlockField]
+  return [toolBlockField, ownLineBeforeBlock, typeBeforeBlock, deleteBeforeBlock]
 }
