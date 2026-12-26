@@ -124,6 +124,27 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
     if (vaultId && vaultId !== workspace.vaultId) dispatch({ type: 'setVault', vaultId })
   }, [vaultId, workspace.vaultId])
 
+  // When the open vault is gone (deleted, perhaps in another tab) another one opens. A dialog left
+  // open would then act on that one, e.g. save a scan among another client's notes: close them.
+  const [shownVaultId, setShownVaultId] = useState(null)
+  if (vaultId !== shownVaultId) {
+    setShownVaultId(vaultId)
+    if (shownVaultId && !vaults.some((item) => item.id === shownVaultId)) {
+      setBackupMode(null)
+      setTrashOpen(false)
+      setImportOpen(false)
+      setManageOpen(false)
+    }
+  }
+  const lastVaultRef = useRef(null)
+  const deletedHereRef = useRef(null)
+  useEffect(() => {
+    const last = lastVaultRef.current
+    lastVaultRef.current = openVault
+    if (!last || vaultsError || last.id === deletedHereRef.current || vaults.some((item) => item.id === last.id)) return
+    showFeedback(`The vault “${last.name}” was deleted in another tab.`, 'error', 8000)
+  }, [openVault, vaults, vaultsError])
+
   const vault = useVault(store, vaultId)
   const { notes, loading: notesLoading, error: notesError } = vault
   const activeNoteIdRef = useRef(null)
@@ -605,6 +626,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
     // Nothing may still be on its way into the vault; whether it saved no longer matters.
     await settleSaves()
     await store.deleteVault(vaultId)
+    deletedHereRef.current = vaultId
     setManageOpen(false)
     showFeedback(`Deleted the vault “${openVault.name}”.`)
     await vaultsChanged()

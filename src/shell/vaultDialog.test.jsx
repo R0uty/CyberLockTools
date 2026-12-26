@@ -5,13 +5,27 @@ import { act, cleanup, configure, fireEvent, render, screen, waitFor, within } f
 import Shell from './Shell.jsx'
 import { createMemoryStore } from '../vault/store.js'
 import { createNote } from '../vault/note.js'
-import { sharedNoteChannel } from '../vault/noteChannel.js'
+import { NOTE_CHANNEL, sharedNoteChannel } from '../vault/noteChannel.js'
+import { recordBackup } from '../backup/reminder.js'
+import { fakeChannels } from '../test/fakeChannels.js'
 import { getEditorView } from '../editor/editorTestUtils.js'
 
 configure({ asyncUtilTimeout: 4000 })
-beforeEach(() => window.localStorage?.clear?.())
+// The page keeps one channel, opened by the first test here.
+const channels = fakeChannels()
+vi.stubGlobal('BroadcastChannel', channels.FakeChannel)
+const otherTabChangedVaults = () => act(async () => { new channels.FakeChannel(NOTE_CHANNEL).postMessage({ type: 'vaults' }) })
+
+let messages = []
+const listen = (event) => messages.push(event.detail.message)
+beforeEach(() => {
+  window.localStorage?.clear?.()
+  messages = []
+  window.addEventListener('app-feedback', listen)
+})
 afterEach(() => {
   cleanup()
+  window.removeEventListener('app-feedback', listen)
   vi.restoreAllMocks()
 })
 
@@ -62,6 +76,7 @@ it('deletes only once the name is typed, with text still being typed, and opens 
   await act(() => new Promise((resolve) => { setTimeout(resolve, 900) }))
   expect((await store.listVaults()).map((v) => v.name)).toEqual(['Other'])
   expect(await store.listNotes(first.id)).toEqual([])
+  expect(messages).toEqual(['Deleted the vault “Acme  Ltd”.'])
 })
 
 it('deleting the last vault leaves room for a new one', async () => {
@@ -86,4 +101,33 @@ it('says why a delete failed and keeps the vault', async () => {
   fireEvent.submit(field.closest('form'))
   await screen.findByText('Could not delete: disk error')
   expect(screen.getByRole('treeitem', { name: 'Plan' })).toBeTruthy()
+})
+
+it('shows when the vault was last backed up', async () => {
+  const { store, first, show } = await open()
+  const at = Date.UTC(2026, 5, 15, 12)
+  await recordBackup(store, first.id, at)
+  await show()
+  await screen.findByText(new RegExp(`Its last backup was on ${new Date(at).toLocaleDateString()}`))
+})
+
+it.each([
+  ['Import…', /Import/],
+  ['Trash', /Trash/],
+  ['Back up vault', /Back up/],
+  ['Rename or delete vault', /Rename or delete/],
+])('closes the dialog of “%s” when another tab deletes the open vault', async (button, title) => {
+  const { store, first } = await open()
+  fireEvent.click(screen.getByRole('button', { name: button }))
+  await screen.findByRole('dialog', { name: title })
+  // A new name leaves it alone.
+  await store.renameVault(first.id, 'Acme')
+  await otherTabChangedVaults()
+  await screen.findByRole('option', { name: 'Acme' })
+  expect(screen.getByRole('dialog', { name: title })).toBeTruthy()
+  await store.deleteVault(first.id)
+  await otherTabChangedVaults()
+  await screen.findByRole('treeitem', { name: 'Rest' })
+  expect(screen.queryByRole('dialog')).toBeNull()
+  await waitFor(() => expect(messages).toEqual(['The vault “Acme” was deleted in another tab.']))
 })
