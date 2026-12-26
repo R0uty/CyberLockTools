@@ -28,7 +28,6 @@
 .nosql-panel,
 .nosql-backend-card,
 .nosql-card,
-.nosql-disclaimer,
 .nosql-explanation-box,
 .nosql-empty-state {
   background: var(--leaf);
@@ -38,25 +37,6 @@
 
 .nosql-panel {
   padding: 1.3rem;
-}
-
-.nosql-disclaimer {
-  padding: 1.1rem 1.2rem;
-  margin-bottom: 1rem;
-  border: 2px solid var(--error);
-  background: var(--page);
-}
-
-.nosql-disclaimer h3 {
-  margin: 0 0 0.45rem;
-  color: var(--rubric);
-}
-
-.nosql-disclaimer p {
-  margin: 0;
-  color: var(--ink);
-  line-height: 1.75;
-  white-space: pre-wrap;
 }
 
 .nosql-target-grid,

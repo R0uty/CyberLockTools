@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { copyText } from '../utils/clipboard'
 import { useSEO } from '../hooks/useSEO';
+import { AuthorizedUse, PayloadWarning, RiskMark } from '../components/PayloadNotices'
 import { Copy01Icon } from 'hugeicons-react';
 import {
   getAllCategories,
   getPayloadsByCategory,
   searchPayloads,
   COMMON_VULNERABLE_PARAMETERS,
-  DATABASE_INFO,
-  LEGAL_DISCLAIMER
+  DATABASE_INFO
 } from '../utils/sqlInjectionGenerator';
 import '../styles/pages/SQLInjectionGenerator.css';
 
@@ -23,7 +23,6 @@ export default function SQLInjectionGenerator() {
   const [selectedPayload, setSelectedPayload] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [databaseType, setDatabaseType] = useState('MySQL');
-  const [showLegalWarning, setShowLegalWarning] = useState(true);
 
   const categories = getAllCategories();
   const currentPayloads = searchQuery
@@ -36,35 +35,14 @@ export default function SQLInjectionGenerator() {
     copyText(text);
   };
 
-  if (showLegalWarning) {
-    return (
-      <div className="tool-page sqli-disclaimer-page">
-        <h1>SQL Injection Generator</h1>
-        <div className="sqli-legal-box">
-          {LEGAL_DISCLAIMER}
-        </div>
-        <button
-          onClick={() => setShowLegalWarning(false)}
-          className="sqli-accept-btn"
-        >
-          I Understand & Accept
-        </button>
-        <button
-          onClick={() => window.history.back()}
-          className="sqli-back-btn"
-        >
-          Go Back
-        </button>
-      </div>
-    );
-  }
-
   return (
     <div className="tool-page sqli-page">
       <h1>SQL Injection Generator</h1>
       <p className="sqli-page-desc">
         Learn SQL injection techniques for authorized security testing and educational purposes.
       </p>
+
+      <AuthorizedUse />
 
       {/* Database Selection */}
       <div className="sqli-section-mb">
@@ -148,7 +126,7 @@ export default function SQLInjectionGenerator() {
                   onClick={() => setSelectedPayload(index)}
                   className={`sqli-payload-item${selectedPayload === index ? ' sqli-payload-item--selected' : ''}`}
                 >
-                  <strong>{payload.name}</strong>
+                  <strong>{payload.name}</strong><RiskMark show={payload.warning} />
                   <div className="sqli-payload-item__desc">
                     {payload.description}
                   </div>
@@ -164,6 +142,7 @@ export default function SQLInjectionGenerator() {
 
           {currentPayload ? (
             <>
+              <PayloadWarning text={currentPayload.warning} />
               {/* Payload Code */}
               <div className="sqli-code-box">
                 <div className="sqli-code-display">
@@ -215,16 +194,16 @@ export default function SQLInjectionGenerator() {
       <div className="sqli-info-section">
         <h3 className="sqli-info-section-title">Prevention Best Practices</h3>
         <ul className="sqli-info-list">
-          <li>✓ Use parameterized queries/prepared statements exclusively</li>
-          <li>✓ Validate and sanitize all user input on both client and server</li>
-          <li>✓ Implement whitelist validation for expected input types</li>
-          <li>✓ Use least privilege database accounts (read-only when possible)</li>
-          <li>✓ Enable SQL error suppression in production environments</li>
-          <li>✓ Implement Web Application Firewall (WAF) rules</li>
-          <li>✓ Perform regular security testing and code reviews</li>
-          <li>✓ Keep database software updated with latest security patches</li>
-          <li>✓ Log and monitor all database queries for anomalies</li>
-          <li>✓ Use ORM frameworks that escape queries by default</li>
+          <li>Use parameterized queries/prepared statements exclusively</li>
+          <li>Validate and sanitize all user input on both client and server</li>
+          <li>Implement whitelist validation for expected input types</li>
+          <li>Use least privilege database accounts (read-only when possible)</li>
+          <li>Enable SQL error suppression in production environments</li>
+          <li>Implement Web Application Firewall (WAF) rules</li>
+          <li>Perform regular security testing and code reviews</li>
+          <li>Keep database software updated with latest security patches</li>
+          <li>Log and monitor all database queries for anomalies</li>
+          <li>Use ORM frameworks that escape queries by default</li>
         </ul>
       </div>
 

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { copyText } from '../utils/clipboard'
 import { useSEO } from '../hooks/useSEO'
+import { AuthorizedUse, PayloadWarning, RiskMark } from '../components/PayloadNotices'
 import {
   getAllCategories,
   getPayloadsByCategory,
@@ -41,24 +42,7 @@ export default function LDAPInjectionGenerator() {
         <h1>LDAP Injection Generator</h1>
         <p>Generate LDAP injection payloads for authorized penetration testing and security research. Supports authentication bypass, information disclosure, blind injection, and search filter manipulation. All generation happens locally in your browser.</p>
       </div>
-
-      {/* Disclaimer */}
-      <div className="tool-container">
-        <section className="tool-section">
-          <div className="ldap-disclaimer">
-            <h3 className="ldap-disclaimer-title">⚠️ LEGAL & ETHICAL DISCLAIMER</h3>
-            <p className="ldap-disclaimer-text">
-              This tool is for AUTHORIZED SECURITY TESTING & EDUCATIONAL PURPOSES ONLY.
-            </p>
-            <ul className="ldap-disclaimer-text">
-              <li>✓ Only use with explicit written authorization from system owner</li>
-              <li>✓ Only test systems you own or have permission to test</li>
-              <li>✓ LDAP injection can expose user credentials and directory data</li>
-              <li>✓ Unauthorized attacks are ILLEGAL and may result in prosecution</li>
-            </ul>
-          </div>
-        </section>
-      </div>
+      <AuthorizedUse />
 
       <div className="tool-container">
         <section className="tool-section">
@@ -102,7 +86,7 @@ export default function LDAPInjectionGenerator() {
                       onClick={() => setSelectedPayload(payload)}
                       className={`ldap-payload-item${selectedPayload === payload ? ' ldap-payload-item--selected' : ''}`}
                     >
-                      <div className="ldap-payload-item__name">{payload.name}</div>
+                      <div className="ldap-payload-item__name">{payload.name}<RiskMark show={payload.warning} /></div>
                       <div className="ldap-payload-item__desc">{payload.description}</div>
                     </button>
                   ))}
@@ -119,6 +103,7 @@ export default function LDAPInjectionGenerator() {
                     <h2>{selectedPayload.name}</h2>
                     <div className="ldap-form-group">
                       <label className="ldap-form-label">Payload</label>
+                      <PayloadWarning text={selectedPayload.warning} />
                       <div className="textarea output ldap-code-output">
                         {selectedPayload.payload}
                       </div>
@@ -126,7 +111,7 @@ export default function LDAPInjectionGenerator() {
                         onClick={() => handleCopy(selectedPayload.payload, -1)}
                         className={`ldap-copy-btn${copiedIndex === -1 ? ' ldap-copy-btn--copied' : ''}`}
                       >
-                        {copiedIndex === -1 ? '✓ Copied!' : 'Copy Payload'}
+                        {copiedIndex === -1 ? 'Copied' : 'Copy Payload'}
                       </button>
                     </div>
                     <div className="ldap-form-group">
@@ -154,7 +139,7 @@ export default function LDAPInjectionGenerator() {
                           onClick={() => handleCopy(payload, idx)}
                           className={`ldap-quick-copy-btn${copiedIndex === idx ? ' ldap-quick-copy-btn--copied' : ''}`}
                         >
-                          {copiedIndex === idx ? '✓' : 'Copy'}
+                          {copiedIndex === idx ? 'Copied' : 'Copy'}
                         </button>
                       </div>
                     ))}
@@ -212,16 +197,6 @@ export default function LDAPInjectionGenerator() {
               <li>Enable LDAP query logging and monitoring</li>
               <li>Consider using a WAF with LDAP injection rules</li>
             </ul>
-            <h4>Legal & Ethical Requirements:</h4>
-            <div className="ldap-legal-note">
-              <ul className="ldap-legal-note-list">
-                <li>⚠️ Use ONLY in authorized penetration testing engagements</li>
-                <li>✓ Always get explicit written permission before testing</li>
-                <li>✓ Test only on systems you own or have authorization for</li>
-                <li>✓ Understand and comply with your local laws</li>
-                <li>✓ Document all testing activities</li>
-              </ul>
-            </div>
           </div>
         </section>
       </div>

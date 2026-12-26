@@ -23,23 +23,6 @@
   max-width: 760px;
 }
 
-.hpp-legal-box {
-  background: color-mix(in srgb, var(--rubric) 10%, transparent);
-  border: 1px solid var(--rule-control);
-  border-radius: 2px;
-  padding: 1.25rem;
-  margin-bottom: 1.25rem;
-  color: var(--ink);
-  white-space: pre-wrap;
-  font-family: var(--font-mono);
-  font-size: var(--text-mono);
-  line-height: 1.7;
-}
-
-.hpp-disclaimer-actions {
-  margin-top: 0;
-}
-
 .hpp-page-desc {
   color: var(--ink-soft);
 }
@@ -264,12 +247,10 @@
     padding-bottom: 1.5rem;
   }
 
-  .hpp-disclaimer-actions,
   .hpp-copy-btn {
     width: 100%;
   }
 
-  .hpp-disclaimer-actions .action-btn,
   .hpp-copy-btn,
   .hpp-category-btn {
     width: 100%;

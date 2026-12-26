@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { copyText } from '../utils/clipboard'
 import { useSEO } from '../hooks/useSEO'
+import { AuthorizedUse, PayloadWarning, RiskMark } from '../components/PayloadNotices'
 import {
   analyzeSstiProbe,
   fillPayloadTemplate,
@@ -110,10 +111,7 @@ export default function SSTIGenerator() {
 
       <div className="tool-container">
         <section className="tool-section ssti-panel">
-          <div className="ssti-disclaimer">
-            <h3>Authorized use only</h3>
-            <p>This tool is for authorized security testing and education. Only use it on systems you own or have explicit permission to assess.</p>
-          </div>
+          <AuthorizedUse />
 
           <div className="ssti-engine-grid">
             <article className="ssti-engine-card">
@@ -229,7 +227,7 @@ export default function SSTIGenerator() {
                     }}
                     className={selectedGroup?.key === group.key ? 'ssti-group-btn ssti-group-btn--active' : 'ssti-group-btn'}
                   >
-                    <strong>{group.name}</strong>
+                    <strong>{group.name}</strong><RiskMark show={group.payloads.some((p) => p.warning)} />
                   </button>
                 ))}
               </div>
@@ -241,7 +239,7 @@ export default function SSTIGenerator() {
                     onClick={() => setSelectedPayloadName(payload.name)}
                     className={selectedPayload?.name === payload.name ? 'ssti-payload-card ssti-payload-card--active' : 'ssti-payload-card'}
                   >
-                    <strong>{payload.name}</strong>
+                    <strong>{payload.name}</strong><RiskMark show={payload.warning} />
                     <span>{payload.note}</span>
                   </button>
                 ))}
@@ -259,6 +257,9 @@ export default function SSTIGenerator() {
                     <h3>{selectedPayload.name}</h3>
                     <p>{selectedPayload.note}</p>
                   </div>
+
+                  <PayloadWarning text={selectedPayload.warning} />
+
 
                   <div className="textarea-group">
                     <label htmlFor="ssti-generated-payload">Generated payload</label>

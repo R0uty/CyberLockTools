@@ -10,7 +10,7 @@ import { analyzeSstiProbe, fillPayloadTemplate as sstiFill, getPayloadGroupsForE
 const SLUGS = ['xxe', 'xss', 'sqli', 'nosqli', 'graphql', 'ssti']
 const A = {}
 const run = (slug, input) => A[slug].run({ ...A[slug].defaults, ...input })
-const blocks = (list, key, fill = (t) => t) => list.map((p) => `${p.name}\n${fill(p[key])}`).join('\n\n')
+const blocks = (list, key, fill = (t) => t) => list.map((p) => `${p.name}\n${p.warning ? `WARNING: ${p.warning}\n` : ''}${fill(p[key])}`).join('\n\n')
 
 beforeAll(async () => {
   for (const slug of SLUGS) A[slug] = await loadAdapter(slug)
@@ -25,9 +25,9 @@ describe('xxe', () => {
   })
   it('fills target file and attacker host like the page, blank leaves unfilled', () => {
     expect(run('xxe', { targetFile: '/tmp/x' }).output).toContain('SYSTEM "file:///tmp/x">')
-    const ssrf = xxeCats().find((c) => variants(c).some((p) => p.code.includes('attacker.com')))
-    expect(run('xxe', { category: ssrf, attackerHost: 'evil.test' }).output).not.toContain('attacker.com')
-    expect(run('xxe', { category: ssrf, attackerHost: '' }).output).toContain('attacker.com')
+    const ssrf = xxeCats().find((c) => variants(c).some((p) => p.code.includes('{CALLBACK_HOST}')))
+    expect(run('xxe', { category: ssrf, attackerHost: 'evil.test' }).output).not.toContain('{CALLBACK_HOST}')
+    expect(run('xxe', { category: ssrf, attackerHost: '' }).output).toContain('{CALLBACK_HOST}')
   })
   it('unknown category is an error', () => {
     expect(run('xxe', { category: 'nope' })).toEqual({ error: 'Unknown category "nope"' })
@@ -49,7 +49,7 @@ describe('sqli', () => {
   it('lists the first category', () => {
     const out = run('sqli', {}).output
     expect(out).toBe(blocks(sqliBy('UNION_BASED'), 'payload'))
-    expect(out).toContain("Basic Union Select\n' UNION SELECT NULL,NULL,NULL FROM users--")
+    expect(out).toContain("Basic Union Select\n' UNION SELECT NULL,NULL,NULL-- -")
   })
   it('unknown category is an error', () => {
     expect(run('sqli', { category: 'nope' }).error).toMatch(/Unknown category/)

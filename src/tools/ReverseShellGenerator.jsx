@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { copyText } from '../utils/clipboard'
 import { useSEO } from '../hooks/useSEO'
-import { listenerCommands, getAllCategories, getPayloadsByCategory, generatePayload } from '../utils/reverseShellGenerator'
+import { AuthorizedUse, PayloadWarning } from '../components/PayloadNotices'
+import { REVERSE_SHELL_WARNING, listenerCommands, getAllCategories, getPayloadsByCategory, generatePayload } from '../utils/reverseShellGenerator'
 import '../styles/pages/ReverseShellGenerator.css'
 
 export default function ReverseShellGenerator() {
@@ -13,9 +14,9 @@ export default function ReverseShellGenerator() {
 
   const [selectedPayload, setSelectedPayload] = useState(null)
   const [selectedCategory, setSelectedCategory] = useState('Shell')
-  const [lhost, setLhost] = useState('192.168.1.100')
+  const [lhost, setLhost] = useState('')
   const [lport, setLport] = useState('4444')
-  const [generatedPayload, setGeneratedPayload] = useState('')
+  const [generatedPayload, setGeneratedPayload] = useState(null)
   const [selectedListener, setSelectedListener] = useState('netcat')
   const [generatedListener, setGeneratedListener] = useState('')
   const [copiedIndex, setCopiedIndex] = useState(null)
@@ -26,20 +27,21 @@ export default function ReverseShellGenerator() {
 
   const handlePayloadSelect = (key, payload) => {
     setSelectedPayload({ key, ...payload })
-    setGeneratedPayload('')
+    setGeneratedPayload(null)
     setCopiedIndex(null)
   }
 
   const handleGeneratePayload = (payloadObj) => {
-    const generated = generatePayload(payloadObj.code, lhost, lport)
-    setGeneratedPayload(generated)
+    setGeneratedPayload(payloadObj)
     setCopiedIndex(null)
   }
+
+  const payloadText = generatedPayload ? generatePayload(generatedPayload.code, lhost.trim(), lport.trim()) : ''
 
   const handleGenerateListener = () => {
     const listener = listenerCommands[selectedListener]
     if (listener) {
-      const generated = listener.command.replace(/{LPORT}/g, lport).replace(/{LHOST}/g, lhost)
+      const generated = generatePayload(listener.command, lhost.trim(), lport.trim())
       setGeneratedListener(generated)
     }
   }
@@ -60,24 +62,7 @@ export default function ReverseShellGenerator() {
         <h1>Reverse Shell Generator</h1>
         <p>Generate reverse shell payloads for authorized penetration testing and educational purposes. Supports bash, python, PHP, perl, ruby, netcat, java, and PowerShell. All generation happens locally in your browser.</p>
       </div>
-
-      {/* Disclaimer Box */}
-      <div className="tool-container">
-        <section className="tool-section">
-          <div className="shell-disclaimer">
-            <h3 className="shell-disclaimer-title">⚠️ LEGAL & ETHICAL DISCLAIMER</h3>
-            <p className="shell-disclaimer-text">
-              This tool is for AUTHORIZED SECURITY TESTING & EDUCATIONAL PURPOSES ONLY.
-            </p>
-            <ul className="shell-disclaimer-text">
-              <li>✓ Only use with explicit written authorization from system owner</li>
-              <li>✓ Only test systems you own or have permission to test</li>
-              <li>✓ Unauthorized access is ILLEGAL and may result in prosecution</li>
-              <li>✓ Use responsibly and understand your local laws</li>
-            </ul>
-          </div>
-        </section>
-      </div>
+      <AuthorizedUse />
 
       <div className="tool-container">
         <section className="tool-section">
@@ -89,11 +74,11 @@ export default function ReverseShellGenerator() {
                 {/* Attacker Configuration */}
                 <div className="shell-form-group">
                   <label className="shell-form-label">
-                    Attacker IP (LHOST)
+                    Your address (LHOST)
                   </label>
                   <input
                     type="text"
-                    placeholder="192.168.1.100"
+                    placeholder="Your own address, such as 10.0.0.5"
                     value={lhost}
                     onChange={(e) => setLhost(e.target.value)}
                     className="input shell-input-full"
@@ -194,14 +179,15 @@ export default function ReverseShellGenerator() {
                         <label className="shell-form-label">
                           Generated Payload
                         </label>
+                        <PayloadWarning text={REVERSE_SHELL_WARNING} />
                         <div className="textarea output shell-code-output">
-                          {generatedPayload}
+                          {payloadText}
                         </div>
                         <button
-                          onClick={() => handleCopyCommand(generatedPayload, -1)}
+                          onClick={() => handleCopyCommand(payloadText, -1)}
                           className={`shell-copy-btn${copiedIndex === -1 ? ' shell-copy-btn--copied' : ''}`}
                         >
-                          {copiedIndex === -1 ? '✓ Copied!' : 'Copy Payload'}
+                          {copiedIndex === -1 ? 'Copied' : 'Copy Payload'}
                         </button>
                       </div>
                     )}
@@ -246,7 +232,7 @@ export default function ReverseShellGenerator() {
                         onClick={() => handleCopyCommand(generatedListener, -2)}
                         className={`shell-listener-copy-btn${copiedIndex === -2 ? ' shell-listener-copy-btn--copied' : ''}`}
                       >
-                        {copiedIndex === -2 ? '✓ Copied!' : 'Copy Listener'}
+                        {copiedIndex === -2 ? 'Copied' : 'Copy Listener'}
                       </button>
                     </>
                   )}
@@ -278,15 +264,6 @@ export default function ReverseShellGenerator() {
             </ul>
 
             <h4>IMPORTANT NOTES:</h4>
-            <div className="shell-legal-note">
-              <ul className="shell-legal-note-list">
-                <li>⚠️ Use ONLY in authorized penetration testing engagements</li>
-                <li>✓ Always get written permission before testing</li>
-                <li>✓ Test only on your own systems or authorized targets</li>
-                <li>✓ Understand and comply with your local laws</li>
-                <li>✓ Document all testing activities</li>
-              </ul>
-            </div>
           </div>
         </section>
       </div>

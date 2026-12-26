@@ -15,7 +15,7 @@ export default function RegexTester() {
   });
 
   const [pattern, setPattern] = useState('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$');
-  const [testString, setTestString] = useState('test@example.com\ninvalid.email@\njohn.doe@company.co.uk');
+  const [testString, setTestString] = useState('test@example.com\ninvalid.email@\njohn.doe@mail.example.com');
   const [flags, setFlags] = useState({ g: true, i: false, m: true, s: false });
   const [replacement, setReplacement] = useState('[MATCH]');
   const [copied, setCopied] = useState('');

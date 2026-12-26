@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { copyText } from '../utils/clipboard'
 import { useSEO } from '../hooks/useSEO'
+import { AuthorizedUse, CallbackHostField, PayloadWarning, RiskMark } from '../components/PayloadNotices'
+import { fillCallbackHost } from '../utils/payloadText'
 import {
   getAllCategories,
   getPayloadsByCategory,
@@ -17,6 +19,7 @@ export default function CommandInjectionGenerator() {
 
   const [selectedCategory, setSelectedCategory] = useState('BASIC')
   const [selectedPayload, setSelectedPayload] = useState(null)
+  const [callbackHost, setCallbackHost] = useState('')
   const [copiedIndex, setCopiedIndex] = useState(null)
   const [searchQuery, setSearchQuery] = useState('')
 
@@ -27,6 +30,8 @@ export default function CommandInjectionGenerator() {
     p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     p.description.toLowerCase().includes(searchQuery.toLowerCase())
   )
+
+  const payloadText = selectedPayload ? fillCallbackHost(selectedPayload.payload, callbackHost) : ''
 
   const handleCopy = (text, index) => {
     copyText(text)
@@ -40,24 +45,7 @@ export default function CommandInjectionGenerator() {
         <h1>Command Injection Generator</h1>
         <p>Generate OS command injection payloads for authorized penetration testing and security research. Supports basic injection, blind detection, filter bypass, Windows, Linux, data exfiltration, and OOB techniques. All generation happens locally in your browser.</p>
       </div>
-
-      {/* Disclaimer */}
-      <div className="tool-container">
-        <section className="tool-section">
-          <div className="cmdi-disclaimer">
-            <h3 className="cmdi-disclaimer-title">⚠️ LEGAL & ETHICAL DISCLAIMER</h3>
-            <p className="cmdi-disclaimer-text">
-              This tool is for AUTHORIZED SECURITY TESTING & EDUCATIONAL PURPOSES ONLY.
-            </p>
-            <ul className="cmdi-disclaimer-text">
-              <li>✓ Only use with explicit written authorization from system owner</li>
-              <li>✓ Only test systems you own or have permission to test</li>
-              <li>✓ Command injection can lead to full system compromise</li>
-              <li>✓ Unauthorized attacks are ILLEGAL and may result in prosecution</li>
-            </ul>
-          </div>
-        </section>
-      </div>
+      <AuthorizedUse />
 
       <div className="tool-container">
         <section className="tool-section">
@@ -66,6 +54,8 @@ export default function CommandInjectionGenerator() {
               {/* Left column */}
               <div className="column">
                 <h2>Payload Library</h2>
+
+                <CallbackHostField value={callbackHost} onChange={setCallbackHost} />
 
                 <div className="cmdi-form-group">
                   <label className="cmdi-form-label">Attack Category</label>
@@ -101,7 +91,7 @@ export default function CommandInjectionGenerator() {
                       onClick={() => setSelectedPayload(payload)}
                       className={`cmdi-payload-item${selectedPayload === payload ? ' cmdi-payload-item--selected' : ''}`}
                     >
-                      <div className="cmdi-payload-item__name">{payload.name}</div>
+                      <div className="cmdi-payload-item__name">{payload.name}<RiskMark show={payload.warning} /></div>
                       <div className="cmdi-payload-item__desc">{payload.description}</div>
                     </button>
                   ))}
@@ -118,14 +108,15 @@ export default function CommandInjectionGenerator() {
                     <h2>{selectedPayload.name}</h2>
                     <div className="cmdi-form-group">
                       <label className="cmdi-form-label">Payload</label>
+                      <PayloadWarning text={selectedPayload.warning} />
                       <div className="textarea output cmdi-code-output">
-                        {selectedPayload.payload}
+                        {payloadText}
                       </div>
                       <button
-                        onClick={() => handleCopy(selectedPayload.payload, -1)}
+                        onClick={() => handleCopy(payloadText, -1)}
                         className={`cmdi-copy-btn${copiedIndex === -1 ? ' cmdi-copy-btn--copied' : ''}`}
                       >
-                        {copiedIndex === -1 ? '✓ Copied!' : 'Copy Payload'}
+                        {copiedIndex === -1 ? 'Copied' : 'Copy Payload'}
                       </button>
                     </div>
                     <div className="cmdi-form-group">
@@ -153,7 +144,7 @@ export default function CommandInjectionGenerator() {
                           onClick={() => handleCopy(payload, idx)}
                           className={`cmdi-quick-copy-btn${copiedIndex === idx ? ' cmdi-quick-copy-btn--copied' : ''}`}
                         >
-                          {copiedIndex === idx ? '✓' : 'Copy'}
+                          {copiedIndex === idx ? 'Copied' : 'Copy'}
                         </button>
                       </div>
                     ))}
@@ -198,16 +189,6 @@ export default function CommandInjectionGenerator() {
               <li>Escape shell metacharacters with a secure shell escaping library</li>
               <li>Run web server processes with minimal OS privileges</li>
             </ul>
-            <h4>Legal & Ethical Requirements:</h4>
-            <div className="cmdi-legal-note">
-              <ul className="cmdi-legal-note-list">
-                <li>⚠️ Use ONLY in authorized penetration testing engagements</li>
-                <li>✓ Always get explicit written permission before testing</li>
-                <li>✓ Test only on systems you own or have authorization for</li>
-                <li>✓ Understand and comply with your local laws</li>
-                <li>✓ Document all testing activities</li>
-              </ul>
-            </div>
           </div>
         </section>
       </div>

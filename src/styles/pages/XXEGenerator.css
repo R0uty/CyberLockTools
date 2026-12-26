@@ -1,23 +1,4 @@
-/* XXEGenerator.css */
 
-/* Disclaimer box */
-.xxe-disclaimer {
-  background-color: var(--page);
-  border: 2px solid var(--error);
-  border-radius: 2px;
-  padding: 1.5rem;
-  margin-bottom: 2rem;
-}
-
-.xxe-disclaimer-title {
-  color: var(--error);
-  margin-top: 0;
-}
-
-.xxe-disclaimer-text {
-  color: var(--ink-soft);
-  font-size: var(--text-small);
-}
 
 /* Form groups */
 .xxe-form-group {
@@ -105,7 +86,6 @@
   border-color: var(--ink);
 }
 
-
 .xxe-payload-item__name {
   font-weight: 600;
   margin-bottom: 0.25rem;
@@ -186,20 +166,6 @@
   text-align: center;
   padding: 2rem;
   color: var(--ink-faint);
-}
-
-/* Legal note box in info section */
-.xxe-legal-note {
-  background-color: var(--field);
-  padding: 1rem;
-  border-radius: 2px;
-  border-left: 4px solid var(--error);
-  margin-top: 1rem;
-}
-
-.xxe-legal-note-list {
-  color: var(--ink-soft);
-  margin: 0;
 }
 
 /* Colored lists inside info-box */

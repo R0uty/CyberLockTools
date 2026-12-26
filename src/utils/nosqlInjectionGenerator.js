@@ -1,3 +1,8 @@
+const CHANGES_DATA = 'Changes stored records if it works. Aim it at a test account you created, and undo it afterwards.'
+const DELETES_FIELDS = 'Removes a password and second factor, which can lock the account out. Aim it only at a test account you created.'
+const HEAVY = 'Keeps the database busy while it runs. Send it once, start with fewer rounds, and get approval for load tests.'
+const LARGE_RESULT = 'Can return many real records. Use the smallest limit that proves the point.'
+
 const NOSQL_INJECTION_CATEGORIES = {
   AUTH_BYPASS: 'Authentication Bypass',
   OPERATOR_INJECTION: 'Operator Injection',
@@ -204,6 +209,7 @@ const payloads = {
     },
     {
       name: 'MongoDB timing-oriented $where',
+      warning: HEAVY,
       description: 'Trigger expensive processing to confirm execution paths',
       targets: ['MongoDB'],
       template: `{
@@ -215,6 +221,7 @@ const payloads = {
   AGGREGATION_ABUSE: [
     {
       name: 'MongoDB $lookup data join',
+      warning: LARGE_RESULT,
       description: 'Join in related collections to expose extra data',
       targets: ['MongoDB'],
       template: `[
@@ -231,6 +238,7 @@ const payloads = {
     },
     {
       name: 'MongoDB $unionWith collection pivot',
+      warning: LARGE_RESULT,
       description: 'Union results from another collection',
       targets: ['MongoDB'],
       template: `[
@@ -242,6 +250,7 @@ const payloads = {
     },
     {
       name: 'Elasticsearch bool inflation',
+      warning: LARGE_RESULT,
       description: 'Broaden a query with permissive should clauses',
       targets: ['Elasticsearch'],
       template: `{
@@ -259,20 +268,22 @@ const payloads = {
     },
     {
       name: 'CouchDB permissive selector pagination',
-      description: 'Pair broad selectors with large result windows',
+      warning: LARGE_RESULT,
+      description: 'Pair a broad selector with a chosen limit',
       targets: ['CouchDB', 'Generic'],
       template: `{
   "selector": {
     "{FILTER_FIELD}": { "$gte": null }
   },
-  "limit": 1000
+  "limit": 25
 }`,
-      explanation: 'Broad selectors plus oversized limits can reveal whether the API enforces server-side result caps.'
+      explanation: 'If changing the limit changes the number of records, the API does not enforce its own cap.'
     }
   ],
   UPDATE_OPERATOR_ABUSE: [
     {
       name: 'MongoDB privilege escalation via $set',
+      warning: CHANGES_DATA,
       description: 'Inject an update operator into a profile or admin path',
       targets: ['MongoDB', 'Generic'],
       template: `{
@@ -285,6 +296,7 @@ const payloads = {
     },
     {
       name: 'MongoDB destructive $unset',
+      warning: DELETES_FIELDS,
       description: 'Remove fields instead of updating them',
       targets: ['MongoDB', 'Generic'],
       template: `{
@@ -297,6 +309,7 @@ const payloads = {
     },
     {
       name: 'MongoDB numeric abuse with $inc',
+      warning: CHANGES_DATA,
       description: 'Manipulate counters and balances through operator injection',
       targets: ['MongoDB', 'Generic'],
       template: `{
@@ -309,6 +322,7 @@ const payloads = {
     },
     {
       name: 'MongoDB field rename pivot',
+      warning: CHANGES_DATA,
       description: 'Rename a benign field into a privileged one',
       targets: ['MongoDB'],
       template: `{
@@ -339,12 +353,6 @@ export const COMMON_ATTACK_SURFACES = [
     example: 'Endpoints that pass user JSON directly into updateOne or findOneAndUpdate calls'
   }
 ]
-
-export const LEGAL_DISCLAIMER = `This tool is for AUTHORIZED security testing and educational use only.
-
-Only use these payloads on systems you own or are explicitly permitted to assess.
-NoSQL injection can expose credentials, broaden queries, manipulate records, or trigger server-side code paths.
-Unauthorized use is illegal and can cause real harm.`
 
 export const PREVENTION_GUIDANCE = [
   'Allowlist accepted fields and reject operator-style keys such as $ne, $or, $where, and $regex from untrusted input.',

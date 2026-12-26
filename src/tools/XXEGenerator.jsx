@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { copyText } from '../utils/clipboard'
 import { useSEO } from '../hooks/useSEO'
-import { commonTargets, getAllCategories, getPayloadsByCategory } from '../utils/xxeGenerator'
+import { AuthorizedUse, CallbackHostField, PayloadWarning, RiskMark } from '../components/PayloadNotices'
+import { commonTargets, fillXxePayload, getAllCategories, getPayloadsByCategory } from '../utils/xxeGenerator'
 import '../styles/pages/XXEGenerator.css'
 
 export default function XXEGenerator() {
@@ -14,8 +15,8 @@ export default function XXEGenerator() {
   const [selectedPayload, setSelectedPayload] = useState(null)
   const [selectedCategory, setSelectedCategory] = useState('Information Disclosure')
   const [targetFile, setTargetFile] = useState('/etc/passwd')
-  const [attackerHost, setAttackerHost] = useState('attacker.com')
-  const [generatedPayload, setGeneratedPayload] = useState('')
+  const [callbackHost, setCallbackHost] = useState('')
+  const [generatedPayload, setGeneratedPayload] = useState(null)
   const [copiedIndex, setCopiedIndex] = useState(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [showCommonTargets, setShowCommonTargets] = useState(false)
@@ -25,18 +26,16 @@ export default function XXEGenerator() {
 
   const handlePayloadSelect = (key, payload) => {
     setSelectedPayload({ key, ...payload })
-    setGeneratedPayload('')
+    setGeneratedPayload(null)
     setCopiedIndex(null)
   }
 
   const handleGeneratePayload = (payloadObj) => {
-    let generated = payloadObj.code
-      .replace(/{TARGET_FILE}/g, targetFile)
-      .replace(/file:\/\/\/etc\/passwd/g, `file://${targetFile}`)
-      .replace(/attacker\.com/g, attackerHost)
-    setGeneratedPayload(generated)
+    setGeneratedPayload(payloadObj)
     setCopiedIndex(null)
   }
+
+  const payloadText = generatedPayload ? fillXxePayload(generatedPayload.code, { targetFile, callbackHost }) : ''
 
   const handleCopyCommand = (text, index) => {
     copyText(text)
@@ -54,24 +53,7 @@ export default function XXEGenerator() {
         <h1>XXE Payload Generator</h1>
         <p>Generate XML External Entity (XXE) attack payloads for authorized penetration testing and security research. Supports file disclosure, blind XXE, SSRF, and more. All payload generation happens locally in your browser.</p>
       </div>
-
-      {/* Disclaimer Box */}
-      <div className="tool-container">
-        <section className="tool-section">
-          <div className="xxe-disclaimer">
-            <h3 className="xxe-disclaimer-title">⚠️ LEGAL & ETHICAL DISCLAIMER</h3>
-            <p className="xxe-disclaimer-text">
-              This tool is for AUTHORIZED SECURITY TESTING & EDUCATIONAL PURPOSES ONLY.
-            </p>
-            <ul className="xxe-disclaimer-text">
-              <li>✓ Only use with explicit written authorization from system owner</li>
-              <li>✓ Only test systems you own or have permission to test</li>
-              <li>✓ XXE attacks can cause significant data breaches and system compromise</li>
-              <li>✓ Unauthorized XXE attacks are ILLEGAL and may result in prosecution</li>
-            </ul>
-          </div>
-        </section>
-      </div>
+      <AuthorizedUse />
 
       <div className="tool-container">
         <section className="tool-section">
@@ -101,9 +83,9 @@ export default function XXEGenerator() {
                       Quick Select
                     </label>
                     <div className="xxe-common-targets-list">
-                      {commonTargets.linux.map((file, idx) => (
+                      {[...commonTargets.linux, ...commonTargets.windows].map((file) => (
                         <button
-                          key={`linux-${idx}`}
+                          key={file}
                           onClick={() => setTargetFile(file)}
                           className="xxe-target-btn"
                         >
@@ -118,22 +100,10 @@ export default function XXEGenerator() {
                   onClick={() => setShowCommonTargets(!showCommonTargets)}
                   className="xxe-toggle-btn"
                 >
-                  {showCommonTargets ? '▼ Hide Common Targets' : '▶ Show Common Targets'}
+                  {showCommonTargets ? 'Hide common targets' : 'Show common targets'}
                 </button>
 
-                {/* Attacker Host */}
-                <div className="xxe-form-group">
-                  <label className="xxe-form-label">
-                    Attacker Host / Domain
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="attacker.com"
-                    value={attackerHost}
-                    onChange={(e) => setAttackerHost(e.target.value)}
-                    className="input xxe-input-full"
-                  />
-                </div>
+                <CallbackHostField value={callbackHost} onChange={setCallbackHost} />
 
                 {/* Category Filter */}
                 <div className="xxe-form-group">
@@ -174,7 +144,7 @@ export default function XXEGenerator() {
                       onClick={() => handlePayloadSelect(key, payload)}
                       className={`xxe-payload-item${selectedPayload?.key === key ? ' xxe-payload-item--selected' : ''}`}
                     >
-                      <div className="xxe-payload-item__name">{payload.name}</div>
+                      <div className="xxe-payload-item__name">{payload.name}<RiskMark show={payload.payloads.some((p) => p.warning)} /></div>
                       <div className="xxe-payload-item__desc">{payload.description}</div>
                     </button>
                   ))}
@@ -204,7 +174,7 @@ export default function XXEGenerator() {
                             onClick={() => handleGeneratePayload(payload)}
                             className="xxe-variant-btn"
                           >
-                            {payload.name}
+                            {payload.name}<RiskMark show={payload.warning} />
                           </button>
                         ))}
                       </div>
@@ -216,14 +186,15 @@ export default function XXEGenerator() {
                         <label className="xxe-form-label">
                           Generated XXE Payload
                         </label>
+                        <PayloadWarning text={generatedPayload.warning} />
                         <div className="textarea output xxe-code-output">
-                          {generatedPayload}
+                          {payloadText}
                         </div>
                         <button
-                          onClick={() => handleCopyCommand(generatedPayload, -1)}
+                          onClick={() => handleCopyCommand(payloadText, -1)}
                           className={`xxe-copy-btn${copiedIndex === -1 ? ' xxe-copy-btn--copied' : ''}`}
                         >
-                          {copiedIndex === -1 ? '✓ Copied!' : 'Copy Payload'}
+                          {copiedIndex === -1 ? 'Copied' : 'Copy Payload'}
                         </button>
                       </div>
                     )}
@@ -269,17 +240,6 @@ export default function XXEGenerator() {
               <li>Use modern XML libraries with secure defaults</li>
               <li>Run applications with least privilege</li>
             </ul>
-
-            <h4>Legal & Ethical Requirements:</h4>
-            <div className="xxe-legal-note">
-              <ul className="xxe-legal-note-list">
-                <li>⚠️ Use ONLY in authorized penetration testing engagements</li>
-                <li>✓ Always get explicit written permission before testing</li>
-                <li>✓ Test only on systems you own or have authorization for</li>
-                <li>✓ Understand and comply with your local laws</li>
-                <li>✓ Document all testing activities</li>
-              </ul>
-            </div>
           </div>
         </section>
       </div>

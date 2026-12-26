@@ -11,7 +11,7 @@ export default function MarkdownPreview() {
     keywords: 'markdown preview, markdown to html, live preview, markdown converter, render markdown online',
   });
 
-  const [markdown, setMarkdown] = useState('# Welcome to Markdown Preview\n\nType or paste markdown here to see the live preview on the right.\n\n## Features\n- **Live preview** updates as you type\n- **Export options**: Copy HTML, copy text, or download as HTML\n- **Support for**: headings, lists, code blocks, links, images, and more\n\n### Example Markdown\n\n```javascript\nconst greeting = "Hello, Markdown!";\nconsole.log(greeting);\n```\n\n> This is a blockquote. Great for highlighting important information.\n\n[Visit GitHub](https://github.com)');
+  const [markdown, setMarkdown] = useState('# Welcome to Markdown Preview\n\nType or paste markdown here to see the live preview on the right.\n\n## Features\n- **Live preview** updates as you type\n- **Export options**: Copy HTML, copy text, or download as HTML\n- **Support for**: headings, lists, code blocks, links, images, and more\n\n### Example Markdown\n\n```javascript\nconst greeting = "Hello, Markdown!";\nconsole.log(greeting);\n```\n\n> This is a blockquote. Great for highlighting important information.\n\n[A link](https://example.com)');
   const [copied, setCopied] = useState('');
 
   const html = renderMarkdown(markdown);

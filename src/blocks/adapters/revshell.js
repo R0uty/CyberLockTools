@@ -1,13 +1,12 @@
-import { generatePayload, listenerCommands, reverseShellPayloads } from '../../utils/reverseShellGenerator.js'
+import { REVERSE_SHELL_WARNING, generatePayload, listenerCommands, reverseShellPayloads } from '../../utils/reverseShellGenerator.js'
 
 // Catalog order: categories in object order, payloads in list order.
 const PAYLOADS = Object.values(reverseShellPayloads).flatMap((category) => category.payloads)
 const PAYLOAD_NAMES = PAYLOADS.map((payload) => payload.name)
 const LISTENERS = Object.keys(listenerCommands)
 
-// generatePayload fills the template with String.replace, so a `$` in a value would read as a
-// replacement pattern (`$&` inserts the match); `$$` inserts one literal `$`.
-const literal = (value) => value.replaceAll('$', '$$$$')
+// 'bash' was offered as a listener by mistake: bash cannot listen. Notes that saved it get netcat.
+const listenerKey = (listener) => (listener === 'bash' ? 'netcat' : listener)
 
 export default {
   slug: 'revshell',
@@ -24,10 +23,11 @@ export default {
     if (!host || !port) return { output: '' }
     const template = PAYLOADS.find((entry) => entry.name === payload)
     if (!template) return { error: `Unknown payload "${payload}"` }
-    const command = Object.hasOwn(listenerCommands, listener) ? listenerCommands[listener] : null
+    const key = listenerKey(listener)
+    const command = Object.hasOwn(listenerCommands, key) ? listenerCommands[key] : null
     if (!command) return { error: `Unknown listener "${listener}"` }
     return {
-      output: `${generatePayload(template.code, literal(host), literal(port))}\n\nListener\n${generatePayload(command.command, literal(host), literal(port))}`,
+      output: `WARNING: ${REVERSE_SHELL_WARNING}\n${generatePayload(template.code, host, port)}\n\nListener\n${generatePayload(command.command, host, port)}`,
     }
   },
 }

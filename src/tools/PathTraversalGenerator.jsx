@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { copyText } from '../utils/clipboard'
 import { useSEO } from '../hooks/useSEO'
+import { AuthorizedUse, PayloadWarning, RiskMark } from '../components/PayloadNotices'
 import {
   getAllCategories,
   getPayloadsByCategory,
@@ -40,24 +41,7 @@ export default function PathTraversalGenerator() {
         <h1>Path Traversal Generator</h1>
         <p>Generate path traversal (directory traversal / LFI) payloads for authorized penetration testing and security research. Supports basic, encoded, filter-bypass, Windows, Linux, and null-byte techniques. All generation happens locally in your browser.</p>
       </div>
-
-      {/* Disclaimer */}
-      <div className="tool-container">
-        <section className="tool-section">
-          <div className="pt-disclaimer">
-            <h3 className="pt-disclaimer-title">⚠️ LEGAL & ETHICAL DISCLAIMER</h3>
-            <p className="pt-disclaimer-text">
-              This tool is for AUTHORIZED SECURITY TESTING & EDUCATIONAL PURPOSES ONLY.
-            </p>
-            <ul className="pt-disclaimer-text">
-              <li>✓ Only use with explicit written authorization from system owner</li>
-              <li>✓ Only test systems you own or have permission to test</li>
-              <li>✓ Path traversal can expose sensitive files and configuration data</li>
-              <li>✓ Unauthorized attacks are ILLEGAL and may result in prosecution</li>
-            </ul>
-          </div>
-        </section>
-      </div>
+      <AuthorizedUse />
 
       <div className="tool-container">
         <section className="tool-section">
@@ -101,7 +85,7 @@ export default function PathTraversalGenerator() {
                       onClick={() => setSelectedPayload(payload)}
                       className={`pt-payload-item${selectedPayload === payload ? ' pt-payload-item--selected' : ''}`}
                     >
-                      <div className="pt-payload-item__name">{payload.name}</div>
+                      <div className="pt-payload-item__name">{payload.name}<RiskMark show={payload.warning} /></div>
                       <div className="pt-payload-item__desc">{payload.description}</div>
                     </button>
                   ))}
@@ -118,6 +102,7 @@ export default function PathTraversalGenerator() {
                     <h2>{selectedPayload.name}</h2>
                     <div className="pt-form-group">
                       <label className="pt-form-label">Payload</label>
+                      <PayloadWarning text={selectedPayload.warning} />
                       <div className="textarea output pt-code-output">
                         {selectedPayload.payload}
                       </div>
@@ -125,7 +110,7 @@ export default function PathTraversalGenerator() {
                         onClick={() => handleCopy(selectedPayload.payload, -1)}
                         className={`pt-copy-btn${copiedIndex === -1 ? ' pt-copy-btn--copied' : ''}`}
                       >
-                        {copiedIndex === -1 ? '✓ Copied!' : 'Copy Payload'}
+                        {copiedIndex === -1 ? 'Copied' : 'Copy Payload'}
                       </button>
                     </div>
                     <div className="pt-form-group">
@@ -153,7 +138,7 @@ export default function PathTraversalGenerator() {
                           onClick={() => handleCopy(payload, idx)}
                           className={`pt-quick-copy-btn${copiedIndex === idx ? ' pt-quick-copy-btn--copied' : ''}`}
                         >
-                          {copiedIndex === idx ? '✓' : 'Copy'}
+                          {copiedIndex === idx ? 'Copied' : 'Copy'}
                         </button>
                       </div>
                     ))}
@@ -194,16 +179,6 @@ export default function PathTraversalGenerator() {
               <li>Chroot or use sandboxed file system access</li>
               <li>Apply the principle of least privilege to the web server process</li>
             </ul>
-            <h4>Legal & Ethical Requirements:</h4>
-            <div className="pt-legal-note">
-              <ul className="pt-legal-note-list">
-                <li>⚠️ Use ONLY in authorized penetration testing engagements</li>
-                <li>✓ Always get explicit written permission before testing</li>
-                <li>✓ Test only on systems you own or have authorization for</li>
-                <li>✓ Understand and comply with your local laws</li>
-                <li>✓ Document all testing activities</li>
-              </ul>
-            </div>
           </div>
         </section>
       </div>

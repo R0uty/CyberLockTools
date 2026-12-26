@@ -1,23 +1,4 @@
-/* XSSGenerator.css */
 
-/* Disclaimer box */
-.xss-disclaimer {
-  background-color: var(--page);
-  border: 2px solid var(--error);
-  border-radius: 2px;
-  padding: 1.5rem;
-  margin-bottom: 2rem;
-}
-
-.xss-disclaimer-title {
-  color: var(--error);
-  margin-top: 0;
-}
-
-.xss-disclaimer-text {
-  color: var(--ink-soft);
-  font-size: var(--text-small);
-}
 
 /* Form groups */
 .xss-form-group {
@@ -62,7 +43,6 @@
   background-color: var(--selected);
   border-color: var(--ink);
 }
-
 
 .xss-payload-item__name {
   font-weight: 600;
@@ -206,20 +186,6 @@
   background-color: color-mix(in srgb, var(--success) 14%, transparent);
   color: var(--ink);
   box-shadow: inset 0 0 0 1px var(--success);
-}
-
-/* Legal note box in info section */
-.xss-legal-note {
-  background-color: var(--field);
-  padding: 1rem;
-  border-radius: 2px;
-  border-left: 4px solid var(--error);
-  margin-top: 1rem;
-}
-
-.xss-legal-note-list {
-  color: var(--ink-soft);
-  margin: 0;
 }
 
 /* Colored lists inside info-box */

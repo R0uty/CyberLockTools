@@ -1,0 +1,62 @@
+/* Notices shared by the payload tools and the skills page. */
+.payload-authorized {
+  margin: 0 0 1.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--rubric);
+  border-radius: 2px;
+  background: var(--page);
+  color: var(--ink);
+  font-size: var(--text-small);
+  line-height: 1.55;
+}
+
+.payload-warning {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--error);
+  border-left-width: 4px;
+  border-radius: 2px;
+  background: var(--page);
+  color: var(--ink);
+  font-size: var(--text-small);
+  line-height: 1.55;
+  text-align: left;
+}
+
+.payload-warning strong,
+.payload-authorized strong {
+  color: var(--error);
+}
+
+.payload-risk {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0 0.4rem;
+  border: 1px solid var(--error);
+  border-radius: 2px;
+  background: var(--page);
+  color: var(--error);
+  font: 600 var(--text-small) var(--font-body);
+}
+
+.payload-callback {
+  margin-bottom: 1.5rem;
+}
+
+.payload-callback label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.payload-callback input {
+  width: 100%;
+}
+
+.payload-callback p {
+  margin: 0.4rem 0 0;
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+}

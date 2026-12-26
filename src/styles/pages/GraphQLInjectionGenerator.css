@@ -1,49 +1,4 @@
-/* GraphQLInjectionGenerator.css */
 
-/* Disclaimer screen */
-.graphql-legal-box {
-  background-color: color-mix(in srgb, var(--rubric) 12%, transparent);
-  border-radius: 2px;
-  padding: 20px;
-  margin-bottom: 20px;
-  white-space: pre-wrap;
-  font-family: var(--font-mono);
-  font-size: var(--text-mono);
-  line-height: 1.6;
-  color: var(--ink);
-  border: 1px solid var(--error);
-  border-left: 4px solid var(--error);
-}
-
-.graphql-accept-btn {
-  background-color: var(--ink);
-  color: var(--page);
-  border: none;
-  padding: 12px 24px;
-  border-radius: 2px;
-  cursor: pointer;
-  font-size: 16px;
-  font-weight: 600;
-  margin-right: 10px;
-}
-
-.graphql-accept-btn:hover {
-  text-decoration: underline;
-}
-
-.graphql-back-btn {
-  padding: 12px 24px;
-  border-radius: 2px;
-  cursor: pointer;
-  font-size: 16px;
-  background-color: transparent;
-  color: var(--ink);
-  border: 1px solid var(--rule-control);
-}
-
-.graphql-back-btn:hover {
-  background-color: var(--leaf);
-}
 
 /* Main page */
 .graphql-page-desc {
@@ -133,7 +88,6 @@
   border-color: var(--ink);
 }
 
-
 /* Payload list container */
 .graphql-payload-list {
   border-radius: 2px;
@@ -176,7 +130,6 @@
   background-color: var(--selected);
   color: var(--ink);
 }
-
 
 .graphql-payload-item__desc {
   font-size: var(--text-small);

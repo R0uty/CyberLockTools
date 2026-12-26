@@ -9,7 +9,7 @@ import { getPayloadsByCategory as ptBy } from '../../utils/pathTraversalGenerato
 const SLUGS = ['hpp', 'ssrf', 'cmdi', 'ldapi', 'path-traversal']
 const A = {}
 const run = (slug, input) => A[slug].run({ ...A[slug].defaults, ...input })
-const blocks = (list, key, fill = (t) => t) => list.map((p) => `${p.name}\n${fill(p[key])}`).join('\n\n')
+const blocks = (list, key, fill = (t) => t) => list.map((p) => `${p.name}\n${p.warning ? `WARNING: ${p.warning}\n` : ''}${fill(p[key])}`).join('\n\n')
 
 beforeAll(async () => {
   for (const slug of SLUGS) A[slug] = await loadAdapter(slug)
@@ -35,8 +35,8 @@ describe('ssrf', () => {
   })
   it('fills the callback host like the page', () => {
     const out = run('ssrf', { category: 'DNS / OOB' }).output
-    expect(out).toBe(blocks(oob(), 'code', (t) => t.replace(/\{CALLBACK_HOST\}/g, 'attacker.com')))
-    expect(out).toContain('HTTPS OOB\nhttps://attacker.com/')
+    expect(out).toBe(blocks(oob(), 'code'))
+    expect(out).toContain('HTTPS OOB\nhttps://{CALLBACK_HOST}/')
     expect(run('ssrf', { category: 'DNS / OOB', callbackHost: 'x.test' }).output).toContain('https://x.test/')
   })
   it('blank host leaves the placeholder; $ in host is literal', () => {

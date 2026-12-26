@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { copyText } from '../utils/clipboard'
 import { useSEO } from '../hooks/useSEO';
+import { AuthorizedUse, CallbackHostField, PayloadWarning, RiskMark } from '../components/PayloadNotices'
+import { fillCallbackHost } from '../utils/payloadText'
 import { Copy01Icon } from 'hugeicons-react';
 import {
   getAllCategories,
   getPayloadsByCategory,
   searchPayloads,
-  BACKEND_PARSING_BEHAVIORS,
-  LEGAL_DISCLAIMER
+  BACKEND_PARSING_BEHAVIORS
 } from '../utils/httpParameterPollutionGenerator';
 import '../styles/pages/HTTPParameterPollutionGenerator.css';
 
@@ -21,8 +22,8 @@ export default function HTTPParameterPollutionGenerator() {
   const [selectedCategory, setSelectedCategory] = useState('GET_POLLUTION');
   const [selectedPayload, setSelectedPayload] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
-  const [backendType, setBackendType] = useState('PHP/Apache');
-  const [showLegalWarning, setShowLegalWarning] = useState(true);
+  const [backendType, setBackendType] = useState(BACKEND_PARSING_BEHAVIORS[0].backend);
+  const [callbackHost, setCallbackHost] = useState('');
 
   const categories = getAllCategories();
   const currentPayloads = searchQuery
@@ -31,41 +32,11 @@ export default function HTTPParameterPollutionGenerator() {
 
   const currentPayload = currentPayloads[selectedPayload] || null;
 
+  const payloadText = currentPayload ? fillCallbackHost(currentPayload.payload, callbackHost) : '';
+
   const copyToClipboard = (text) => {
     copyText(text);
   };
-
-  if (showLegalWarning) {
-    return (
-      <div className="tool-page hpp-page hpp-disclaimer-page">
-        <div className="privacy-badge">
-          Authorized testing only • Review the notice before continuing
-        </div>
-        <div className="tool-header">
-          <span className="hpp-kicker">Request pollution</span>
-          <h1>HTTP Parameter Pollution Generator</h1>
-          <p>Review the legal and ethical notice before using this payload library for authorized security testing and educational work.</p>
-        </div>
-        <div className="hpp-legal-box">
-          {LEGAL_DISCLAIMER}
-        </div>
-        <div className="button-group hpp-disclaimer-actions">
-          <button
-            onClick={() => setShowLegalWarning(false)}
-            className="action-btn encode-btn"
-          >
-            I Understand & Accept
-          </button>
-          <button
-            onClick={() => window.history.back()}
-            className="action-btn clear-btn"
-          >
-            Go Back
-          </button>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="tool-page hpp-page">
@@ -79,6 +50,9 @@ export default function HTTPParameterPollutionGenerator() {
           Learn HTTP Parameter Pollution (HPP) techniques for authorized security testing and educational purposes.
         </p>
       </div>
+
+      <AuthorizedUse />
+      <CallbackHostField value={callbackHost} onChange={setCallbackHost} />
 
       {/* Backend Selection */}
       <div className="hpp-section-mb hpp-toolbar-card">
@@ -164,7 +138,7 @@ export default function HTTPParameterPollutionGenerator() {
                   onClick={() => setSelectedPayload(index)}
                   className={`hpp-payload-item${selectedPayload === index ? ' hpp-payload-item--selected' : ''}`}
                 >
-                  <strong>{payload.name}</strong>
+                  <strong>{payload.name}</strong><RiskMark show={payload.warning} />
                   <div className="hpp-payload-item__desc">
                     {payload.description}
                   </div>
@@ -180,16 +154,17 @@ export default function HTTPParameterPollutionGenerator() {
 
           {currentPayload ? (
             <>
+              <PayloadWarning text={currentPayload.warning} />
               {/* Payload Code */}
               <div className="hpp-code-box">
                 <div className="hpp-code-display">
-                  {currentPayload.payload}
+                  {payloadText}
                 </div>
               </div>
 
               {/* Copy Button */}
               <button
-                onClick={() => copyToClipboard(currentPayload.payload)}
+                onClick={() => copyToClipboard(payloadText)}
                 className="hpp-copy-btn action-btn encode-btn"
               >
                 <Copy01Icon size={18} />
@@ -214,7 +189,8 @@ export default function HTTPParameterPollutionGenerator() {
 
       {/* Backend Parsing Reference */}
       <div className="hpp-section-mb">
-        <h3 className="hpp-section-title">Backend Parsing Differences Reference</h3>
+        <h3 className="hpp-section-title">How Servers Read Repeated Parameters</h3>
+        <p>Usual defaults. A proxy, a framework or a setting can change them, so check the real target.</p>
         <div className="hpp-backend-grid">
           {BACKEND_PARSING_BEHAVIORS.map((backend, index) => (
             <div key={index} className="hpp-card">
@@ -234,14 +210,14 @@ export default function HTTPParameterPollutionGenerator() {
       <div className="hpp-info-section">
         <h3 className="hpp-info-section-title">HTTP Parameter Pollution Impact</h3>
         <ul className="hpp-info-list">
-          <li>✓ <strong>WAF Bypass:</strong> Fragment payloads across parameters to evade detection</li>
-          <li>✓ <strong>Authentication Bypass:</strong> Override authentication parameters with duplicates</li>
-          <li>✓ <strong>XSS via HPP:</strong> Bypass XSS filters by splitting payload across parameters</li>
-          <li>✓ <strong>SQL Injection:</strong> Inject SQL fragments that reassemble in backend queries</li>
-          <li>✓ <strong>Cache Poisoning:</strong> Exploit different cache key generation from parameters</li>
-          <li>✓ <strong>Privilege Escalation:</strong> Duplicate role/permission parameters to elevate privileges</li>
-          <li>✓ <strong>Rate Limiting Bypass:</strong> Distribute requests across duplicate parameters</li>
-          <li>✓ <strong>Logic Bypass:</strong> Override business logic through parameter duplication</li>
+          <li><strong>WAF Bypass:</strong> Fragment payloads across parameters to evade detection</li>
+          <li><strong>Authentication Bypass:</strong> Override authentication parameters with duplicates</li>
+          <li><strong>XSS via HPP:</strong> Bypass XSS filters by splitting payload across parameters</li>
+          <li><strong>SQL Injection:</strong> Inject SQL fragments that reassemble in backend queries</li>
+          <li><strong>Cache Poisoning:</strong> Exploit different cache key generation from parameters</li>
+          <li><strong>Privilege Escalation:</strong> Duplicate role/permission parameters to elevate privileges</li>
+          <li><strong>Rate Limiting Bypass:</strong> Distribute requests across duplicate parameters</li>
+          <li><strong>Logic Bypass:</strong> Override business logic through parameter duplication</li>
         </ul>
       </div>
 
@@ -249,16 +225,16 @@ export default function HTTPParameterPollutionGenerator() {
       <div className="hpp-info-section">
         <h3 className="hpp-info-section-title">Security Best Practices</h3>
         <ul className="hpp-info-list">
-          <li>✓ Implement consistent parameter parsing across all components (frontend, WAF, backend)</li>
-          <li>✓ Reject requests with duplicate parameter names instead of processing them</li>
-          <li>✓ Validate and normalize parameter values on server-side before any processing</li>
-          <li>✓ Use parameterized queries to prevent HPP-based SQL injection</li>
-          <li>✓ Implement strict input validation for all parameters</li>
-          <li>✓ Use security headers to prevent cache poisoning attacks</li>
-          <li>✓ Log and monitor for suspicious parameter patterns</li>
-          <li>✓ Conduct regular security testing for HPP vulnerabilities</li>
-          <li>✓ Keep web application firewall rules up-to-date with HPP bypass techniques</li>
-          <li>✓ Educate developers on secure parameter handling across different frameworks</li>
+          <li>Implement consistent parameter parsing across all components (frontend, WAF, backend)</li>
+          <li>Reject requests with duplicate parameter names instead of processing them</li>
+          <li>Validate and normalize parameter values on server-side before any processing</li>
+          <li>Use parameterized queries to prevent HPP-based SQL injection</li>
+          <li>Implement strict input validation for all parameters</li>
+          <li>Use security headers to prevent cache poisoning attacks</li>
+          <li>Log and monitor for suspicious parameter patterns</li>
+          <li>Conduct regular security testing for HPP vulnerabilities</li>
+          <li>Keep web application firewall rules up-to-date with HPP bypass techniques</li>
+          <li>Educate developers on secure parameter handling across different frameworks</li>
         </ul>
       </div>
 

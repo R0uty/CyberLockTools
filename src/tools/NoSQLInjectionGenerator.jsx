@@ -2,10 +2,10 @@ import { useMemo, useState } from 'react'
 import { copyText } from '../utils/clipboard'
 import { Copy01Icon } from 'hugeicons-react'
 import { useSEO } from '../hooks/useSEO'
+import { AuthorizedUse, PayloadWarning, RiskMark } from '../components/PayloadNotices'
 import {
   BACKEND_INFO,
   COMMON_ATTACK_SURFACES,
-  LEGAL_DISCLAIMER,
   PREVENTION_GUIDANCE,
   TESTING_WORKFLOW,
   fillPayloadTemplate,
@@ -83,10 +83,7 @@ export default function NoSQLInjectionGenerator() {
 
       <div className="tool-container">
         <section className="tool-section nosql-panel">
-          <div className="nosql-disclaimer">
-            <h3>Authorized use only</h3>
-            <p>{LEGAL_DISCLAIMER}</p>
-          </div>
+          <AuthorizedUse />
 
           <div className="nosql-target-grid">
             <div className="textarea-group">
@@ -193,7 +190,7 @@ export default function NoSQLInjectionGenerator() {
                       onClick={() => setSelectedPayloadIndex(index)}
                       className={selectedPayloadIndex === index ? 'nosql-payload-item nosql-payload-item--selected' : 'nosql-payload-item'}
                     >
-                      <strong>{payload.name}</strong>
+                      <strong>{payload.name}</strong><RiskMark show={payload.warning} />
                       <div className="nosql-payload-item__desc">{payload.description}</div>
                       <div className="nosql-payload-tags">
                         {payload.targets.map((target) => (
@@ -215,6 +212,7 @@ export default function NoSQLInjectionGenerator() {
 
               {currentPayload ? (
                 <>
+                  <PayloadWarning text={currentPayload.warning} />
                   <div className="nosql-code-box">
                     <div className="nosql-code-display">{renderedPayload}</div>
                   </div>

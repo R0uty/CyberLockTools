@@ -11,7 +11,7 @@ export default function QRCodeGenerator() {
     keywords: 'qr code generator, create qr code, qr code maker, online qr code'
   })
 
-  const [input, setInput] = useState('https://github.com/Ayrton01/CyberLockTools')
+  const [input, setInput] = useState('https://example.com')
   const [size, setSize] = useState(200)
   const [level, setLevel] = useState('H') // L, M, Q, H
   const [color, setColor] = useState('#000000')
@@ -63,7 +63,7 @@ export default function QRCodeGenerator() {
   }
 
   const presetTexts = [
-    { label: 'GitHub Profile', value: 'https://github.com' },
+    { label: 'Web address', value: 'https://example.com' },
     { label: 'WiFi Connect', value: 'WIFI:T:WPA;S:NetworkName;P:Password;;' },
     { label: 'Email', value: 'mailto:example@example.com' },
     { label: 'Phone', value: 'tel:+1234567890' },

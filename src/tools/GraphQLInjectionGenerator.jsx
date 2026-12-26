@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { copyText } from '../utils/clipboard'
 import { useSEO } from '../hooks/useSEO';
+import { AuthorizedUse, PayloadWarning, RiskMark } from '../components/PayloadNotices'
 import { Copy01Icon } from 'hugeicons-react';
 import {
   getAllCategories,
   getPayloadsByCategory,
   searchPayloads,
   GRAPHQL_ENDPOINTS,
-  GRAPHQL_DEFENSE_BYPASS,
-  LEGAL_DISCLAIMER
+  GRAPHQL_DEFENSE_BYPASS
 } from '../utils/graphqlInjectionGenerator';
 import '../styles/pages/GraphQLInjectionGenerator.css';
 
@@ -23,7 +23,6 @@ export default function GraphQLInjectionGenerator() {
   const [selectedPayload, setSelectedPayload] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [targetEndpoint, setTargetEndpoint] = useState('/graphql');
-  const [showLegalWarning, setShowLegalWarning] = useState(true);
 
   const categories = getAllCategories();
   const currentPayloads = searchQuery
@@ -36,35 +35,14 @@ export default function GraphQLInjectionGenerator() {
     copyText(text);
   };
 
-  if (showLegalWarning) {
-    return (
-      <div className="tool-page graphql-disclaimer-page">
-        <h1>GraphQL Injection Generator</h1>
-        <div className="graphql-legal-box">
-          {LEGAL_DISCLAIMER}
-        </div>
-        <button
-          onClick={() => setShowLegalWarning(false)}
-          className="graphql-accept-btn"
-        >
-          I Understand & Accept
-        </button>
-        <button
-          onClick={() => window.history.back()}
-          className="graphql-back-btn"
-        >
-          Go Back
-        </button>
-      </div>
-    );
-  }
-
   return (
     <div className="tool-page graphql-page">
       <h1>GraphQL Injection Generator</h1>
       <p className="graphql-page-desc">
         Learn GraphQL security vulnerabilities for authorized penetration testing and educational research.
       </p>
+
+      <AuthorizedUse />
 
       {/* Target Endpoint Selection */}
       <div className="graphql-section-mb">
@@ -133,7 +111,7 @@ export default function GraphQLInjectionGenerator() {
                   onClick={() => setSelectedPayload(index)}
                   className={`graphql-payload-item${selectedPayload === index ? ' graphql-payload-item--selected' : ''}`}
                 >
-                  <strong>{payload.name}</strong>
+                  <strong>{payload.name}</strong><RiskMark show={payload.warning} />
                   <div className="graphql-payload-item__desc">
                     {payload.description}
                   </div>
@@ -149,6 +127,7 @@ export default function GraphQLInjectionGenerator() {
 
           {currentPayload ? (
             <>
+              <PayloadWarning text={currentPayload.warning} />
               {/* Payload Code */}
               <div className="graphql-code-box">
                 <div className="graphql-code-display">
@@ -200,18 +179,18 @@ export default function GraphQLInjectionGenerator() {
       <div className="graphql-info-section">
         <h3 className="graphql-info-section-title">Security Best Practices</h3>
         <ul className="graphql-info-list">
-          <li>✓ Disable introspection queries in production environments</li>
-          <li>✓ Implement proper authentication and authorization checks on all resolvers</li>
-          <li>✓ Set query complexity limits and enforce depth restrictions</li>
-          <li>✓ Implement rate limiting per user, IP, and endpoint</li>
-          <li>✓ Validate and sanitize all input arguments and variables</li>
-          <li>✓ Use field-level permissions for sensitive data access</li>
-          <li>✓ Implement query timeout to prevent DoS attacks</li>
-          <li>✓ Log all query attempts, especially introspection and failed auth</li>
-          <li>✓ Use WhiteList for allowed queries in high-security environments</li>
-          <li>✓ Monitor for unusual query patterns and resource consumption</li>
-          <li>✓ Keep GraphQL libraries and dependencies updated</li>
-          <li>✓ Conduct regular security audits and penetration testing</li>
+          <li>Disable introspection queries in production environments</li>
+          <li>Implement proper authentication and authorization checks on all resolvers</li>
+          <li>Set query complexity limits and enforce depth restrictions</li>
+          <li>Implement rate limiting per user, IP, and endpoint</li>
+          <li>Validate and sanitize all input arguments and variables</li>
+          <li>Use field-level permissions for sensitive data access</li>
+          <li>Implement query timeout to prevent DoS attacks</li>
+          <li>Log all query attempts, especially introspection and failed auth</li>
+          <li>Use WhiteList for allowed queries in high-security environments</li>
+          <li>Monitor for unusual query patterns and resource consumption</li>
+          <li>Keep GraphQL libraries and dependencies updated</li>
+          <li>Conduct regular security audits and penetration testing</li>
         </ul>
       </div>
 

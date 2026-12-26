@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { copyText } from '../utils/clipboard'
 import { useSEO } from '../hooks/useSEO'
+import { AuthorizedUse, CallbackHostField, PayloadWarning, RiskMark } from '../components/PayloadNotices'
+import { fillCallbackHost } from '../utils/payloadText'
 import { testingPayloads, getAllCategories, getPayloadsByCategory } from '../utils/xssGenerator'
 import '../styles/pages/XSSGenerator.css'
 
@@ -13,7 +15,8 @@ export default function XSSGenerator() {
 
   const [selectedPayload, setSelectedPayload] = useState(null)
   const [selectedCategory, setSelectedCategory] = useState('Stored XSS')
-  const [generatedPayload, setGeneratedPayload] = useState('')
+  const [generatedPayload, setGeneratedPayload] = useState(null)
+  const [callbackHost, setCallbackHost] = useState('')
   const [copiedIndex, setCopiedIndex] = useState(null)
   const [searchQuery, setSearchQuery] = useState('')
 
@@ -22,14 +25,16 @@ export default function XSSGenerator() {
 
   const handlePayloadSelect = (key, payload) => {
     setSelectedPayload({ key, ...payload })
-    setGeneratedPayload('')
+    setGeneratedPayload(null)
     setCopiedIndex(null)
   }
 
   const handleGeneratePayload = (payloadObj) => {
-    setGeneratedPayload(payloadObj.code)
+    setGeneratedPayload(payloadObj)
     setCopiedIndex(null)
   }
+
+  const payloadText = generatedPayload ? fillCallbackHost(generatedPayload.code, callbackHost) : ''
 
   const handleCopyCommand = (text, index) => {
     copyText(text)
@@ -47,24 +52,7 @@ export default function XSSGenerator() {
         <h1>XSS Payload Generator</h1>
         <p>Generate Cross-Site Scripting (XSS) attack payloads for authorized penetration testing and security research. Supports stored, reflected, DOM-based, SVG, and WAF bypass payloads. All payload generation happens locally in your browser.</p>
       </div>
-
-      {/* Disclaimer Box */}
-      <div className="tool-container">
-        <section className="tool-section">
-          <div className="xss-disclaimer">
-            <h3 className="xss-disclaimer-title">⚠️ LEGAL & ETHICAL DISCLAIMER</h3>
-            <p className="xss-disclaimer-text">
-              This tool is for AUTHORIZED SECURITY TESTING & EDUCATIONAL PURPOSES ONLY.
-            </p>
-            <ul className="xss-disclaimer-text">
-              <li>✓ Only use with explicit written authorization from system owner</li>
-              <li>✓ Only test systems you own or have permission to test</li>
-              <li>✓ XSS attacks can steal credentials, distribute malware, and compromise accounts</li>
-              <li>✓ Unauthorized XSS attacks are ILLEGAL and may result in prosecution</li>
-            </ul>
-          </div>
-        </section>
-      </div>
+      <AuthorizedUse />
 
       <div className="tool-container">
         <section className="tool-section">
@@ -72,6 +60,8 @@ export default function XSSGenerator() {
             <div className="two-column-layout">
               <div className="column">
                 <h2>XSS Payload Library</h2>
+
+                <CallbackHostField value={callbackHost} onChange={setCallbackHost} />
 
                 {/* Category Filter */}
                 <div className="xss-form-group">
@@ -112,7 +102,7 @@ export default function XSSGenerator() {
                       onClick={() => handlePayloadSelect(key, payload)}
                       className={`xss-payload-item${selectedPayload?.key === key ? ' xss-payload-item--selected' : ''}`}
                     >
-                      <div className="xss-payload-item__name">{payload.name}</div>
+                      <div className="xss-payload-item__name">{payload.name}<RiskMark show={payload.payloads.some((p) => p.warning)} /></div>
                       <div className="xss-payload-item__desc">{payload.description}</div>
                     </button>
                   ))}
@@ -142,7 +132,7 @@ export default function XSSGenerator() {
                             onClick={() => handleGeneratePayload(payload)}
                             className="xss-variant-btn"
                           >
-                            {payload.name}
+                            {payload.name}<RiskMark show={payload.warning} />
                           </button>
                         ))}
                       </div>
@@ -154,14 +144,15 @@ export default function XSSGenerator() {
                         <label className="xss-form-label">
                           Generated XSS Payload
                         </label>
+                        <PayloadWarning text={generatedPayload.warning} />
                         <div className="textarea output xss-code-output">
-                          {generatedPayload}
+                          {payloadText}
                         </div>
                         <button
-                          onClick={() => handleCopyCommand(generatedPayload, -1)}
+                          onClick={() => handleCopyCommand(payloadText, -1)}
                           className={`xss-copy-btn${copiedIndex === -1 ? ' xss-copy-btn--copied' : ''}`}
                         >
-                          {copiedIndex === -1 ? '✓ Copied!' : 'Copy Payload'}
+                          {copiedIndex === -1 ? 'Copied' : 'Copy Payload'}
                         </button>
                       </div>
                     )}
@@ -186,7 +177,7 @@ export default function XSSGenerator() {
                           onClick={() => handleCopyCommand(payload, idx)}
                           className={`xss-quick-copy-btn${copiedIndex === idx ? ' xss-quick-copy-btn--copied' : ''}`}
                         >
-                          {copiedIndex === idx ? '✓' : 'Copy'}
+                          {copiedIndex === idx ? 'Copied' : 'Copy'}
                         </button>
                       </div>
                     ))}
@@ -237,17 +228,6 @@ export default function XSSGenerator() {
               <li>Use modern frameworks with built-in XSS protection</li>
               <li>Enable HTTPOnly and Secure flags on cookies</li>
             </ul>
-
-            <h4>Legal & Ethical Requirements:</h4>
-            <div className="xss-legal-note">
-              <ul className="xss-legal-note-list">
-                <li>⚠️ Use ONLY in authorized penetration testing engagements</li>
-                <li>✓ Always get explicit written permission before testing</li>
-                <li>✓ Test only on systems you own or have authorization for</li>
-                <li>✓ Understand and comply with your local laws</li>
-                <li>✓ Document all testing activities</li>
-              </ul>
-            </div>
           </div>
         </section>
       </div>

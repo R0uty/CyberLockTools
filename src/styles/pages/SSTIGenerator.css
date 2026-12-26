@@ -28,7 +28,6 @@
 
 .ssti-panel,
 .ssti-engine-card,
-.ssti-disclaimer,
 .ssti-selected-card,
 .ssti-probe-list,
 .ssti-analysis-card,
@@ -40,24 +39,6 @@
 
 .ssti-panel {
   padding: 1.35rem;
-}
-
-.ssti-disclaimer {
-  padding: 1.1rem 1.2rem;
-  margin-bottom: 1.25rem;
-  border: 2px solid var(--error);
-  background: var(--page);
-}
-
-.ssti-disclaimer h3 {
-  margin: 0 0 0.45rem;
-  color: var(--rubric);
-}
-
-.ssti-disclaimer p {
-  margin: 0;
-  line-height: 1.7;
-  color: var(--ink);
 }
 
 .ssti-engine-grid,
