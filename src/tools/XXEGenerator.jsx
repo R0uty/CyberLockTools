@@ -7,9 +7,8 @@ import '../styles/pages/XXEGenerator.css'
 
 export default function XXEGenerator() {
   useSEO({
-    title: 'Online XXE Payload Generator - XML External Entity Testing Tool',
-    description: 'Free XXE (XML External Entity) payload generator for authorized penetration testing. Generate payloads for file disclosure, SSRF, blind XXE, and more. Educational tool for security professionals.',
-    keywords: 'XXE generator, XML external entity, XXE attack, penetration testing, authorized testing, security research'
+    title: 'XXE Generator',
+    description: 'XML payloads that read files, make requests or call back to your own address.',
   })
 
   const [selectedPayload, setSelectedPayload] = useState(null)
@@ -50,8 +49,8 @@ export default function XXEGenerator() {
   return (
     <div className="tool-page">
       <div className="tool-header">
-        <h1>XXE Payload Generator</h1>
-        <p>Generate XML External Entity (XXE) attack payloads for authorized penetration testing and security research. Supports file disclosure, blind XXE, SSRF, and more. All payload generation happens locally in your browser.</p>
+        <h1>XXE Generator</h1>
+        <p>XML payloads that read files, make requests or call back to your own address.</p>
       </div>
       <AuthorizedUse />
 

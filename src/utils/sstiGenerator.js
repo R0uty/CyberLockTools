@@ -3,7 +3,7 @@ const SHOWS_SECRETS = 'Can show secret keys, passwords or session data. Stop at 
 
 const PLACEHOLDER_MAP = {
   VARIABLE: 'name',
-  VALUE: 'R0uty',
+  VALUE: 'rootbook',
   EXPRESSION: '7*7',
   COMMAND: 'id'
 }

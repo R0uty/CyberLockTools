@@ -9,9 +9,8 @@ import '../styles/pages/SSRFGenerator.css'
 
 export default function SSRFGenerator() {
   useSEO({
-    title: 'Online SSRF Payload Generator - Server-Side Request Forgery Testing',
-    description: 'Free SSRF payload generator for authorized penetration testing. Generate cloud metadata, internal service, file read, IP bypass, and protocol payloads. Educational security tool.',
-    keywords: 'SSRF generator, server-side request forgery, SSRF payload, penetration testing, authorized testing, security tool'
+    title: 'SSRF Generator',
+    description: 'Addresses that test server-side requests: cloud metadata, internal services, filter bypass and callbacks.',
   })
 
   const [selectedGroup, setSelectedGroup] = useState(null)
@@ -51,7 +50,7 @@ export default function SSRFGenerator() {
     <div className="tool-page">
       <div className="tool-header">
         <h1>SSRF Generator</h1>
-        <p>Generate Server-Side Request Forgery (SSRF) payloads for authorized penetration testing and security research. Includes cloud metadata endpoints, internal service probes, file reads, IP encoding bypasses, protocol schemes, and DNS/OOB probes. All generation happens locally in your browser.</p>
+        <p>Addresses that test server-side requests: cloud metadata, internal services, filter bypass and callbacks.</p>
       </div>
       <AuthorizedUse />
 

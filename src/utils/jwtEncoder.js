@@ -201,7 +201,7 @@ export function verifyJWT(token, secret, algorithm = 'HS256') {
       return {
         success: true,
         valid: false,
-        message: `❌ Unsupported token algorithm: ${tokenAlgorithm || 'missing'}`
+        message: `Unsupported token algorithm: ${tokenAlgorithm || 'missing'}`
       }
     }
 
@@ -209,7 +209,7 @@ export function verifyJWT(token, secret, algorithm = 'HS256') {
       return {
         success: true,
         valid: false,
-        message: `❌ Algorithm mismatch: token uses ${tokenAlgorithm}, verifier selected ${algorithm}`
+        message: `Algorithm mismatch: token uses ${tokenAlgorithm}, verifier selected ${algorithm}`
       }
     }
 
@@ -224,7 +224,7 @@ export function verifyJWT(token, secret, algorithm = 'HS256') {
     return {
       success: true,
       valid: isValid,
-      message: isValid ? '✅ Signature is valid' : '❌ Signature is invalid'
+      message: isValid ? 'Signature is valid' : 'Signature is invalid'
     }
   } catch (err) {
     return { success: false, error: `Verification error: ${err.message}` }

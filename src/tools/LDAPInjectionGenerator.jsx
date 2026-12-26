@@ -12,9 +12,8 @@ import '../styles/pages/LDAPInjectionGenerator.css'
 
 export default function LDAPInjectionGenerator() {
   useSEO({
-    title: 'Online LDAP Injection Generator - LDAP Attack Payload Tool',
-    description: 'Free LDAP injection payload generator for authorized penetration testing. Generate authentication bypass, information disclosure, blind injection, and filter injection payloads. Educational security tool.',
-    keywords: 'LDAP injection generator, LDAP attack, authentication bypass, penetration testing, authorized testing, directory service security',
+    title: 'LDAP Injection Generator',
+    description: 'Payloads that change LDAP filters: login bypass, true or false tests and attribute checks.',
   })
 
   const [selectedCategory, setSelectedCategory] = useState('AUTHENTICATION_BYPASS')
@@ -40,7 +39,7 @@ export default function LDAPInjectionGenerator() {
     <div className="tool-page">
       <div className="tool-header">
         <h1>LDAP Injection Generator</h1>
-        <p>Generate LDAP injection payloads for authorized penetration testing and security research. Supports authentication bypass, information disclosure, blind injection, and search filter manipulation. All generation happens locally in your browser.</p>
+        <p>Payloads that change LDAP filters: login bypass, true or false tests and attribute checks.</p>
       </div>
       <AuthorizedUse />
 

@@ -40,7 +40,7 @@ export default {
     mode: 'payloads',
     engine: 'jinja2',
     variable: 'name',
-    value: 'R0uty',
+    value: 'rootbook',
     expression: '7*7',
     command: 'id',
     probe: '',

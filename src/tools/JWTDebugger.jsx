@@ -6,9 +6,8 @@ import '../styles/pages/JWTDebugger.css'
 
 export default function JWTDebugger() {
   useSEO({
-    title: 'Online JWT Debugger and Decoder Tool',
-    description: 'Free online JWT debugger and decoder. Paste any JSON Web Token and instantly decode the header, payload, and verify the signature. Perfect for debugging JWT tokens locally in your browser.',
-    keywords: 'jwt debugger, jwt decoder, jwt validator, online jwt tool, json web token decoder'
+    title: 'JWT Debugger',
+    description: 'Decode a token to read its header, claims and signature. It does not verify the signature.',
   })
 
   const [input, setInput] = useState('')
@@ -50,18 +49,15 @@ export default function JWTDebugger() {
 
   return (
     <div className="tool-page">
-      <div className="privacy-badge">
-        All processing happens in your browser • No data is sent to server
-      </div>
       <div className="tool-header">
-        <h1> Online JWT Debugger and Decoder</h1>
-        <p>Paste a JWT token and instantly see the decoded header, payload, and signature. JWT (JSON Web Token) is a compact, URL-safe way to represent claims to be transferred between two parties. This tool helps you debug and understand JWT tokens without sending them to any server.</p>
+        <h1>JWT Debugger</h1>
+        <p>Decode a token to read its header, claims and signature. It does not verify the signature.</p>
       </div>
 
       <div className="tool-container">
         <div className="button-group">
           <button onClick={handleDecode} className="action-btn encode-btn">
-            🔓 Decode JWT
+            Decode JWT
           </button>
           <button onClick={handleClear} className="action-btn clear-btn">
             Clear
@@ -84,7 +80,7 @@ export default function JWTDebugger() {
               className="textarea"
               rows="6"
             />
-            <div className="info-small">💡 Format: Three Base64-encoded parts separated by dots (.)</div>
+            <div className="info-small">Format: Three Base64-encoded parts separated by dots (.)</div>
           </div>
 
           {decoded && (
@@ -157,7 +153,7 @@ export default function JWTDebugger() {
         </div>
 
         <div className="info-box info-box--alt">
-          <h4>🧪 Test Token (Example)</h4>
+          <h4>Test Token (Example)</h4>
           <p className="code-snippet">
             eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c
           </p>

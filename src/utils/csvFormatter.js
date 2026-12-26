@@ -400,7 +400,7 @@ export function validateCSV(csvString) {
 
     return { 
       success: true, 
-      message: `✅ Valid CSV - ${parsed.rows} rows, ${parsed.columns} columns` 
+      message: `Valid CSV - ${parsed.rows} rows, ${parsed.columns} columns` 
     }
   } catch (err) {
     return {

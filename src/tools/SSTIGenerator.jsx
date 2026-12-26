@@ -14,8 +14,7 @@ import '../styles/pages/SSTIGenerator.css'
 export default function SSTIGenerator() {
   useSEO({
     title: 'SSTI Generator & Analyzer',
-    description: 'Generate Server-Side Template Injection probes and analyze pasted outputs or errors for Jinja2, Twig, Freemarker, Velocity, Smarty, Handlebars, and Liquid.',
-    keywords: 'SSTI generator, server-side template injection, template injection analyzer, Jinja2, Twig, Freemarker, Velocity, Smarty, Handlebars, Liquid'
+    description: 'Generate SSTI probes and analyze pasted outputs or error traces for Jinja2, Twig, Freemarker, Velocity, Smarty, Handlebars, and Liquid.',
   })
 
   const engines = useMemo(() => getAllSstiEngines(), [])
@@ -24,7 +23,7 @@ export default function SSTIGenerator() {
   const [selectedPayloadName, setSelectedPayloadName] = useState('')
   const [searchQuery, setSearchQuery] = useState('')
   const [variableName, setVariableName] = useState('name')
-  const [variableValue, setVariableValue] = useState('R0uty')
+  const [variableValue, setVariableValue] = useState('rootbook')
   const [expression, setExpression] = useState('7*7')
   const [command, setCommand] = useState('id')
   const [copied, setCopied] = useState('')
@@ -99,9 +98,6 @@ export default function SSTIGenerator() {
 
   return (
     <div className="tool-page ssti-page">
-      <div className="privacy-badge">
-        All processing happens in your browser • No data is sent to server
-      </div>
 
       <div className="tool-header">
         <span className="ssti-kicker">Template injection</span>

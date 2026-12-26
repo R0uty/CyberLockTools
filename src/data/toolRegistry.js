@@ -16,7 +16,7 @@ export const TOOL_CATALOG = [
     category: 'Encoding & Decoding',
     iconName: 'Link01Icon',
     title: 'URL Encoder',
-    description: 'Encode and decode URLs for safe web transmission.'
+    description: 'Encode and decode URLs.'
   },
   {
     category: 'Encoding & Decoding',
@@ -35,7 +35,7 @@ export const TOOL_CATALOG = [
     category: 'Hashing & Tokens',
     iconName: 'LockIcon',
     title: 'JWT Debugger',
-    description: 'Decode and debug JWT tokens to see their content.'
+    description: 'Decode a token to read its header, claims and signature. It does not verify the signature.'
   },
   {
     category: 'Hashing & Tokens',
@@ -122,7 +122,7 @@ export const TOOL_CATALOG = [
     category: 'Analyzers & Parsers',
     iconName: 'Clock01Icon',
     title: 'Cron Parser',
-    description: 'Parse and understand cron expressions easily.'
+    description: 'Build a cron expression, or read one in plain English.'
   },
   {
     category: 'Analyzers & Parsers',
@@ -165,37 +165,37 @@ export const TOOL_CATALOG = [
     category: 'Penetration Testing',
     iconName: 'CommandLineIcon',
     title: 'Reverse Shell Generator',
-    description: 'Generate reverse shell payloads for authorized penetration testing. Supports bash, python, PHP, perl, ruby, netcat, and PowerShell.'
+    description: 'Commands that open a shell back to your own listener, for bash, Python, PHP, Perl, Ruby, netcat, socat, Java and PowerShell.'
   },
   {
     category: 'Penetration Testing',
     iconName: 'AiSecurity02Icon',
     title: 'XXE Generator',
-    description: 'Generate XXE (XML External Entity) payloads for authorized security testing. Includes file disclosure, SSRF, and blind XXE techniques.'
+    description: 'XML payloads that read files, make requests or call back to your own address.'
   },
   {
     category: 'Penetration Testing',
     iconName: 'Bug02Icon',
     title: 'XSS Generator',
-    description: 'Generate XSS (Cross-Site Scripting) payloads for authorized web security testing. Includes stored, reflected, DOM-based, and WAF bypass techniques.'
+    description: 'Script injection payloads by context: stored, reflected, DOM, SVG and filter bypass.'
   },
   {
     category: 'Penetration Testing',
     iconName: 'Database01Icon',
     title: 'SQL Injection Generator',
-    description: 'Generate SQL injection payloads for authorized security testing. Includes union-based, blind, time-based, and error-based techniques.'
+    description: 'Payloads by technique and database: union, true or false, delay, error and stacked queries.'
   },
   {
     category: 'Penetration Testing',
     iconName: 'DatabaseIcon',
     title: 'NoSQL Injection Generator',
-    description: 'Generate NoSQL injection payloads for authorized security testing across MongoDB, CouchDB, Elasticsearch, and unsafe JSON-filter APIs.'
+    description: 'Injection probes for MongoDB, CouchDB, Elasticsearch and APIs that accept JSON filters.'
   },
   {
     category: 'Penetration Testing',
     iconName: 'CodeIcon',
     title: 'GraphQL Injection Generator',
-    description: 'Generate GraphQL injection and introspection payloads for authorized security testing. Includes schema enumeration, authentication bypass, and DoS techniques.'
+    description: 'Queries that test schemas, access checks, batching and limits of a GraphQL API.'
   },
   {
     category: 'Penetration Testing',
@@ -207,31 +207,31 @@ export const TOOL_CATALOG = [
     category: 'Penetration Testing',
     iconName: 'GitPullRequestIcon',
     title: 'HTTP Parameter Pollution Generator',
-    description: 'Generate HTTP parameter pollution payloads for authorized security testing. Includes WAF bypass, cache poisoning, and backend confusion techniques.'
+    description: 'Requests with repeated parameters, headers and cookies, and how common servers read them.'
   },
   {
     category: 'Penetration Testing',
     iconName: 'GlobeIcon',
     title: 'SSRF Generator',
-    description: 'Generate SSRF payloads for authorized security testing, including cloud metadata, internal service, file read, IP bypass, protocol, and DNS/OOB probes.'
+    description: 'Addresses that test server-side requests: cloud metadata, internal services, filter bypass and callbacks.'
   },
   {
     category: 'Penetration Testing',
     iconName: 'ComputerTerminal01Icon',
     title: 'Command Injection Generator',
-    description: 'Generate OS command injection payloads for authorized security testing. Includes basic, blind, filter bypass, Windows, Linux, data exfiltration, and OOB techniques.'
+    description: 'Operating system command payloads for Linux and Windows, with delays, filter bypass and callbacks.'
   },
   {
     category: 'Penetration Testing',
     iconName: 'DatabaseIcon',
     title: 'LDAP Injection Generator',
-    description: 'Generate LDAP injection payloads for authorized security testing. Includes authentication bypass, information disclosure, blind injection, and search filter manipulation.'
+    description: 'Payloads that change LDAP filters: login bypass, true or false tests and attribute checks.'
   },
   {
     category: 'Penetration Testing',
     iconName: 'Folder01Icon',
     title: 'Path Traversal Generator',
-    description: 'Generate path traversal (directory traversal / LFI) payloads for authorized security testing. Includes basic, encoded, filter-bypass, Windows, Linux, and null-byte techniques.'
+    description: 'Paths that try to leave the web folder, with encodings and common Linux and Windows files.'
   },
   {
     category: 'Analyzers & Parsers',
@@ -243,7 +243,7 @@ export const TOOL_CATALOG = [
     category: 'Formatters & Converters',
     iconName: 'Filter01Icon',
     title: 'Text to DSL',
-    description: 'Convert plain text descriptions into DSL (Domain-Specific Language) output.'
+    description: 'Turn one command per line into formatted DSL blocks.'
   }
 ]
 

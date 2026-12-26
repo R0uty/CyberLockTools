@@ -14,9 +14,8 @@ import '../styles/pages/GraphQLInjectionGenerator.css';
 
 export default function GraphQLInjectionGenerator() {
   useSEO({
-    title: 'GraphQL Injection Generator - R0uty\'s Cyber Lab',
-    description: 'Educational GraphQL injection and introspection payload generator. Learn about GraphQL API vulnerabilities with tutorials and examples.',
-    keywords: 'graphql injection, graphql security, introspection, api security, payload generator, cybersecurity education'
+    title: 'GraphQL Injection Generator',
+    description: 'Queries that test schemas, access checks, batching and limits of a GraphQL API.',
   });
 
   const [selectedCategory, setSelectedCategory] = useState('INTROSPECTION');
@@ -38,9 +37,7 @@ export default function GraphQLInjectionGenerator() {
   return (
     <div className="tool-page graphql-page">
       <h1>GraphQL Injection Generator</h1>
-      <p className="graphql-page-desc">
-        Learn GraphQL security vulnerabilities for authorized penetration testing and educational research.
-      </p>
+      <p className="graphql-page-desc">Queries that test schemas, access checks, batching and limits of a GraphQL API.</p>
 
       <AuthorizedUse />
 

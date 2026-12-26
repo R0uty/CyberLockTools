@@ -6,9 +6,8 @@ import '../styles/pages/QRCodeGenerator.css'
 
 export default function QRCodeGenerator() {
   useSEO({
-    title: 'Online QR Code Generator and Scanner',
-    description: 'Free online QR code generator. Create QR codes from text, URLs, or contact info. Download as PNG, adjust size and format. Perfect for marketing, sharing, and business needs.',
-    keywords: 'qr code generator, create qr code, qr code maker, online qr code'
+    title: 'QR Code Generator',
+    description: 'Generate QR codes from text, URLs, and contact information.',
   })
 
   const [input, setInput] = useState('https://example.com')
@@ -84,12 +83,9 @@ export default function QRCodeGenerator() {
 
   return (
     <div className="tool-page">
-      <div className="privacy-badge">
-        All processing happens in your browser • No data is sent to server
-      </div>
       <div className="tool-header">
-        <h1> QR Code Generator</h1>
-        <p>Generate professional QR codes from text, URLs, contact info, WiFi credentials, and more. Customize colors, size, and error correction level. Download in PNG or SVG format, or copy directly to clipboard. Perfect for marketing materials, product packaging, event tickets, and business cards.</p>
+        <h1>QR Code Generator</h1>
+        <p>Generate QR codes from text, URLs, and contact information.</p>
       </div>
 
       <div className="tool-container">
@@ -204,10 +200,10 @@ export default function QRCodeGenerator() {
 
             <div className="button-group">
               <button onClick={() => downloadQRCode('png')} className="action-btn encode-btn">
-                📥 Download PNG
+                Download PNG
               </button>
               <button onClick={() => downloadQRCode('svg')} className="action-btn encode-btn">
-                📥 Download SVG
+                Download SVG
               </button>
             </div>
 

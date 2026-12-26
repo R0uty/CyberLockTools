@@ -14,9 +14,8 @@ import '../styles/pages/HTTPParameterPollutionGenerator.css';
 
 export default function HTTPParameterPollutionGenerator() {
   useSEO({
-    title: 'HTTP Parameter Pollution Generator - R0uty\'s Cyber Lab',
-    description: 'Educational HTTP parameter pollution payload generator. Learn about web server security vulnerabilities with tutorials and examples.',
-    keywords: 'http parameter pollution, hpp, web security, payload generator, request pollution, cybersecurity education'
+    title: 'HTTP Parameter Pollution Generator',
+    description: 'Requests with repeated parameters, headers and cookies, and how common servers read them.',
   });
 
   const [selectedCategory, setSelectedCategory] = useState('GET_POLLUTION');
@@ -40,15 +39,10 @@ export default function HTTPParameterPollutionGenerator() {
 
   return (
     <div className="tool-page hpp-page">
-      <div className="privacy-badge">
-        All processing happens in your browser • No data is sent to server
-      </div>
       <div className="tool-header">
         <span className="hpp-kicker">Request pollution</span>
         <h1>HTTP Parameter Pollution Generator</h1>
-        <p className="hpp-page-desc">
-          Learn HTTP Parameter Pollution (HPP) techniques for authorized security testing and educational purposes.
-        </p>
+        <p className="hpp-page-desc">Requests with repeated parameters, headers and cookies, and how common servers read them.</p>
       </div>
 
       <AuthorizedUse />

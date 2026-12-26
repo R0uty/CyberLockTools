@@ -18,8 +18,7 @@ import '../styles/pages/NoSQLInjectionGenerator.css'
 export default function NoSQLInjectionGenerator() {
   useSEO({
     title: 'NoSQL Injection Generator',
-    description: 'Generate NoSQL injection payloads for authorized testing across MongoDB, CouchDB, Elasticsearch, and generic JSON-filter endpoints.',
-    keywords: 'NoSQL injection generator, MongoDB injection, CouchDB injection, Elasticsearch query abuse, authorized security testing'
+    description: 'Injection probes for MongoDB, CouchDB, Elasticsearch and APIs that accept JSON filters.',
   })
 
   const [selectedCategory, setSelectedCategory] = useState('AUTH_BYPASS')
@@ -71,14 +70,11 @@ export default function NoSQLInjectionGenerator() {
 
   return (
     <div className="tool-page nosql-page">
-      <div className="privacy-badge">
-        All processing happens in your browser • No data is sent to server
-      </div>
 
       <div className="tool-header">
         <span className="nosql-kicker">Document & search backends</span>
         <h1>NoSQL Injection Generator</h1>
-        <p>Generate NoSQL injection probes for authorized security testing across MongoDB, CouchDB, Elasticsearch, and generic object-based filter flows.</p>
+        <p>Injection probes for MongoDB, CouchDB, Elasticsearch and APIs that accept JSON filters.</p>
       </div>
 
       <div className="tool-container">

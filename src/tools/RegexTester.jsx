@@ -9,9 +9,8 @@ const MAX_MATCHES = 2000
 
 export default function RegexTester() {
   useSEO({
-    title: 'Online Regex Tester Tool - Test Patterns',
-    description: 'Free online regex tester and pattern matcher. Test regular expressions with live highlighting, extract matches, analyze capture groups, and test replacements. Perfect for developers learning or debugging regex.',
-    keywords: 'regex tester, regular expression, pattern matching, regex test tool, regex online',
+    title: 'Regex Tester',
+    description: 'Test regex patterns with live matching and highlighting.',
   });
 
   const [pattern, setPattern] = useState('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$');
@@ -98,16 +97,11 @@ ${replacedText}`;
 
   return (
     <div className="tool-page regex-page">
-      <div className="privacy-badge">
-        All processing happens in your browser • No data is sent to server
-      </div>
 
       <div className="tool-header">
         <span className="regex-kicker">Pattern analysis</span>
-        <h1>Online Regex Tester Tool</h1>
-        <p>
-          Test regular expressions in real time with live highlighting, capture-group inspection, and replace previews. Built for quick debugging without leaving the browser.
-        </p>
+        <h1>Regex Tester</h1>
+        <p>Test regex patterns with live matching and highlighting.</p>
       </div>
 
       <div className="tool-container">
@@ -256,20 +250,20 @@ ${replacedText}`;
                     onClick={() => copyToClipboard(pattern, 'pattern')}
                     className="action-btn clear-btn"
                   >
-                    {copied === 'pattern' ? '✓ Copied Pattern' : 'Copy Pattern'}
+                    {copied === 'pattern' ? 'Copied Pattern' : 'Copy Pattern'}
                   </button>
                   <button
                     onClick={() => copyToClipboard(JSON.stringify(matches, null, 2), 'matches')}
                     className="action-btn clear-btn"
                     disabled={matches.length === 0}
                   >
-                    {copied === 'matches' ? '✓ Copied Matches' : 'Copy Matches (JSON)'}
+                    {copied === 'matches' ? 'Copied Matches' : 'Copy Matches (JSON)'}
                   </button>
                   <button
                     onClick={() => copyToClipboard(replacedText, 'replaced')}
                     className="action-btn decode-btn"
                   >
-                    {copied === 'replaced' ? '✓ Copied' : 'Copy Replaced Text'}
+                    {copied === 'replaced' ? 'Copied' : 'Copy Replaced Text'}
                   </button>
                   <button
                     onClick={downloadResults}
@@ -336,7 +330,6 @@ ${replacedText}`;
               <li>Validating email addresses, URLs, phone numbers</li>
               <li>Extracting data from text with capture groups</li>
               <li>Finding and replacing patterns in large text</li>
-              <li>Learning regex with instant visual feedback</li>
               <li>Testing patterns before using in code</li>
               <li>Debugging complex regular expressions</li>
             </ul>

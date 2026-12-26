@@ -6,9 +6,8 @@ import '../styles/pages/CSSBeautifier.css'
 
 export default function CSSBeautifier() {
   useSEO({
-    title: 'Online CSS Beautifier & Minifier Tool',
-    description: 'Free online CSS beautifier and minifier. Format CSS with proper indentation or compress for production. Validate syntax, check stats, and optimize stylesheet size instantly.',
-    keywords: 'css beautifier, css minifier, css formatter, css optimizer, online css tool, format css'
+    title: 'CSS Beautifier',
+    description: 'Format, minify, and validate CSS with file size optimization analysis.',
   })
 
   const [input, setInput] = useState(`body {
@@ -137,12 +136,9 @@ export default function CSSBeautifier() {
 
   return (
     <div className="tool-page">
-      <div className="privacy-badge">
-        All processing happens in your browser • No data is sent to server
-      </div>
       <div className="tool-header">
-        <h1> CSS Beautifier & Minifier</h1>
-        <p>Format CSS with proper indentation or minify for production. Validate syntax, check file size reduction, and analyze CSS complexity. Perfect for web developers and designers optimizing stylesheets.</p>
+        <h1>CSS Beautifier</h1>
+        <p>Format, minify, and validate CSS with file size optimization analysis.</p>
       </div>
 
       <div className="tool-container">
@@ -212,7 +208,7 @@ export default function CSSBeautifier() {
             {mode === 'validate' && validation && (
               <div className={`validation-result ${validation.valid ? 'validation-result--valid' : 'validation-result--error'}`}>
                 <div className={`validation-badge ${validation.valid ? 'validation-badge--valid' : 'validation-badge--error'}`}>
-                  {validation.valid ? '✅ CSS is valid!' : '❌ CSS has errors'}
+                  {validation.valid ? 'CSS is valid!' : 'CSS has errors'}
                 </div>
 
                 {validation.errors.length > 0 && (
@@ -264,17 +260,17 @@ export default function CSSBeautifier() {
         <div className="button-group button-group--mb">
           {mode === 'format' && (
             <button onClick={handleFormat} className="action-btn encode-btn">
-              ✨ Format CSS
+              Format CSS
             </button>
           )}
           {mode === 'minify' && (
             <button onClick={handleMinify} className="action-btn encode-btn">
-              📦 Minify CSS
+              Minify CSS
             </button>
           )}
           {mode === 'validate' && (
             <button onClick={handleValidate} className="action-btn encode-btn">
-              ✓ Validate CSS
+              Validate CSS
             </button>
           )}
           <button onClick={handleLoadExample} className="action-btn copy-btn">
@@ -286,7 +282,7 @@ export default function CSSBeautifier() {
                 Copy Output
               </button>
               <button onClick={() => handleDownload(mode === 'minify' ? 'style.min.css' : 'style.css')} className="action-btn copy-btn">
-                📥 Download
+                Download
               </button>
             </>
           )}
@@ -315,7 +311,7 @@ export default function CSSBeautifier() {
 
         {compression && (
           <div className="info-box info-box--mb">
-            <h4>📦 Compression Stats</h4>
+            <h4>Compression Stats</h4>
             <div className="stats-grid">
               <div><strong>Original Size:</strong> {compression.originalSizeKB} KB</div>
               <div><strong>Minified Size:</strong> {compression.minifiedSizeKB} KB</div>

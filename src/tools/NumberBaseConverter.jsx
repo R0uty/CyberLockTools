@@ -6,9 +6,8 @@ import '../styles/pages/NumberBaseConverter.css'
 
 export default function NumberBaseConverter() {
   useSEO({
-    title: 'Online Number Base Converter - Binary Octal Decimal Hex Converter',
-    description: 'Free online number base converter. Convert between binary (base 2), octal (base 8), decimal (base 10), and hexadecimal (base 16) instantly in your browser. Perfect for programmers and security professionals.',
-    keywords: 'number base converter, binary to decimal, hex converter, octal, hexadecimal, base conversion, binary decimal hex octal',
+    title: 'Number Base Converter',
+    description: 'Convert numbers between binary, octal, decimal, and hexadecimal with prefix and bit-length output.',
   })
 
   const [input, setInput] = useState('')
@@ -35,7 +34,7 @@ export default function NumberBaseConverter() {
     <div className="tool-page">
       <div className="tool-header">
         <h1>Number Base Converter</h1>
-        <p>Convert numbers between binary (base 2), octal (base 8), decimal (base 10), and hexadecimal (base 16). Instantly see all representations at once. Useful for programming, networking, and security work.</p>
+        <p>Convert numbers between binary, octal, decimal, and hexadecimal with prefix and bit-length output.</p>
       </div>
 
       <div className="tool-container">
@@ -99,7 +98,7 @@ export default function NumberBaseConverter() {
                         onClick={() => handleCopy(value, fieldName)}
                         className={`nbc-copy-btn${copiedField === fieldName ? ' nbc-copy-btn--copied' : ''}`}
                       >
-                        {copiedField === fieldName ? '✓ Copied' : 'Copy'}
+                        {copiedField === fieldName ? 'Copied' : 'Copy'}
                       </button>
                     )}
                   </div>

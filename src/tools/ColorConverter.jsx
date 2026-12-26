@@ -9,9 +9,8 @@ import '../styles/pages/ColorConverter.css'
 
 export default function ColorConverter() {
   useSEO({
-    title: 'Online Color Converter Tool - HEX, RGB, HSL, HSV',
-    description: 'Free online color converter. Convert between HEX, RGB, HSL, and HSV color formats instantly. Live color preview with complementary colors, brightness analysis, and more.',
-    keywords: 'color converter, hex to rgb, color format, hsl converter, hsv converter, online color tool'
+    title: 'Color Converter',
+    description: 'Convert between HEX, RGB, HSL, and HSV color formats with live preview.',
   })
 
   const [hexInput, setHexInput] = useState('#FF5733')
@@ -130,12 +129,9 @@ export default function ColorConverter() {
 
   return (
     <div className="tool-page">
-      <div className="privacy-badge">
-        All processing happens in your browser • No data is sent to server
-      </div>
       <div className="tool-header">
         <h1>Color Converter</h1>
-        <p>Convert colors between HEX, RGB, HSL, and HSV formats instantly. See live color preview, complementary colors, brightness analysis, and more. Perfect for web designers, developers, and color enthusiasts.</p>
+        <p>Convert between HEX, RGB, HSL, and HSV color formats with live preview.</p>
       </div>
 
       <div className="tool-container">
@@ -156,7 +152,7 @@ export default function ColorConverter() {
                   className="color-input-native"
                 />
                 <button onClick={handleRandom} className="action-btn encode-btn">
-                  🎲 Random Color
+                  Random Color
                 </button>
               </div>
             </div>

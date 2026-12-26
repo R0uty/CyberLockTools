@@ -6,9 +6,8 @@ import '../styles/pages/UUIDGenerator.css'
 
 export default function UUIDGenerator() {
   useSEO({
-    title: 'Online UUID Generator Tool',
-    description: 'Free online UUID/GUID generator. Generate v1 and v4 UUIDs instantly. Bulk generation, validation, and format options. Perfect for developers needing unique identifiers.',
-    keywords: 'uuid generator, guid generator, uuid v4, uuid v1, online uuid tool'
+    title: 'UUID Generator',
+    description: 'Generate and validate UUID v1 and v4 identifiers.',
   })
 
   const [uuids, setUuids] = useState([])
@@ -73,9 +72,9 @@ export default function UUIDGenerator() {
 
       if (isValidUUID(input)) {
         const version = getUUIDVersion(input)
-        setValidateResult(`✅ Valid UUID (v${version})`)
+        setValidateResult(`Valid UUID (v${version})`)
       } else {
-        setValidateResult('❌ Invalid UUID format')
+        setValidateResult('Invalid UUID format')
       }
     } catch (err) {
       setError(`Validation failed: ${err.message}`)
@@ -117,13 +116,10 @@ export default function UUIDGenerator() {
 
   return (
     <div className="tool-page uuid-page">
-      <div className="privacy-badge">
-        All processing happens in your browser • No data is sent to server
-      </div>
       <div className="tool-header">
         <span className="uuid-kicker">Identifiers</span>
-        <h1>UUID/GUID Generator</h1>
-        <p>Generate unique identifiers instantly. Create single or bulk UUIDs (v1 and v4), validate existing UUIDs, and choose from multiple format options including braces. Perfect for developers, database design, and system integration. All processing happens locally in your browser with no data transmission to any server.</p>
+        <h1>UUID Generator</h1>
+        <p>Generate and validate UUID v1 and v4 identifiers.</p>
       </div>
 
       <div className="tool-container">
@@ -168,7 +164,7 @@ export default function UUIDGenerator() {
 
           {/* Validation Panel */}
           <div className="panel">
-            <h3 className="panel-title">✓ Validate UUID</h3>
+            <h3 className="panel-title">Validate UUID</h3>
 
             <div className="form-field">
               <label className="field-label">
@@ -185,7 +181,7 @@ export default function UUIDGenerator() {
             </div>
 
             {validateResult && (
-              <div className={validateResult.includes('✅') ? 'validate-result validate-result--success' : 'validate-result validate-result--error'}>
+              <div className={validateResult.startsWith('Valid') ? 'validate-result validate-result--success' : 'validate-result validate-result--error'}>
                 {validateResult}
               </div>
             )}

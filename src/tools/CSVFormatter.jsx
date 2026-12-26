@@ -6,9 +6,8 @@ import '../styles/pages/CSVFormatter.css'
 
 export default function CSVFormatter() {
   useSEO({
-    title: 'Online CSV Parser and Formatter Tool',
-    description: 'Free online CSV parser, formatter, and converter. Paste CSV and instantly format, validate, convert to JSON, or convert JSON to CSV. Perfect for data processing and spreadsheet work.',
-    keywords: 'csv formatter, csv parser, csv converter, json to csv, csv to json, online csv tool'
+    title: 'CSV Formatter',
+    description: 'Parse, format, and convert CSV to/from JSON.',
   })
 
   const [input, setInput] = useState('')
@@ -138,12 +137,9 @@ export default function CSVFormatter() {
 
   return (
     <div className="tool-page">
-      <div className="privacy-badge">
-        All processing happens in your browser • No data is sent to server
-      </div>
       <div className="tool-header">
-        <h1>Online CSV Parser and Formatter</h1>
-        <p>Paste CSV or JSON data and instantly format, validate, or convert between formats. The parser handles quoted fields, special characters, and complex data structures. Display statistics about your data including row/column counts and data types. All processing happens locally in your browser with no data transmission to any server.</p>
+        <h1>CSV Formatter</h1>
+        <p>Parse, format, and convert CSV to/from JSON.</p>
       </div>
 
       <div className="tool-container">
@@ -230,7 +226,7 @@ export default function CSVFormatter() {
               className="textarea output"
               rows="10"
             />
-            {output && output !== '✅ Valid CSV' && !output.startsWith('✅') && (
+            {output && !output.startsWith('Valid CSV') && (
               <div className="btn-group-row">
                 <button onClick={handleCopy} className="copy-btn">
                   Copy

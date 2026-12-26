@@ -5,9 +5,8 @@ import { useSEO } from '../hooks/useSEO'
 
 export default function HashGenerator() {
   useSEO({
-    title: 'Online Hash Generator Tool - Generate Hashes',
-    description: 'Free online hash generator for MD5, SHA-1, SHA-256, SHA-384, SHA-512, RIPEMD-160, and more. Generate cryptographic hashes instantly from any text. Educational cryptography tool.',
-    keywords: 'online hash tool, hash generator, sha256 generator, md5 hash, sha512, cryptographic hash, ripemd160, text hash'
+    title: 'Hash Generator',
+    description: 'Generate MD5, SHA1, SHA256, and more hash algorithms.',
   })
   const [input, setInput] = useState('')
   const [algorithm, setAlgorithm] = useState('SHA-256')
@@ -59,12 +58,9 @@ export default function HashGenerator() {
 
   return (
     <div className="tool-page">
-      <div className="privacy-badge">
-        All processing happens in your browser • No data is sent to server
-      </div>
       <div className="tool-header">
-        <h1> Online Hash Generator Tool</h1>
-        <p>Generate cryptographic hashes instantly using multiple algorithms including SHA-256, SHA-512, and more. Perfect for developers, security professionals, and students learning about cryptography and data integrity verification.</p>
+        <h1>Hash Generator</h1>
+        <p>Generate MD5, SHA1, SHA256, and more hash algorithms.</p>
       </div>
 
       <div className="tool-container">
@@ -94,7 +90,7 @@ export default function HashGenerator() {
 
         {showWarning && (
           <div className="warning-box">
-            <strong>Security Warning:</strong> MD5 and SHA-1 are cryptographically broken and should not be used for password storage or any security-sensitive applications. This tool is for educational purposes only.
+            <strong>Security Warning:</strong> MD5 and SHA-1 are cryptographically broken and should not be used for password storage or any security-sensitive applications.
           </div>
         )}
 

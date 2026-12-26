@@ -26,9 +26,8 @@ function getPresetState(presetKey) {
 
 export default function CSPGenerator() {
   useSEO({
-    title: 'CSP Generator & Analyzer - Content Security Policy Builder',
-    description: 'Build, analyze, and validate Content-Security-Policy headers in your browser. Generate CSP headers, meta tags, presets, and practical security warnings.',
-    keywords: 'csp generator, content security policy, csp analyzer, security headers, web security, csp builder'
+    title: 'CSP Generator & Analyzer',
+    description: 'Build Content-Security-Policy headers, generate meta tags, and analyze pasted CSP strings for risky directives.',
   })
 
   const [activeTab, setActiveTab] = useState('builder')
@@ -104,9 +103,6 @@ export default function CSPGenerator() {
 
   return (
     <div className="tool-page">
-      <div className="privacy-badge">
-        All processing happens in your browser • No data is sent to server
-      </div>
 
       <div className="tool-header">
         <h1>CSP Generator &amp; Analyzer</h1>
@@ -201,7 +197,7 @@ export default function CSPGenerator() {
                   />
                   <div className="csp-action-row">
                     <button onClick={() => handleCopy(builtPolicy, 'policy')} className="action-btn encode-btn" disabled={!builtPolicy}>
-                      {copiedTarget === 'policy' ? '✓ Copied!' : 'Copy Policy'}
+                      {copiedTarget === 'policy' ? 'Copied' : 'Copy Policy'}
                     </button>
                     <button onClick={handleUseGeneratedPolicy} className="action-btn" disabled={!builtPolicy}>
                       Analyze This Policy
@@ -232,10 +228,10 @@ export default function CSPGenerator() {
 
                   <div className="csp-action-row">
                     <button onClick={() => handleCopy(headerOutput, 'header')} className="action-btn" disabled={!headerOutput}>
-                      {copiedTarget === 'header' ? '✓ Copied!' : 'Copy Header'}
+                      {copiedTarget === 'header' ? 'Copied' : 'Copy Header'}
                     </button>
                     <button onClick={() => handleCopy(metaOutput, 'meta')} className="action-btn" disabled={!metaOutput}>
-                      {copiedTarget === 'meta' ? '✓ Copied!' : 'Copy Meta Tag'}
+                      {copiedTarget === 'meta' ? 'Copied' : 'Copy Meta Tag'}
                     </button>
                   </div>
                 </div>
@@ -298,7 +294,7 @@ export default function CSPGenerator() {
 
               <div className="csp-action-row">
                 <button onClick={() => handleCopy(reportToOutput, 'report-to')} className="action-btn" disabled={!reportToOutput}>
-                  {copiedTarget === 'report-to' ? '✓ Copied!' : 'Copy Report-To JSON'}
+                  {copiedTarget === 'report-to' ? 'Copied' : 'Copy Report-To JSON'}
                 </button>
               </div>
 
@@ -314,7 +310,7 @@ export default function CSPGenerator() {
 
               <div className="csp-action-row">
                 <button onClick={() => handleCopy(reportingEndpointsOutput, 'reporting-endpoints')} className="action-btn" disabled={!reportingEndpointsOutput}>
-                  {copiedTarget === 'reporting-endpoints' ? '✓ Copied!' : 'Copy Reporting-Endpoints'}
+                  {copiedTarget === 'reporting-endpoints' ? 'Copied' : 'Copy Reporting-Endpoints'}
                 </button>
               </div>
             </section>

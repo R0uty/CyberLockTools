@@ -7,9 +7,8 @@ import '../styles/pages/ReverseShellGenerator.css'
 
 export default function ReverseShellGenerator() {
   useSEO({
-    title: 'Online Reverse Shell Generator - Penetration Testing Tool',
-    description: 'Free reverse shell generator for authorized penetration testing. Generate bash, python, PHP, perl, ruby, netcat, and PowerShell reverse shells. Educational tool for cybersecurity professionals.',
-    keywords: 'reverse shell generator, penetration testing, authorized testing, security tool, bash shell, ethical hacking'
+    title: 'Reverse Shell Generator',
+    description: 'Commands that open a shell back to your own listener, for bash, Python, PHP, Perl, Ruby, netcat, socat, Java and PowerShell.',
   })
 
   const [selectedPayload, setSelectedPayload] = useState(null)
@@ -60,7 +59,7 @@ export default function ReverseShellGenerator() {
     <div className="tool-page">
       <div className="tool-header">
         <h1>Reverse Shell Generator</h1>
-        <p>Generate reverse shell payloads for authorized penetration testing and educational purposes. Supports bash, python, PHP, perl, ruby, netcat, java, and PowerShell. All generation happens locally in your browser.</p>
+        <p>Commands that open a shell back to your own listener, for bash, Python, PHP, Perl, Ruby, netcat, socat, Java and PowerShell.</p>
       </div>
       <AuthorizedUse />
 

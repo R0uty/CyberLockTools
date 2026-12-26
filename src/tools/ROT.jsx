@@ -5,9 +5,8 @@ import { rot47, rotCaesar } from '../utils/rotCipher'
 
 export default function ROT() {
   useSEO({
-    title: 'Online Caesar Cipher Tool (ROT13 / ROT47) - Text Encoder',
-    description: 'Free online ROT13, ROT47, and Caesar cipher encoder/decoder. Rotate letters in text, transform messages, and decode cipher text. Educational cryptography and text transformation tool.',
-    keywords: 'online rot13 tool, caesar cipher, rot47, text encoder, cryptography tool, letter rotation'
+    title: 'ROT',
+    description: 'Encode and decode ROT13, ROT47, and Caesar cipher text.',
   })
   const [input, setInput] = useState('')
   const [shift, setShift] = useState(13)
@@ -24,11 +23,8 @@ export default function ROT() {
 
   return (
     <div className="tool-page">
-      <div className="privacy-badge">
-        All processing happens in your browser • No data is sent to server
-      </div>
       <div className="tool-header">
-        <h1>Online ROT13, ROT47, and Caesar Cipher Tool</h1>
+        <h1>ROT</h1>
         <p>Rotate letters or printable ASCII characters in your text. ROT13 is a letter substitution cipher that replaces a letter with the one 13 positions later; ROT47 extends the same idea to all printable ASCII characters (33–126) with a shift of 47.</p>
       </div>
 

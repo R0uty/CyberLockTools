@@ -6,9 +6,8 @@ import '../styles/pages/SQLFormatter.css'
 
 export default function SQLFormatter() {
   useSEO({
-    title: 'Online SQL Formatter and Validator Tool',
-    description: 'Free online SQL formatter, validator, and minifier. Paste SQL and instantly format with proper indentation, validate syntax, and identify errors. Perfect for developers and database professionals.',
-    keywords: 'sql formatter, sql validator, sql beautifier, sql minifier, online sql tool'
+    title: 'SQL Formatter',
+    description: 'Format and validate SQL queries with proper indentation.',
   })
 
   const [input, setInput] = useState('')
@@ -128,12 +127,9 @@ export default function SQLFormatter() {
 
   return (
     <div className="tool-page">
-      <div className="privacy-badge">
-        All processing happens in your browser • No data is sent to server
-      </div>
       <div className="tool-header">
-        <h1>Online SQL Formatter and Validator</h1>
-        <p>Paste SQL to format, validate, and minify it with clear output and error messages. All processing happens locally in your browser with no data transmission to any server.</p>
+        <h1>SQL Formatter</h1>
+        <p>Format and validate SQL queries with proper indentation.</p>
       </div>
 
       <div className="tool-container">
@@ -179,7 +175,7 @@ export default function SQLFormatter() {
               className="textarea output"
               rows="10"
             />
-            {output && output !== '✅ Valid SQL syntax' && (
+            {output && output !== 'Valid SQL syntax' && (
               <div className="btn-group-row">
                 <button onClick={handleCopy} className="copy-btn">
                   Copy SQL
@@ -212,7 +208,7 @@ export default function SQLFormatter() {
                 <strong>Conditions:</strong> {stats.conditionCount}
               </div>
               <div>
-                <strong>Has WHERE:</strong> {stats.whereClause ? '✓ Yes' : '✗ No'}
+                <strong>Has WHERE:</strong> {stats.whereClause ? 'Yes' : 'No'}
               </div>
             </div>
           </div>

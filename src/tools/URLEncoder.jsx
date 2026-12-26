@@ -4,9 +4,8 @@ import { useSEO } from '../hooks/useSEO'
 
 export default function URLEncoder() {
   useSEO({
-    title: 'Online URL Encoder and Decoder - Encode URLs',
-    description: 'Free online URL encoder and decoder. Convert text to URL-safe format, encode query parameters, and decode percent-encoded strings. Essential web development tool for URI encoding.',
-    keywords: 'online url tool, url encoder, url decoder, uri encoder, percent encoding, url converter'
+    title: 'URL Encoder',
+    description: 'Encode and decode URLs.',
   })
   const [input, setInput] = useState('')
   const [output, setOutput] = useState('')
@@ -61,12 +60,9 @@ export default function URLEncoder() {
 
   return (
     <div className="tool-page">
-      <div className="privacy-badge">
-        All processing happens in your browser • No data is sent to server
-      </div>
       <div className="tool-header">
-        <h1>🔗 Online URL Encoder and Decoder Tool</h1>
-        <p>Instantly encode text to URL-safe format or decode URL-encoded strings back to readable text. URL encoding (percent encoding) is essential for safe web transmission of special characters in URLs, query parameters, and form data.</p>
+        <h1>URL Encoder</h1>
+        <p>Encode and decode URLs.</p>
       </div>
 
       <div className="tool-container">
@@ -75,7 +71,7 @@ export default function URLEncoder() {
             Encode
           </button>
           <button onClick={handleDecode} className="action-btn decode-btn">
-            🔓 Decode
+            Decode
           </button>
           <button onClick={handleClear} className="action-btn clear-btn">
             Clear

@@ -264,7 +264,7 @@ export function validateSQL(sqlString) {
       return { success: false, error: 'No valid SQL keywords found' }
     }
 
-    return { success: true, message: '✅ Valid SQL syntax' }
+    return { success: true, message: 'Valid SQL syntax' }
   } catch (err) {
     return {
       success: false,

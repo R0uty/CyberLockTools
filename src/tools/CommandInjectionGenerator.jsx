@@ -12,9 +12,8 @@ import '../styles/pages/CommandInjectionGenerator.css'
 
 export default function CommandInjectionGenerator() {
   useSEO({
-    title: 'Online Command Injection Generator - OS Command Injection Testing Tool',
-    description: 'Free command injection payload generator for authorized penetration testing. Generate bash, Windows CMD, filter bypass, and data exfiltration payloads. Educational tool for security professionals.',
-    keywords: 'command injection generator, OS command injection, RCE, penetration testing, authorized testing, web security, ethical hacking',
+    title: 'Command Injection Generator',
+    description: 'Operating system command payloads for Linux and Windows, with delays, filter bypass and callbacks.',
   })
 
   const [selectedCategory, setSelectedCategory] = useState('BASIC')
@@ -43,7 +42,7 @@ export default function CommandInjectionGenerator() {
     <div className="tool-page">
       <div className="tool-header">
         <h1>Command Injection Generator</h1>
-        <p>Generate OS command injection payloads for authorized penetration testing and security research. Supports basic injection, blind detection, filter bypass, Windows, Linux, data exfiltration, and OOB techniques. All generation happens locally in your browser.</p>
+        <p>Operating system command payloads for Linux and Windows, with delays, filter bypass and callbacks.</p>
       </div>
       <AuthorizedUse />
 

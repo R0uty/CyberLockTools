@@ -8,9 +8,8 @@ import '../styles/pages/XSSGenerator.css'
 
 export default function XSSGenerator() {
   useSEO({
-    title: 'Online XSS Payload Generator - Cross-Site Scripting Testing Tool',
-    description: 'Free XSS (Cross-Site Scripting) payload generator for authorized penetration testing. Generate reflected, stored, DOM-based, and bypass payloads. Educational tool for security professionals.',
-    keywords: 'XSS generator, cross-site scripting, XSS payload, penetration testing, authorized testing, web security'
+    title: 'XSS Generator',
+    description: 'Script injection payloads by context: stored, reflected, DOM, SVG and filter bypass.',
   })
 
   const [selectedPayload, setSelectedPayload] = useState(null)
@@ -49,8 +48,8 @@ export default function XSSGenerator() {
   return (
     <div className="tool-page">
       <div className="tool-header">
-        <h1>XSS Payload Generator</h1>
-        <p>Generate Cross-Site Scripting (XSS) attack payloads for authorized penetration testing and security research. Supports stored, reflected, DOM-based, SVG, and WAF bypass payloads. All payload generation happens locally in your browser.</p>
+        <h1>XSS Generator</h1>
+        <p>Script injection payloads by context: stored, reflected, DOM, SVG and filter bypass.</p>
       </div>
       <AuthorizedUse />
 

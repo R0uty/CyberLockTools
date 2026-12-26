@@ -4,14 +4,13 @@ import { useSEO } from '../hooks/useSEO'
 import { encodeHTMLStandard, encodeHTMLFull, decodeHTML, getEncodingStats } from '../utils/htmlEncoder'
 import '../styles/pages/HTMLEncoder.css'
 
-const EXAMPLE_PLAIN = '<script>alert("Hello & Welcome!");</script>\n© 2024 R0uty\'s Lab — Free Tools'
+const EXAMPLE_PLAIN = '<script>alert("Hello & Welcome!");</script>\n© 2024 Rootbook — notes & tools'
 const EXAMPLE_ENCODED = '&lt;div class=&quot;test&quot;&gt;Hello &amp; World&lt;/div&gt;'
 
 export default function HTMLEncoder() {
   useSEO({
-    title: 'Online HTML Encoder & Decoder - HTML Entity Converter',
-    description: 'Free online HTML encoder and decoder. Encode text to HTML entities and decode HTML entities back to plain text. Supports named, decimal, and hex numeric entities.',
-    keywords: 'html encoder, html decoder, html entities, html escape, html unescape, entity converter'
+    title: 'HTML Encoder',
+    description: 'Encode text to HTML entities and decode HTML entities back to plain text.',
   })
 
   const [mode, setMode] = useState('encode')
@@ -46,11 +45,8 @@ export default function HTMLEncoder() {
 
   return (
     <div className="tool-page">
-      <div className="privacy-badge">
-        All processing happens in your browser • No data is sent to server
-      </div>
       <div className="tool-header">
-        <h1>HTML Encoder &amp; Decoder</h1>
+        <h1>HTML Encoder</h1>
         <p>Encode plain text to HTML entities and decode HTML entities back to readable text. Supports standard encoding (critical chars), full encoding (all non-ASCII), and decoding of named, decimal, and hex numeric entities.</p>
       </div>
 
@@ -141,7 +137,7 @@ export default function HTMLEncoder() {
               />
               {output && (
                 <button onClick={handleCopy} className={`action-btn encode-btn${copied ? ' html-copied' : ''}`}>
-                  {copied ? '✓ Copied!' : 'Copy to Clipboard'}
+                  {copied ? 'Copied' : 'Copy to Clipboard'}
                 </button>
               )}
             </div>

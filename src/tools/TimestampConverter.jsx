@@ -6,9 +6,8 @@ import '../styles/pages/TimestampConverter.css'
 
 export default function TimestampConverter() {
   useSEO({
-    title: 'Online Unix Timestamp Converter Tool',
-    description: 'Free online Unix timestamp converter. Convert between Unix timestamps and dates instantly. Supports both seconds and milliseconds. Calculate date differences with timezone support.',
-    keywords: 'unix timestamp, timestamp converter, date converter, epoch converter, online timestamp tool'
+    title: 'Timestamp Converter',
+    description: 'Convert between Unix timestamps and human-readable dates.',
   })
 
   const [mode, setMode] = useState('ts-to-date') // 'ts-to-date', 'date-to-ts', 'difference'
@@ -94,13 +93,10 @@ export default function TimestampConverter() {
 
   return (
     <div className="tool-page timestamp-page">
-      <div className="privacy-badge">
-        All processing happens in your browser • No data is sent to server
-      </div>
       <div className="tool-header">
         <span className="timestamp-kicker">Time conversion</span>
-        <h1>Unix Timestamp Converter</h1>
-        <p>Convert between Unix timestamps and human-readable dates instantly. Support for both seconds and milliseconds. Calculate differences between dates, get current timestamp, and work with timezones. All processing happens locally in your browser with no data transmission to any server.</p>
+        <h1>Timestamp Converter</h1>
+        <p>Convert between Unix timestamps and human-readable dates.</p>
       </div>
 
       <div className="tool-container">

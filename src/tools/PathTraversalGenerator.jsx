@@ -11,9 +11,8 @@ import '../styles/pages/PathTraversalGenerator.css'
 
 export default function PathTraversalGenerator() {
   useSEO({
-    title: 'Online Path Traversal Generator - Directory Traversal Testing Tool',
-    description: 'Free path traversal (directory traversal) payload generator for authorized penetration testing. Generate LFI, encoded bypass, Windows, and Linux traversal payloads. Educational security tool.',
-    keywords: 'path traversal generator, directory traversal, LFI, local file inclusion, penetration testing, authorized testing, web security',
+    title: 'Path Traversal Generator',
+    description: 'Paths that try to leave the web folder, with encodings and common Linux and Windows files.',
   })
 
   const [selectedCategory, setSelectedCategory] = useState('BASIC')
@@ -39,7 +38,7 @@ export default function PathTraversalGenerator() {
     <div className="tool-page">
       <div className="tool-header">
         <h1>Path Traversal Generator</h1>
-        <p>Generate path traversal (directory traversal / LFI) payloads for authorized penetration testing and security research. Supports basic, encoded, filter-bypass, Windows, Linux, and null-byte techniques. All generation happens locally in your browser.</p>
+        <p>Paths that try to leave the web folder, with encodings and common Linux and Windows files.</p>
       </div>
       <AuthorizedUse />
 

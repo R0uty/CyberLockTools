@@ -6,9 +6,8 @@ import '../styles/pages/JWTEncoder.css'
 
 export default function JWTEncoder() {
   useSEO({
-    title: 'Online JWT Encoder and Signer Tool',
-    description: 'Free online JWT encoder/signer. Create JWT tokens with custom header and payload, sign with HS256/HS512, and verify signatures. Perfect for testing authentication flows.',
-    keywords: 'jwt encoder, jwt signer, jwt creator, jwt token, online jwt tool'
+    title: 'JWT Encoder',
+    description: 'Create and verify JWT tokens with custom payload and signature.',
   })
 
   const [mode, setMode] = useState('encode') // 'encode' or 'verify'
@@ -120,12 +119,9 @@ export default function JWTEncoder() {
 
   return (
     <div className="tool-page">
-      <div className="privacy-badge">
-        All processing happens in your browser • No data is sent to server
-      </div>
       <div className="tool-header">
-        <h1> JWT Encoder and Signer</h1>
-        <p>Create and verify JWT (JSON Web Tokens) with custom header and payload. Sign tokens with HS256 or HS512 algorithms. Perfect for testing authentication flows and debugging token generation. All processing happens locally in your browser with no data transmission to any server.</p>
+        <h1>JWT Encoder</h1>
+        <p>Create and verify JWT tokens with custom payload and signature.</p>
       </div>
 
       <div className="tool-container">
@@ -207,7 +203,7 @@ export default function JWTEncoder() {
 
             <div className="button-group">
               <button onClick={handleEncode} className="action-btn encode-btn">
-                ✨ Create Token
+                Create Token
               </button>
               <button onClick={insertExpiration} className="action-btn encode-btn">
                 ⏱️ Add Expiration
@@ -233,7 +229,7 @@ export default function JWTEncoder() {
 
             <div className="button-group">
               <button onClick={handleVerify} className="action-btn encode-btn">
-                ✓ Verify Token
+                Verify Token
               </button>
               <button onClick={handleClear} className="action-btn clear-btn">
                 Clear
@@ -307,7 +303,7 @@ export default function JWTEncoder() {
                 {result.decoded.expiresAt && (
                   <div className="jwt-expiration-info">
                     <strong>Expires:</strong> {result.decoded.expiresAt}<br/>
-                    <strong>Status:</strong> {result.decoded.isExpired ? '❌ Expired' : '✅ Valid'}
+                    <strong>Status:</strong> {result.decoded.isExpired ? 'Expired' : 'Valid'}
                   </div>
                 )}
               </>

@@ -15,7 +15,7 @@ function SubnetResultRow({ label, value, field, mono = true, copiedField, onCopy
             onClick={() => onCopy(value, field)}
             className={`subnet-inline-copy${copiedField === field ? ' subnet-inline-copy--copied' : ''}`}
           >
-            {copiedField === field ? '✓' : 'Copy'}
+            {copiedField === field ? 'Copied' : 'Copy'}
           </button>
         )}
       </div>
@@ -25,9 +25,8 @@ function SubnetResultRow({ label, value, field, mono = true, copiedField, onCopy
 
 export default function SubnetCalculator() {
   useSEO({
-    title: 'Online IP Subnet Calculator - CIDR Network Calculator',
-    description: 'Free online IP subnet calculator. Calculate network address, broadcast address, subnet mask, usable hosts, and more from CIDR notation. Essential tool for network engineers and security professionals.',
-    keywords: 'subnet calculator, CIDR calculator, IP calculator, network address, broadcast address, subnet mask, network engineering, security',
+    title: 'IP Subnet Calculator',
+    description: 'Calculate subnet details from CIDR notation: network address, broadcast, subnet mask, usable hosts, and more.',
   })
 
   const [cidrInput, setCidrInput] = useState('192.168.1.0/24')
@@ -60,7 +59,7 @@ export default function SubnetCalculator() {
     <div className="tool-page">
       <div className="tool-header">
         <h1>IP Subnet Calculator</h1>
-        <p>Calculate subnet details from CIDR notation. Get the network address, broadcast address, subnet mask, usable host range, and more. Useful for network design, troubleshooting, and security assessments.</p>
+        <p>Calculate subnet details from CIDR notation: network address, broadcast, subnet mask, usable hosts, and more.</p>
       </div>
 
       <div className="tool-container">
@@ -131,7 +130,7 @@ export default function SubnetCalculator() {
                     onClick={() => handleCopy(`${result.networkAddress}/${result.prefix}`, 'cidr')}
                     className={`subnet-inline-copy${copiedField === 'cidr' ? ' subnet-inline-copy--copied' : ''}`}
                   >
-                    {copiedField === 'cidr' ? '✓' : 'Copy'}
+                    {copiedField === 'cidr' ? 'Copied' : 'Copy'}
                   </button>
                 </div>
               </div>

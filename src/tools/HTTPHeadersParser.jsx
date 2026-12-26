@@ -16,8 +16,7 @@ Set-Cookie: session=abc123; HttpOnly; Secure; SameSite=Lax`
 export default function HTTPHeadersParser() {
   useSEO({
     title: 'HTTP Headers Parser',
-    description: 'Parse raw HTTP request or response headers in your browser, detect duplicates, and review common security headers.',
-    keywords: 'http headers parser, response headers, request headers, security headers, browser parser'
+    description: 'Parse raw HTTP request or response headers, detect duplicates, and review common security headers.',
   })
 
   const [input, setInput] = useState('')
@@ -64,9 +63,6 @@ export default function HTTPHeadersParser() {
 
   return (
     <div className="tool-page headers-parser-page">
-      <div className="privacy-badge">
-        All processing happens in your browser • No data is sent to server
-      </div>
 
       <div className="tool-header">
         <h1>HTTP Headers Parser</h1>

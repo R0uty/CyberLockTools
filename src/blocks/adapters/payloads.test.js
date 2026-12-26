@@ -84,7 +84,7 @@ describe('nosqli', () => {
 })
 
 describe('ssti', () => {
-  const R = { VARIABLE: 'name', VALUE: 'R0uty', EXPRESSION: '7*7', COMMAND: 'id' }
+  const R = { VARIABLE: 'name', VALUE: 'rootbook', EXPRESSION: '7*7', COMMAND: 'id' }
   it('lists payload groups for the engine', () => {
     const out = run('ssti', {}).output
     const expected = getPayloadGroupsForEngine('jinja2')

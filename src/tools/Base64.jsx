@@ -4,9 +4,8 @@ import { useSEO } from '../hooks/useSEO'
 
 export default function Base64() {
   useSEO({
-    title: 'Online Base64 Encoder and Decoder - Encode Text',
-    description: 'Free online Base64 encoder and decoder. Instantly convert text to Base64 and decode Base64 strings back to plaintext. Perfect for web development, data encoding, and API work.',
-    keywords: 'online base64 tool, base64 encoder, base64 decoder, base64 converter, text encoder'
+    title: 'Base64',
+    description: 'Encode and decode Base64 strings.',
   })
   const [input, setInput] = useState('')
   const [output, setOutput] = useState('')
@@ -61,12 +60,9 @@ export default function Base64() {
 
   return (
     <div className="tool-page">
-      <div className="privacy-badge">
-        All processing happens in your browser • No data is sent to server
-      </div>
       <div className="tool-header">
-        <h1> Online Base64 Encoder and Decoder Tool</h1>
-        <p>Easily encode text to Base64 or decode Base64 strings back to plain text. Base64 is a binary-to-text encoding scheme that represents binary data in ASCII format, commonly used for email attachments, data transmission, and web APIs.</p>
+        <h1>Base64</h1>
+        <p>Encode and decode Base64 strings.</p>
       </div>
 
       <div className="tool-container">
@@ -75,7 +71,7 @@ export default function Base64() {
             Encode
           </button>
           <button onClick={handleDecode} className="action-btn decode-btn">
-            🔓 Decode
+            Decode
           </button>
           <button onClick={handleClear} className="action-btn clear-btn">
             Clear

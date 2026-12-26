@@ -4,9 +4,8 @@ import { convertTextToDSL } from '../utils/textToDSL'
 
 export default function TextToDSL() {
   useSEO({
-    title: 'Text to DSL Converter - R0uty\'s Cyber Lab',
-    description: 'Convert plain text descriptions into DSL (Domain-Specific Language) output.',
-    keywords: 'text to dsl, dsl converter, domain specific language, text converter'
+    title: 'Text to DSL',
+    description: 'Turn one command per line into formatted DSL blocks.',
   })
 
   const [input, setInput] = useState('')
@@ -25,11 +24,8 @@ export default function TextToDSL() {
 
   return (
     <div className="tool-page">
-      <div className="privacy-badge">
-        All processing happens in your browser • No data is sent to server
-      </div>
       <div className="tool-header">
-        <h1>Text to DSL Converter</h1>
+        <h1>Text to DSL</h1>
         <p>Write one command per line using supported syntax, then click Convert to generate formatted DSL blocks.</p>
       </div>
 

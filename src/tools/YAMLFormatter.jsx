@@ -6,9 +6,8 @@ import '../styles/pages/YAMLFormatter.css'
 
 export default function YAMLFormatter() {
   useSEO({
-    title: 'Online YAML Formatter and Converter Tool',
-    description: 'Free online YAML formatter, beautifier, and converter. Format YAML with perfect indentation, validate syntax, and convert to JSON. Essential DevOps and configuration tool.',
-    keywords: 'yaml formatter, yaml beautifier, yaml to json, online yaml tool, yaml converter'
+    title: 'YAML Formatter',
+    description: 'Format YAML files and convert to JSON.',
   })
 
   const [input, setInput] = useState('')
@@ -91,13 +90,10 @@ export default function YAMLFormatter() {
 
   return (
     <div className="tool-page yaml-page">
-      <div className="privacy-badge">
-        All processing happens in your browser • No data is sent to server
-      </div>
       <div className="tool-header">
         <span className="yaml-kicker">Config formatting</span>
-        <h1> Online YAML Formatter and Converter</h1>
-        <p>Paste raw YAML and instantly format it with proper indentation for readability. You can also convert YAML to JSON format. All processing happens locally in your browser with no data transmission to any server.</p>
+        <h1>YAML Formatter</h1>
+        <p>Format YAML files and convert to JSON.</p>
       </div>
 
       <div className="tool-container">
@@ -129,7 +125,7 @@ export default function YAMLFormatter() {
               className="textarea"
               rows="10"
             />
-            <div className="info-small">💡 Supports standard YAML syntax with proper indentation</div>
+            <div className="info-small">Supports standard YAML syntax with proper indentation</div>
           </div>
 
           <div className="textarea-group">

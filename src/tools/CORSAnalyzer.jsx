@@ -35,8 +35,7 @@ function toTitleCase(value = '') {
 export default function CORSAnalyzer() {
   useSEO({
     title: 'CORS Analyzer',
-    description: 'Analyze Access-Control-* response headers in your browser against a supplied origin and credential mode to spot risky CORS behavior.',
-    keywords: 'cors analyzer, access-control-allow-origin, cors misconfiguration, header analysis, browser-only security tool'
+    description: 'Analyze Access-Control-* response headers against a supplied origin, credential mode, and browser rules to spot risky or broken CORS policies.',
   })
 
   const [rawHeaders, setRawHeaders] = useState('')
@@ -103,9 +102,6 @@ export default function CORSAnalyzer() {
 
   return (
     <div className="tool-page cors-analyzer-page">
-      <div className="privacy-badge">
-        All processing happens in your browser · No data is sent to any server
-      </div>
 
       <div className="tool-header">
         <h1>CORS Analyzer</h1>

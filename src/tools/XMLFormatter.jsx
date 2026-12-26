@@ -6,9 +6,8 @@ import '../styles/pages/XMLFormatter.css'
 
 export default function XMLFormatter() {
   useSEO({
-    title: 'Online XML Formatter and Validator Tool',
-    description: 'Free online XML formatter, validator, and minifier. Paste XML and instantly format with proper indentation, validate syntax, and identify errors. Perfect for developers and data processing.',
-    keywords: 'xml formatter, xml validator, xml beautifier, xml minifier, online xml tool'
+    title: 'XML Formatter',
+    description: 'Format and validate XML with proper indentation.',
   })
 
   const [input, setInput] = useState('')
@@ -56,7 +55,7 @@ export default function XMLFormatter() {
 
       if (result.success) {
         setError('')
-        setOutput('✅ Valid XML')
+        setOutput('Valid XML')
         const xmlStats = getXMLStats(input)
         setStats(xmlStats)
       } else {
@@ -128,12 +127,9 @@ export default function XMLFormatter() {
 
   return (
     <div className="tool-page">
-      <div className="privacy-badge">
-        All processing happens in your browser • No data is sent to server
-      </div>
       <div className="tool-header">
-        <h1>Online XML Formatter and Validator</h1>
-        <p>Paste XML to format, validate, and minify it with clear output and error messages. All processing happens locally in your browser with no data transmission to any server.</p>
+        <h1>XML Formatter</h1>
+        <p>Format and validate XML with proper indentation.</p>
       </div>
 
       <div className="tool-container">
@@ -179,7 +175,7 @@ export default function XMLFormatter() {
               className="textarea output"
               rows="10"
             />
-            {output && output !== '✅ Valid XML' && (
+            {output && output !== 'Valid XML' && (
               <div className="btn-group-row">
                 <button onClick={handleCopy} className="copy-btn">
                   Copy XML

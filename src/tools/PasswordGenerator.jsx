@@ -6,9 +6,8 @@ import '../styles/pages/PasswordGenerator.css'
 
 export default function PasswordGenerator() {
   useSEO({
-    title: 'Online Secure Password Generator Tool',
-    description: 'Free online password generator. Create strong, secure passwords with customizable options. Includes password strength meter and security analysis. Generate locally - no data sent to servers.',
-    keywords: 'password generator, secure password, random password, password strength, online password tool'
+    title: 'Password Generator',
+    description: 'Generate secure passwords with customizable options and strength analysis.',
   })
 
   const [password, setPassword] = useState('')
@@ -116,13 +115,10 @@ export default function PasswordGenerator() {
 
   return (
     <div className="tool-page password-page">
-      <div className="privacy-badge">
-        All processing happens in your browser • No data is sent to server
-      </div>
       <div className="tool-header">
         <span className="password-kicker">Password security</span>
-        <h1> Secure Password Generator</h1>
-        <p>Generate strong, random passwords instantly with customizable options. Includes real-time password strength analysis, bulk generation, and security recommendations. All passwords are generated locally in your browser - no data is sent to any server.</p>
+        <h1>Password Generator</h1>
+        <p>Generate secure passwords with customizable options and strength analysis.</p>
       </div>
 
       <div className="tool-container">
@@ -262,10 +258,10 @@ export default function PasswordGenerator() {
                   <ul className="strength-list">
                     <li>{strength.length} characters</li>
                     <li>{strength.uniqueChars} unique characters</li>
-                    {strength.hasUppercase && <li>✓ Has uppercase</li>}
-                    {strength.hasLowercase && <li>✓ Has lowercase</li>}
-                    {strength.hasNumbers && <li>✓ Has numbers</li>}
-                    {strength.hasSymbols && <li>✓ Has symbols</li>}
+                    {strength.hasUppercase && <li>Has uppercase</li>}
+                    {strength.hasLowercase && <li>Has lowercase</li>}
+                    {strength.hasNumbers && <li>Has numbers</li>}
+                    {strength.hasSymbols && <li>Has symbols</li>}
                   </ul>
                   {strength.feedback.length > 0 && (
                     <>

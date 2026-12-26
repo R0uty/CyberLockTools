@@ -18,11 +18,11 @@ describe('useSEO', () => {
 
   afterEach(cleanup)
 
-  it('replaces the old brand in title, og:title and description', () => {
+  it('sets the title, og:title and description', () => {
     render(
       <Page
-        title="About R0uty's Cyber Lab"
-        description={'Tools inside the R0uty&apos;s Cyber Lab workspace and R0uty’s Cyber Lab notes.'}
+        title="About Rootbook"
+        description="Tools inside the Rootbook workspace and Rootbook notes."
       />,
     )
     expect(document.title).toBe('About Rootbook')
@@ -30,11 +30,10 @@ describe('useSEO', () => {
     expect(document.querySelector('meta[name="description"]').content).toBe(
       'Tools inside the Rootbook workspace and Rootbook notes.',
     )
-    expect(document.head.innerHTML).not.toMatch(/Cyber Lab/)
   })
 
   it('suffixes titles with Rootbook', () => {
-    render(<Page title="SQL Injection Generator - R0uty's Cyber Lab" description="d" />)
+    render(<Page title="SQL Injection Generator" description="d" />)
     expect(document.title).toBe('SQL Injection Generator - Rootbook')
     cleanup()
     render(<Page title="JWT Debugger" description="d" />)

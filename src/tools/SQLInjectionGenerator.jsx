@@ -14,9 +14,8 @@ import '../styles/pages/SQLInjectionGenerator.css';
 
 export default function SQLInjectionGenerator() {
   useSEO({
-    title: 'SQL Injection Generator - R0uty\'s Cyber Lab',
-    description: 'Educational SQL injection payload generator. Learn about database vulnerabilities with tutorials and examples.',
-    keywords: 'sql injection, payload generator, sqli, database security, web security, cybersecurity education'
+    title: 'SQL Injection Generator',
+    description: 'Payloads by technique and database: union, true or false, delay, error and stacked queries.',
   });
 
   const [selectedCategory, setSelectedCategory] = useState('UNION_BASED');
@@ -38,9 +37,7 @@ export default function SQLInjectionGenerator() {
   return (
     <div className="tool-page sqli-page">
       <h1>SQL Injection Generator</h1>
-      <p className="sqli-page-desc">
-        Learn SQL injection techniques for authorized security testing and educational purposes.
-      </p>
+      <p className="sqli-page-desc">Payloads by technique and database: union, true or false, delay, error and stacked queries.</p>
 
       <AuthorizedUse />
 

@@ -6,9 +6,8 @@ import '../styles/pages/CronParser.css'
 
 export default function CronParser() {
   useSEO({
-    title: 'Online Cron Expression Parser and Generator',
-    description: 'Free online cron parser and generator. Create cron expressions with easy dropdowns or parse existing cron syntax into human-readable explanations. Perfect for server scheduling and automation.',
-    keywords: 'online cron tool, cron parser, cron generator, cron expression builder, scheduling tool, crontab help'
+    title: 'Cron Parser',
+    description: 'Build a cron expression, or read one in plain English.',
   })
   const [minute, setMinute] = useState('*')
   const [hour, setHour] = useState('*')
@@ -90,12 +89,9 @@ export default function CronParser() {
 
   return (
     <div className="tool-page cron-page">
-      <div className="privacy-badge">
-        All processing happens in your browser • No data is sent to server
-      </div>
       <div className="tool-header">
-        <h1> Online Cron Expression Parser and Generator Tool</h1>
-        <p>Create and understand cron expressions effortlessly. Use interactive dropdowns to build scheduling expressions or paste existing cron syntax to see human-readable explanations. Essential for developers working with task schedulers, cronjobs, and automation systems.</p>
+        <h1>Cron Parser</h1>
+        <p>Build a cron expression, or read one in plain English.</p>
       </div>
 
       <div className="tool-container">

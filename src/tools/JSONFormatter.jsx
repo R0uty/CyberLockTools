@@ -6,9 +6,8 @@ import '../styles/pages/JSONFormatter.css'
 
 export default function JSONFormatter() {
   useSEO({
-    title: 'Online JSON Formatter and Validator Tool',
-    description: 'Free online JSON formatter, validator, and beautifier. Paste JSON and instantly format with proper indentation, validate syntax, and identify errors. Essential web development tool.',
-    keywords: 'json formatter, json validator, json beautifier, json minifier, online json tool'
+    title: 'JSON Formatter',
+    description: 'Format and validate JSON with proper indentation.',
   })
 
   const [input, setInput] = useState('')
@@ -56,7 +55,7 @@ export default function JSONFormatter() {
 
       if (result.success) {
         setError('')
-        setOutput('✅ Valid JSON')
+        setOutput('Valid JSON')
         const jsonStats = getJSONStats(input)
         setStats(jsonStats)
       } else {
@@ -89,12 +88,9 @@ export default function JSONFormatter() {
 
   return (
     <div className="tool-page">
-      <div className="privacy-badge">
-        All processing happens in your browser • No data is sent to server
-      </div>
       <div className="tool-header">
-        <h1>Online JSON Formatter and Validator</h1>
-        <p>Paste JSON to format and validate it with clear output and error messages. All processing happens locally in your browser with no data transmission to any server.</p>
+        <h1>JSON Formatter</h1>
+        <p>Format and validate JSON with proper indentation.</p>
       </div>
 
       <div className="tool-container">
@@ -137,7 +133,7 @@ export default function JSONFormatter() {
               className="textarea output"
               rows="10"
             />
-            {output && output !== '✅ Valid JSON' && (
+            {output && output !== 'Valid JSON' && (
               <button onClick={handleCopy} className="copy-btn">
                 Copy Formatted JSON
               </button>

@@ -13,15 +13,14 @@ this is the new value
 keep this line
 add this line`
 
-const SAMPLE_JSON_LEFT = `{"name":"R0uty","tools":["base64","json"],"private":true}`
+const SAMPLE_JSON_LEFT = `{"name":"Rootbook","tools":["base64","json"],"private":true}`
 
-const SAMPLE_JSON_RIGHT = `{"name":"R0uty","tools":["base64","json","diff"],"private":true,"mode":"browser"}`
+const SAMPLE_JSON_RIGHT = `{"name":"Rootbook","tools":["base64","json","diff"],"private":true,"mode":"browser"}`
 
 export default function DiffViewer() {
   useSEO({
     title: 'Text / JSON Diff Viewer',
-    description: 'Compare two text or JSON inputs in your browser with a side-by-side diff view, JSON normalization, and change counts.',
-    keywords: 'diff viewer, text diff, json diff, compare files, browser diff tool'
+    description: 'Compare two versions of text or JSON side by side with normalized JSON formatting and line-by-line changes.',
   })
 
   const [mode, setMode] = useState('text')
@@ -85,9 +84,6 @@ export default function DiffViewer() {
 
   return (
     <div className="tool-page diff-viewer-page">
-      <div className="privacy-badge">
-        All processing happens in your browser • No data is sent to server
-      </div>
 
       <div className="tool-header">
         <h1>Text / JSON Diff Viewer</h1>
