@@ -134,7 +134,7 @@ describe('the Findings tab', () => {
     await screen.findByRole('table')
     pick('Scored', 'false-positive')
     expect(picker('Scored').value).toBe('false-positive')
-    await screen.findByText('“Scored” is now false positive. It stays listed until you change a filter.')
+    await screen.findByText('“Scored” is now false positive. It stays listed until you change a filter or leave this list.')
     expect((await stored(ctx, 'Scored'))[0].body).toBe(fields('severity: high\ncvss: 7.5\nstatus: false-positive'))
     expect(titles()).toContain('Scored')
     expect(screen.getByRole('button', { name: 'High 2' })).toBeTruthy()
@@ -142,6 +142,28 @@ describe('the Findings tab', () => {
     expect(titles()).toEqual(['A high', 'B high'])
     expect(text()).toContain('2 marked false positive are hidden')
     expect(screen.queryByLabelText('Status of Broken')).toBeNull()
+  })
+
+  it('forgets kept rows and messages when another vault opens, or the list is left', async () => {
+    const { vault, other } = await open()
+    await screen.findByRole('table')
+    pick('Scored', 'false-positive')
+    await screen.findByText(/“Scored” is now false positive/)
+    const vaults = screen.getByRole('combobox', { name: 'Vault' })
+    fireEvent.change(vaults, { target: { value: other.id } })
+    await screen.findByRole('button', { name: 'Theirs' })
+    expect(text()).not.toContain('is now')
+    fireEvent.change(vaults, { target: { value: vault.id } })
+    await screen.findByRole('button', { name: 'Loose' })
+    expect(titles()).not.toContain('Scored')
+
+    pick('Loose', 'false-positive')
+    await screen.findByText(/“Loose” is now false positive/)
+    fireEvent.click(screen.getByRole('button', { name: 'A high' }))
+    await screen.findByLabelText('Note text')
+    fireEvent.click(screen.getByRole('tab', { name: 'Findings' }))
+    await screen.findByRole('table')
+    expect(titles()).not.toContain('Loose')
   })
 
   it('ends on the last of several quick choices', async () => {

@@ -21,7 +21,7 @@ export default function FindingsView({ notes, filters = NO_FILTERS, onFiltersCha
   }, [findings])
   // Note id -> the status being saved.
   const [saving, setSaving] = useState({})
-  // Findings whose status was changed here. They stay listed until a filter changes, so a row
+  // Findings whose status was changed here. They stay listed until a filter changes or the view closes, so a row
   // never disappears from under the picker.
   const [changed, setChanged] = useState(() => new Set())
   const [message, setMessage] = useState('')
@@ -55,7 +55,7 @@ export default function FindingsView({ notes, filters = NO_FILTERS, onFiltersCha
     // A later choice for the same finding is still being saved.
     setSaving(({ [id]: latest, ...rest }) => (latest === undefined || latest === status ? rest : { ...rest, [id]: latest }))
     if (!saved) return
-    const stays = inFilters(finding, status) ? '' : ' It stays listed until you change a filter.'
+    const stays = inFilters(finding, status) ? '' : ' It stays listed until you change a filter or leave this list.'
     setMessage(`“${finding.title}” is now ${STATUS_LABELS[status].toLowerCase()}.${stays}`)
   }
 

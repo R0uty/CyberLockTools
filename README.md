@@ -67,7 +67,7 @@ Paste or drop a screenshot into a note, or use **Add image** above it. PNG, JPEG
 
 ### Findings overview
 
-**Findings** (left column, or **Open findings** in the palette) lists every finding in the open vault, worst first, with its severity, status, engagement, affected and CVSS. Click a severity count to see only those, or choose a status or an engagement; click a finding to open its note. Change a finding's status right in the list; only that line of the note is rewritten, and the row stays put until you change a filter. False positives are hidden until you choose them. Findings outside any engagement, without a valid severity, or with fields that cannot be read are listed too, so nothing goes missing from a report unnoticed.
+**Findings** (left column, or **Open findings** in the palette) lists every finding in the open vault, worst first, with its severity, status, engagement, affected and CVSS. Click a severity count to see only those, or choose a status or an engagement; click a finding to open its note. Change a finding's status right in the list; only that line of the note is rewritten, and the row stays put until you change a filter or leave the list. False positives are hidden until you choose them. Findings outside any engagement, without a valid severity, or with fields that cannot be read are listed too, so nothing goes missing from a report unnoticed.
 
 ### Command palette
 

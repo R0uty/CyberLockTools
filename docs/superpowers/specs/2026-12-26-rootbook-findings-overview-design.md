@@ -29,7 +29,7 @@ A **Findings** tab (Library, and "Open findings" in the palette): every finding 
 - Only the note's `status:` line changes, or is added. The result is read back, and refused if anything else differs; then the note has to be edited by hand.
 - It waits for saves still running. A finding with unsaved text is refused rather than overwritten.
 - If another tab saved the note first, the change is made again on the newer text. It never makes a conflict copy.
-- A changed row stays listed until a filter changes, so it does not vanish while a keyboard user steps through the choices.
+- A changed row stays listed until a filter changes or the list is left, so it does not vanish while a keyboard user steps through the choices.
 
 ## Not included
 
