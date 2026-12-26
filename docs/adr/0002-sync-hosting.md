@@ -23,7 +23,7 @@ What end-to-end encryption means for the server, and why it narrows the choice:
 3. **Budget and host:** not Cloudflare. Rootbook runs on the owner's own home server, the machine that already runs vasago, in its own Docker container on its own port. No monthly bill beyond that machine.
 4. **Reach and domain:** home LAN only, nothing exposed to the internet. A local name with the owner's own certificate authority (CA) installed on each device. The owner chose **`https://rootbook.home.arpa:8443`** (`home.arpa` is reserved for home networks by RFC 8375; unlike `.local`, it does not clash with mDNS).
 
-**Assumption, to confirm:** the container serves both the static app and the sync API from **one origin** (one scheme, name and port). The owner said "on the same server as vasago, in its own Docker container", which this reads as one Rootbook container for both. One origin keeps the existing CSP (`connect-src 'self'`) working and avoids CORS.
+**Confirmed by the owner on 2026-12-26:** one container serves both the static app and the sync API, from **one origin** (one scheme, name and port). One origin keeps the existing CSP (`connect-src 'self'`) working and avoids CORS.
 
 ## Decision
 
@@ -143,9 +143,8 @@ Notes:
 
 ## Still open
 
-1. Confirm the one-origin assumption: one container serving both app and API.
-2. The passkey spike on every device that will sync ("Check before building").
-3. Accept this ADR, once the spike passes.
+1. The passkey spike on every device that will sync ("Check before building").
+2. Accept this ADR, once the spike passes.
 
 ## Sources
 
