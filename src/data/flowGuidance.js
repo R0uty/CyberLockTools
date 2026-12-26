@@ -1238,7 +1238,7 @@ export const FLOW_GUIDANCE = {
       ]
     },
     discovery: {
-      text: 'Check common paths, hidden files, backup names, and likely directories. Tools such as ffuf or dirb can help you compare likely routes and filenames more efficiently.',
+      text: 'Check common paths, hidden files, backup names, and likely directories. Tools such as ffuf or feroxbuster can help you compare likely routes and filenames more efficiently.',
       why: 'This step helps tighten your hypothesis before committing to a branch or claim.',
       signal: 'At least one reproducible indicator supports your conclusion, and contradictory signals are noted.',
       outcomes: [

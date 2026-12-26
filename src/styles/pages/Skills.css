@@ -118,13 +118,6 @@
   border-color: var(--rule-control);
 }
 
-.skills-card-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-
 .skills-card-labels {
   display: flex;
   gap: 0.4rem;
@@ -197,29 +190,22 @@
   margin: 0;
 }
 
-.skills-agent-hint {
-  padding: 0.75rem;
-  border-radius: 2px;
-  background: var(--page);
-  border: 1px solid var(--rule);
-  border-left: 3px solid var(--lapis);
-}
-
-.skills-agent-label {
-  display: block;
-  margin-bottom: 0.35rem;
-  color: var(--lapis);
-  font-size: var(--text-small);
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.skills-agent-hint p {
-  font-size: var(--text-small);
-  color: var(--ink-soft);
-  line-height: 1.5;
+.skills-steps {
   margin: 0;
+  padding-left: 1.25rem;
+  color: var(--ink);
+  font-size: var(--text-small);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.skills-steps li + li {
+  margin-top: 0.3rem;
+}
+
+.skills-card-actions {
+  display: flex;
+  gap: 0.5rem;
 }
 
 .skills-tags {

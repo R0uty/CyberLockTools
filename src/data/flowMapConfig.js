@@ -15,9 +15,9 @@ export const FLOWS = {
     group: 'analysis',
     summary: 'Follow a suspicious value from first glance to readable output using lightweight decoders.',
     suggestedSkills: [
-      { name: 'Encoding Identification', difficulty: 'beginner', reason: 'Quickly recognizing Base64, URL encoding, hex, and ROT patterns saves time during analysis.' },
-      { name: 'Multi-Layer Decoding', difficulty: 'intermediate', reason: 'Some values are encoded multiple times; knowing when to chain decoders is key.' },
-      { name: 'Hash vs Encoding Recognition', difficulty: 'beginner', reason: 'Avoids wasting time trying to decode values that are actually hashed and irreversible.' }
+      { name: 'Encoding Identification', difficulty: 'beginner', reason: 'Recognizing Base64, URL encoding, hex and layers of them saves time.' },
+      { name: 'Hash Identification', difficulty: 'beginner', reason: 'Avoids trying to decode a value that is really a hash.' },
+      { name: 'JWT Testing', difficulty: 'intermediate', reason: 'Many encoded values turn out to be signed tokens.' }
     ],
     tools: [
       { name: 'Browser DevTools', purpose: 'Inspect cookies, URL parameters, and hidden form values that may contain encoded data.' },
@@ -87,7 +87,7 @@ export const FLOWS = {
     tools: [
       { name: 'Nmap', purpose: 'Find open ports, services, and basic version details before you start guessing paths.' },
       { name: 'ffuf', purpose: 'Run fast wordlist-based discovery for directories, files, vhosts, and parameter fuzzing.' },
-      { name: 'dirb', purpose: 'Quickly brute-force common directories and filenames when you want a simpler pass.' },
+      { name: 'feroxbuster', purpose: 'Search folders inside folders when a site is deeply nested.' },
       { name: 'curl', purpose: 'Inspect status codes, headers, redirects, and raw responses from anything you discover.' }
     ],
     stages: ['start', 'web-page-found', 'discovery', 'enumerate', 'result', 'investigate', 'next-step'],
@@ -223,9 +223,9 @@ export const FLOWS = {
     group: 'analysis',
     summary: 'Inspect response data, identify useful values, and decide what to investigate next.',
     suggestedSkills: [
-      { name: 'Header Analysis', difficulty: 'beginner', reason: 'Reveals security headers, caching policy, and server fingerprints in every response.' },
-      { name: 'Token Identification', difficulty: 'intermediate', reason: 'Helps classify embedded tokens, session IDs, and encoded values for follow-up testing.' },
-      { name: 'Data Leakage Assessment', difficulty: 'intermediate', reason: 'Spots excessive data exposure, debug fields, and internal references in response bodies.' }
+      { name: 'Security Header Review', difficulty: 'beginner', reason: 'Shows security headers, caching rules and server details in every answer.' },
+      { name: 'Response Data Review', difficulty: 'beginner', reason: 'Spots extra fields, debug data and internal references.' },
+      { name: 'Error Message Review', difficulty: 'beginner', reason: 'Error text often names frameworks, paths and hosts.' }
     ],
     tools: [
       { name: 'Burp Suite Repeater', purpose: 'Replay requests and compare response differences field by field.' },
@@ -355,9 +355,9 @@ export const FLOWS = {
     group: 'recon',
     summary: 'Find and assess leaked information such as source comments, debug endpoints, exposed config files, error traces, and version headers.',
     suggestedSkills: [
-      { name: 'Source Code Review', difficulty: 'beginner', reason: 'Catches developer comments, hardcoded secrets, and logic hints in client-side code.' },
-      { name: 'Git Repository Mining', difficulty: 'intermediate', reason: 'Exposed .git directories can leak full source history, credentials, and internal paths.' },
-      { name: 'Error-Based Information Gathering', difficulty: 'beginner', reason: 'Stack traces and verbose errors reveal frameworks, file paths, and database details.' }
+      { name: 'Exposed Source and Git Files', difficulty: 'beginner', reason: 'An exposed .git folder or backup can give away the full source.' },
+      { name: 'Error Message Review', difficulty: 'beginner', reason: 'Stack traces name frameworks, file paths and database details.' },
+      { name: 'JavaScript Endpoint Analysis', difficulty: 'intermediate', reason: 'Scripts hold paths, comments and sometimes keys.' }
     ],
     tools: [
       { name: 'Browser DevTools', purpose: 'Inspect page source, console output, and network responses for leaked data.' },
@@ -386,9 +386,9 @@ export const FLOWS = {
     group: 'testing',
     summary: 'Evaluate session management by inspecting cookie flags, testing fixation and expiry, and validating CSRF protections.',
     suggestedSkills: [
-      { name: 'Cookie Security Analysis', difficulty: 'beginner', reason: 'Checks Secure, HttpOnly, SameSite flags and cookie scope for session tokens.' },
-      { name: 'CSRF Testing', difficulty: 'intermediate', reason: 'Validates whether state-changing actions enforce anti-forgery tokens correctly.' },
-      { name: 'Session Fixation', difficulty: 'intermediate', reason: 'Tests whether the application rotates session IDs after authentication.' }
+      { name: 'Cookie and Session Testing', difficulty: 'intermediate', reason: 'Checks cookie flags, new ids after sign-in, and signing out.' },
+      { name: 'CSRF Identification', difficulty: 'intermediate', reason: 'Checks that actions cannot be triggered from another site.' },
+      { name: 'JWT Testing', difficulty: 'intermediate', reason: 'Applies when the session is a signed token.' }
     ],
     tools: [
       { name: 'Browser DevTools', purpose: 'Inspect cookie attributes, storage, and session behavior across tabs and domains.' },
@@ -417,9 +417,9 @@ export const FLOWS = {
     group: 'entry-point',
     summary: 'Test file upload endpoints for extension bypass, MIME confusion, path traversal in filenames, oversized payloads, and content-based execution.',
     suggestedSkills: [
-      { name: 'File Type Bypass', difficulty: 'intermediate', reason: 'Tests whether the server relies on extension or Content-Type alone for filtering.' },
-      { name: 'Webshell Detection', difficulty: 'intermediate', reason: 'Validates whether uploaded code can be executed through the web server.' },
-      { name: 'Content-Type Manipulation', difficulty: 'beginner', reason: 'Changing MIME headers can bypass client-side and weak server-side checks.' }
+      { name: 'File Upload Testing', difficulty: 'intermediate', reason: 'Checks extension, type and content rules one at a time.' },
+      { name: 'File Inclusion Testing', difficulty: 'intermediate', reason: 'An uploaded file becomes serious when another page includes it.' },
+      { name: 'XXE Injection', difficulty: 'intermediate', reason: 'SVG and Office files are XML inside.' }
     ],
     tools: [
       { name: 'Burp Suite Repeater', purpose: 'Modify filename, Content-Type, and body in upload requests to test server filtering.' },
@@ -451,12 +451,11 @@ export const FLOWS = {
     group: 'testing',
     summary: 'Inspect a discovered JWT, identify the signing algorithm, and test for alg:none bypass, weak secret, and key confusion attacks to forge a valid token.',
     suggestedSkills: [
-      { name: 'JWT Structure Analysis', difficulty: 'beginner', reason: 'Understanding header, payload, and signature roles is required before any attack attempt.' },
-      { name: 'Algorithm Confusion Attacks', difficulty: 'intermediate', reason: 'RS256-to-HS256 key confusion and alg:none bypass are the most common JWT weaknesses.' },
-      { name: 'Weak Secret Cracking', difficulty: 'intermediate', reason: 'Many deployed JWTs use predictable HS256 secrets crackable with short wordlists.' }
+      { name: 'JWT Testing', difficulty: 'intermediate', reason: 'Covers claims, signature checks and algorithm mix-ups.' },
+      { name: 'Password Cracking', difficulty: 'intermediate', reason: 'A weak HS256 secret can be found offline.' },
+      { name: 'API Authentication Bypass', difficulty: 'advanced', reason: 'Shows whether endpoints check the token at all.' }
     ],
     tools: [
-      { name: 'jwt.io', purpose: 'Decode JWT header and payload, inspect claims, and manually craft test tokens.' },
       { name: 'hashcat / john', purpose: 'Crack weak HMAC secrets by brute-forcing the signature against known wordlists.' },
       { name: 'Burp Suite Repeater', purpose: 'Replay requests with forged or tampered JWTs and compare access outcomes.' },
       { name: 'JWT Debugger', purpose: 'Decode and inspect JWT header, payload, and signature fields inline.', toolTitle: 'JWT Debugger' },
@@ -488,9 +487,9 @@ export const FLOWS = {
     group: 'vulnerability',
     summary: 'Identify XML parsing endpoints, inject external entity declarations, and probe for file read, SSRF, and out-of-band exfiltration primitives.',
     suggestedSkills: [
-      { name: 'XML / DTD Structure', difficulty: 'beginner', reason: 'Understanding DOCTYPE declarations and entity references is the foundation of XXE.' },
-      { name: 'Out-of-Band XXE', difficulty: 'intermediate', reason: 'Blind XXE via DNS/HTTP callbacks is the most reliable way to confirm impact without visible output.' },
-      { name: 'XXE-to-SSRF Pivot', difficulty: 'advanced', reason: 'SYSTEM entities can target internal services — critical for post-exploitation scope expansion.' }
+      { name: 'XXE Injection', difficulty: 'intermediate', reason: 'Covers entities, files and callbacks in order.' },
+      { name: 'SSRF Detection', difficulty: 'intermediate', reason: 'An entity that loads an address makes the server send requests.' },
+      { name: 'Error Message Review', difficulty: 'beginner', reason: 'Parser errors can show file contents when nothing else does.' }
     ],
     tools: [
       { name: 'XXE Generator', purpose: 'Generate classic, blind, and OOB XXE payloads for common attack primitives.', toolTitle: 'XXE Generator' },
@@ -524,9 +523,9 @@ export const FLOWS = {
     group: 'vulnerability',
     summary: 'Identify server-side URL fetch parameters, probe internal network targets, enumerate cloud metadata services, and confirm unauthorized data access via SSRF.',
     suggestedSkills: [
-      { name: 'URL Parameter Identification', difficulty: 'beginner', reason: 'SSRF lives in parameters that accept URLs or hostnames — knowing where to look is the first step.' },
-      { name: 'Cloud Metadata Endpoints', difficulty: 'intermediate', reason: 'AWS/GCP/Azure metadata IPs are the highest-impact SSRF targets and must be tested methodically.' },
-      { name: 'Blind SSRF Detection', difficulty: 'intermediate', reason: 'Many SSRF findings produce no visible output — OOB interaction is the primary confirmation method.' }
+      { name: 'SSRF Detection', difficulty: 'intermediate', reason: 'Shows where to look and how to confirm it with a callback.' },
+      { name: 'Parameter Discovery', difficulty: 'intermediate', reason: 'Finds hidden inputs that take an address.' },
+      { name: 'Cloud Metadata Access', difficulty: 'intermediate', reason: 'The metadata service is the target with the most impact.' }
     ],
     tools: [
       { name: 'SSRF Generator', purpose: 'Generate SSRF payloads targeting localhost, internal IPs, and cloud metadata endpoints.', toolTitle: 'SSRF Generator' },
@@ -558,9 +557,9 @@ export const FLOWS = {
     group: 'vulnerability',
     summary: 'Inspect CORS response headers, test origin reflection and wildcard policies, and confirm whether credentialed cross-origin requests can leak authenticated data.',
     suggestedSkills: [
-      { name: 'CORS Header Analysis', difficulty: 'beginner', reason: 'Understanding Access-Control-Allow-Origin and Access-Control-Allow-Credentials is the foundation of CORS testing.' },
-      { name: 'Origin Reflection Testing', difficulty: 'intermediate', reason: 'Many misconfigured servers reflect the incoming Origin header verbatim, enabling any site to make credentialed requests.' },
-      { name: 'Null Origin Bypass', difficulty: 'intermediate', reason: 'Allowlisting the null origin is exploitable from sandboxed iframes and is a commonly overlooked misconfiguration.' }
+      { name: 'CORS Testing', difficulty: 'intermediate', reason: 'Covers reflected, null and look-alike origins.' },
+      { name: 'Security Header Review', difficulty: 'beginner', reason: 'Other headers decide how much a mistake matters.' },
+      { name: 'CSRF Identification', difficulty: 'intermediate', reason: 'Both depend on which cookies are sent between sites.' }
     ],
     tools: [
       { name: 'Burp Suite Repeater', purpose: 'Replay requests with modified Origin headers and compare Access-Control-Allow-Origin values.' },
@@ -593,9 +592,9 @@ export const FLOWS = {
     group: 'testing',
     summary: 'Map the OAuth flow, test state parameter handling, probe redirect URI validation, and check for authorization code interception and token leakage.',
     suggestedSkills: [
-      { name: 'OAuth 2.0 Grant Types', difficulty: 'beginner', reason: 'Understanding authorization code, implicit, and client credentials flows is required before testing any OAuth implementation.' },
-      { name: 'State Parameter Validation', difficulty: 'intermediate', reason: 'Missing or predictable state values enable CSRF attacks that force victim account linking or code theft.' },
-      { name: 'Redirect URI Manipulation', difficulty: 'intermediate', reason: 'Open redirect and partial-match bypass in redirect URIs are among the most exploitable OAuth weaknesses.' }
+      { name: 'OAuth Flow Testing', difficulty: 'advanced', reason: 'Covers redirect addresses, state, PKCE and reuse of codes.' },
+      { name: 'Open Redirect Testing', difficulty: 'beginner', reason: 'An open redirect can leak a login code.' },
+      { name: 'CSRF Identification', difficulty: 'intermediate', reason: 'A missing state value is a CSRF problem.' }
     ],
     tools: [
       { name: 'Burp Suite Proxy', purpose: 'Intercept and replay the full OAuth authorization code flow to map all redirects and parameters.' },
@@ -629,9 +628,9 @@ export const FLOWS = {
     group: 'exploitation',
     summary: 'Starting from low-privilege access, enumerate role boundaries, test horizontal movement between accounts, and probe vertical escalation paths to admin or higher-privilege contexts.',
     suggestedSkills: [
-      { name: 'Role Enumeration', difficulty: 'beginner', reason: 'Knowing what roles and permissions exist in the application is required before testing any escalation path.' },
-      { name: 'IDOR / Horizontal Privilege Escalation', difficulty: 'intermediate', reason: 'Object-level authorization failures are the most common horizontal escalation vector in web apps.' },
-      { name: 'Vertical Privilege Escalation', difficulty: 'advanced', reason: 'Exploiting function-level access control gaps to reach admin endpoints requires understanding how the app enforces privilege checks.' }
+      { name: 'Access Control Mapping', difficulty: 'beginner', reason: 'You need to know what each role may do before testing it.' },
+      { name: 'IDOR Testing', difficulty: 'intermediate', reason: 'Access to other people\'s records is the most common gap.' },
+      { name: 'Broken Function Level Auth', difficulty: 'intermediate', reason: 'Checks whether normal users can reach administrator actions.' }
     ],
     tools: [
       { name: 'Burp Suite Repeater', purpose: 'Replay requests with swapped user IDs, role parameters, or admin-only API paths to test enforcement gaps.' },
@@ -662,9 +661,9 @@ export const FLOWS = {
     group: 'analysis',
     summary: 'Identify and classify cryptographic artifacts, determine hash algorithms, attempt wordlist and rainbow-table cracking, and assess cipher weaknesses in custom implementations.',
     suggestedSkills: [
-      { name: 'Hash Identification', difficulty: 'beginner', reason: 'Recognising MD5, SHA-1, SHA-256, bcrypt, and NTLM hashes by length and character set is the first step in any crypto analysis.' },
-      { name: 'Password Cracking', difficulty: 'intermediate', reason: 'Hashcat and John rules, wordlists, and mask attacks are the primary tools for recovering plaintext from unsalted or weakly-salted hashes.' },
-      { name: 'Cipher Analysis', difficulty: 'advanced', reason: 'Custom or weak ciphers (ECB mode, short keys, predictable IV) require understanding block cipher properties to exploit effectively.' }
+      { name: 'Hash Identification', difficulty: 'beginner', reason: 'Length and prefix usually give the type away.' },
+      { name: 'Password Cracking', difficulty: 'intermediate', reason: 'Shows how strong the hashed values really are.' },
+      { name: 'Cryptography Review', difficulty: 'advanced', reason: 'Covers ECB mode, reused values and home-made schemes.' }
     ],
     tools: [
       { name: 'Hash Generator', purpose: 'Generate and compare hash values to fingerprint unknown algorithm outputs.', toolTitle: 'Hash Generator' },
@@ -701,9 +700,9 @@ export const FLOWS = {
     group: 'testing',
     summary: 'Identify state-changing actions, establish a baseline, send concurrent requests to trigger race windows, and confirm whether logic flaws like double-spend or limit bypass are exploitable.',
     suggestedSkills: [
-      { name: 'Concurrency & Race Windows', difficulty: 'intermediate', reason: 'Understanding TOCTOU (time-of-check to time-of-use) windows is required to reliably trigger race conditions in web apps.' },
-      { name: 'Business Logic Analysis', difficulty: 'intermediate', reason: 'Race conditions only matter in the context of business logic constraints \u2014 coupons, balances, and rate limits are the highest-value targets.' },
-      { name: 'Turbo Intruder / Last-Byte Sync', difficulty: 'advanced', reason: 'Precise timing via Burp Turbo Intruder or HTTP/2 last-byte synchronization is required to exploit tight race windows.' }
+      { name: 'Race Condition Testing', difficulty: 'advanced', reason: 'Covers sending requests at the same moment.' },
+      { name: 'Business Logic Testing', difficulty: 'advanced', reason: 'Coupons, balances and limits are where it matters.' },
+      { name: 'Rate Limiting Bypass', difficulty: 'intermediate', reason: 'Limits themselves can often be raced.' }
     ],
     tools: [
       { name: 'Burp Suite Turbo Intruder', purpose: 'Send parallelized requests with precise timing to hit race windows reliably.' },
@@ -733,9 +732,9 @@ export const FLOWS = {
     group: 'vulnerability',
     summary: 'Locate reflection points, identify rendering context, test stored and DOM-based variants, attempt filter bypass, and confirm exploitable script execution.',
     suggestedSkills: [
-      { name: 'HTML Context Identification', difficulty: 'beginner', reason: 'XSS exploitability depends heavily on where reflection lands — HTML, attribute, JS string, or URL context each require different payloads.' },
-      { name: 'CSP Bypass', difficulty: 'advanced', reason: 'Content Security Policy is the primary mitigation — understanding bypass techniques like unsafe-inline, nonce leakage, and trusted types is essential.' },
-      { name: 'DOM-based XSS', difficulty: 'intermediate', reason: 'Client-side sinks like innerHTML, document.write, and eval are frequently missed by automated scanners.' }
+      { name: 'XSS Detection', difficulty: 'beginner', reason: 'The right payload depends on where the input lands.' },
+      { name: 'DOM XSS Review', difficulty: 'intermediate', reason: 'Scanners often miss problems that exist only in the browser.' },
+      { name: 'Content Security Policy Review', difficulty: 'intermediate', reason: 'The policy decides whether an injected script can run.' }
     ],
     tools: [
       { name: 'XSS Generator', purpose: 'Generate context-specific XSS payloads including WAF bypass variants.', toolTitle: 'XSS Generator' },
@@ -766,9 +765,9 @@ export const FLOWS = {
     group: 'vulnerability',
     summary: 'Identify state-changing actions, check CSRF token implementation and SameSite cookie attributes, craft a PoC payload, and confirm cross-origin request forgery.',
     suggestedSkills: [
-      { name: 'SameSite Cookie Policy', difficulty: 'intermediate', reason: 'SameSite=Lax/Strict is the primary modern CSRF mitigation — understanding its inheritance rules and bypass conditions is critical.' },
-      { name: 'CSRF Token Analysis', difficulty: 'beginner', reason: 'Token entropy, predictability, binding to session, and server-side validation are all testable properties.' },
-      { name: 'Cross-Origin Requests', difficulty: 'intermediate', reason: 'CORS and CSRF overlap — knowing when simple vs. preflight requests apply determines which PoC vectors work.' }
+      { name: 'CSRF Identification', difficulty: 'intermediate', reason: 'Covers tokens, headers and a test page.' },
+      { name: 'Cookie and Session Testing', difficulty: 'intermediate', reason: 'SameSite decides whether the cookie is sent at all.' },
+      { name: 'CORS Testing', difficulty: 'intermediate', reason: 'Helps to tell which requests another site can send.' }
     ],
     tools: [
       { name: 'Burp Suite CSRF PoC Generator', purpose: 'Generate an HTML PoC form for any captured state-changing request.' },
@@ -798,9 +797,9 @@ export const FLOWS = {
     group: 'vulnerability',
     summary: 'Locate serialized data, identify the serialization format and library, inspect available gadget chains, craft a malicious payload, and confirm remote code execution or object injection.',
     suggestedSkills: [
-      { name: 'Java/PHP/Python Serialization Formats', difficulty: 'advanced', reason: 'Each language has distinct serialization formats (Java ObjectInputStream, PHP serialize(), Python pickle) with different gadget chain tooling.' },
-      { name: 'Gadget Chain Research', difficulty: 'advanced', reason: 'Exploitation depends on available classes in the classpath — tools like ysoserial (Java) and phpggc (PHP) automate gadget chain generation.' },
-      { name: 'Object Injection Analysis', difficulty: 'intermediate', reason: 'Even without RCE, object injection can enable privilege escalation or authentication bypass through class manipulation.' }
+      { name: 'Deserialization Exploitation', difficulty: 'advanced', reason: 'Covers formats, safe confirmation and chains.' },
+      { name: 'Encoding Identification', difficulty: 'beginner', reason: 'Serialized data is usually encoded first.' },
+      { name: 'Error Message Review', difficulty: 'beginner', reason: 'Class names in errors show which libraries are present.' }
     ],
     tools: [
       { name: 'ysoserial', purpose: 'Generate Java deserialization gadget chain payloads for common libraries (Commons Collections, Spring, etc.).' },
@@ -831,9 +830,9 @@ export const FLOWS = {
     group: 'ctf',
     summary: 'Analyze a file artifact for hidden data: identify steganography techniques, extract metadata, decode hidden content, and recover the flag.',
     suggestedSkills: [
-      { name: 'File Format Analysis', difficulty: 'beginner', reason: 'Understanding PNG, JPEG, WAV, and ZIP internal structure helps identify where hidden data can be embedded.' },
-      { name: 'Steghide / zsteg / binwalk', difficulty: 'intermediate', reason: 'Standard stego tools cover the most common CTF hiding techniques — knowing which tool applies to each file type saves time.' },
-      { name: 'Metadata Forensics', difficulty: 'beginner', reason: 'EXIF data, file comments, and appended data at EOF are common simple hiding spots in CTF challenges.' }
+      { name: 'File Format and Metadata Analysis', difficulty: 'intermediate', reason: 'Covers metadata, attached files and hidden layers.' },
+      { name: 'Encoding Identification', difficulty: 'beginner', reason: 'Hidden text is often encoded as well.' },
+      { name: 'Password Cracking', difficulty: 'intermediate', reason: 'Hidden archives often have a password.' }
     ],
     tools: [
       { name: 'steghide', purpose: 'Extract data hidden in JPEG and BMP files, optionally passphrase-protected.' },
@@ -865,9 +864,9 @@ export const FLOWS = {
     group: 'ctf',
     summary: 'Find source code or hint leaks, chain vulnerabilities across the application, pivot from initial access to privileged data, and extract the flag.',
     suggestedSkills: [
-      { name: 'Source Code Analysis', difficulty: 'intermediate', reason: 'CTF web challenges often hide flags or credentials in JS files, comments, git repos, or backup files.' },
-      { name: 'Vulnerability Chaining', difficulty: 'advanced', reason: 'Web CTFs rarely have a single exploit path — combining IDOR, SQLi, LFI, or SSTI findings into a chain is the expected approach.' },
-      { name: 'Object Injection / SSTI', difficulty: 'intermediate', reason: 'Template injection is one of the most common CTF final-stage exploit vectors.' }
+      { name: 'Exposed Source and Git Files', difficulty: 'beginner', reason: 'Backups and git folders often hold the first clue.' },
+      { name: 'Impact Chaining', difficulty: 'intermediate', reason: 'Web challenges rarely have a single step.' },
+      { name: 'SSTI Detection', difficulty: 'intermediate', reason: 'Template injection is a common last step.' }
     ],
     tools: [
       { name: 'SSTI Generator & Analyzer', purpose: 'Generate server-side template injection payloads for Jinja2, Twig, Smarty, and other engines.', toolTitle: 'SSTI Generator & Analyzer' },

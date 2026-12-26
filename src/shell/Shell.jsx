@@ -537,27 +537,18 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
     }
   }
 
-  // Creates a note named after the flow at the vault root, with tool blocks filled from a run on the defaults.
-  const createFlowNote = async (key) => {
+  // Creates and opens a note at the vault root, adding a number when the name is taken.
+  const createNamedNote = async ({ name, body }) => {
     if (!vaultId) return
     setShellError(null)
     try {
-      // Fetch the block texts first, so a failure leaves no half-made note.
-      const slugs = flowToolSlugs(key)
-      const texts = await Promise.all(slugs.map((slug) => blockTextFor(slug).catch(() => null)))
-      const blocks = {}
-      slugs.forEach((slug, i) => {
-        if (typeof texts[i] === 'string') blocks[slug] = texts[i]
-      })
-      const template = flowTemplate(key, blocks)
-      if (!template) return
-      const base = sanitizeFileName(template.name)
+      const base = sanitizeFileName(name)
       const taken = new Set((await vault.refresh()).map((n) => n.path.toLowerCase()))
       for (let n = 1; ; n += 1) {
         const path = `${n === 1 ? base : `${base} ${n}`}.md`
         if (taken.has(path.toLowerCase())) continue
         try {
-          const note = await vault.createNoteAt(path, template.body)
+          const note = await vault.createNoteAt(path, body)
           openNote(note.id)
           return
         } catch (err) {
@@ -567,6 +558,20 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
     } catch (err) {
       setShellError(`Could not create note: ${errorText(err, 'unknown error')}`)
     }
+  }
+
+  // A note named after the flow, with tool blocks filled from a run on the defaults.
+  const createFlowNote = async (key) => {
+    if (!vaultId) return
+    // Fetch the block texts first, so a failure leaves no half-made note.
+    const slugs = flowToolSlugs(key)
+    const texts = await Promise.all(slugs.map((slug) => blockTextFor(slug).catch(() => null)))
+    const blocks = {}
+    slugs.forEach((slug, i) => {
+      if (typeof texts[i] === 'string') blocks[slug] = texts[i]
+    })
+    const template = flowTemplate(key, blocks)
+    if (template) await createNamedNote(template)
   }
 
   const insertBlock = async (slug) => {
@@ -1057,7 +1062,7 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
                 )
               ) : null}
               {activeTab.kind !== 'note' && activeTab.kind !== 'report' && activeTab.kind !== 'graph' && activeTab.kind !== 'findings' ? (
-                <LegacyView tab={activeTab} onOpenTab={openTab} onNewFlowNote={createFlowNote} />
+                <LegacyView tab={activeTab} onOpenTab={openTab} onNewFlowNote={createFlowNote} onCreateNote={createNamedNote} />
               ) : null}
             </TabErrorBoundary>
           ) : null}

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { useSEO } from '../hooks/useSEO'
 import PageHeader from '../components/PageHeader'
+import { PayloadWarning } from '../components/PayloadNotices'
 import { copyText } from '../utils/clipboard'
 import { TOOL_GUIDES, TOOL_GUIDE_CATEGORY_ORDER } from '../data/toolGuides'
 import '../styles/pages/Skills.css'
@@ -16,9 +17,9 @@ function slugify(value) {
 
 export default function ToolGuides({ initialToolName = '' }) {
   useSEO({
-    title: 'Pentesting Tools — R0uty\'s Cyber Lab',
-    description: 'My pentesting tool quick-reference with concise usage examples and practical notes.',
-    keywords: 'nmap, dirbuster, ffuf, burp suite, recon tools, security tool examples'
+    title: 'Tool guides',
+    description: 'Short usage examples for common security testing tools.',
+    keywords: 'nmap, ffuf, burp suite, recon tools, security tool examples'
   })
 
   const [copiedExampleKey, setCopiedExampleKey] = useState('')
@@ -91,10 +92,8 @@ export default function ToolGuides({ initialToolName = '' }) {
             id={`tool-guide-${tool.id}`}
             className={`skills-card tool-guides-card${highlightedId === tool.id ? ' tool-guides-card--highlighted' : ''}`}
           >
-            <div className="skills-card-header">
-              <div className="skills-card-labels">
-                <span className="skills-cat-badge">{tool.category}</span>
-              </div>
+            <div className="skills-card-labels">
+              <span className="skills-cat-badge">{tool.category}</span>
             </div>
 
             <h3 className="skills-card-name">{tool.name}</h3>
@@ -112,7 +111,7 @@ export default function ToolGuides({ initialToolName = '' }) {
                         className="skills-copy-btn"
                         onClick={() => copyExample(example, copyKey)}
                       >
-                        {copiedExampleKey === copyKey ? 'Copied!' : 'Copy'}
+                        {copiedExampleKey === copyKey ? 'Copied' : 'Copy'}
                       </button>
                     )}
                   </div>
@@ -120,6 +119,7 @@ export default function ToolGuides({ initialToolName = '' }) {
               })}
             </div>
 
+            <PayloadWarning text={tool.warning} />
             <p className="skills-card-desc tool-guides-description">{tool.description}</p>
           </article>
         ))}

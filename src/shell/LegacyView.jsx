@@ -42,7 +42,7 @@ function ToolView({ title, onOpenGuide, onNewFlowNote }) {
   )
 }
 
-export default function LegacyView({ tab, onOpenTab, onNewFlowNote }) {
+export default function LegacyView({ tab, onOpenTab, onNewFlowNote, onCreateNote }) {
   const onToolClick = (title) => {
     onOpenTab({ kind: 'tool', title })
   }
@@ -57,7 +57,7 @@ export default function LegacyView({ tab, onOpenTab, onNewFlowNote }) {
   } else if (tab.view === 'tools') {
     content = <Tools key={tab.category ?? ''} tools={TOOL_CATALOG} onToolClick={onToolClick} initialCategory={tab.category ?? null} />
   } else if (tab.view === 'skills') {
-    content = <Skills />
+    content = <Skills onCreateNote={onCreateNote} />
   } else if (tab.view === 'tool-guides') {
     content = <ToolGuides key={tab.category ?? ''} initialToolName={tab.category ?? null} />
   } else if (tab.view === 'about') {

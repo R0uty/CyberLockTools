@@ -4,6 +4,7 @@ export const TOOL_GUIDES = [
     name: 'Nmap',
     category: 'network recon',
     description: 'Network scanner for discovering open ports, service versions, and common exposure paths before deeper testing.',
+    warning: 'Fast or full scans can upset fragile devices. Agree on times and speed first.',
     examples: [
       'nmap -sV target.example',
       'nmap -sC -sV -p- target.example'
@@ -14,6 +15,7 @@ export const TOOL_GUIDES = [
     name: 'ffuf',
     category: 'web recon',
     description: 'Fast fuzzing tool for directories, files, virtual hosts, and parameter discovery with wordlists.',
+    warning: 'Set a rate limit with -rate on live systems.',
     examples: [
       'ffuf -u https://target.example/FUZZ -w /path/to/wordlist.txt',
       'ffuf -u https://target.example -H "Host: FUZZ.target.example" -w /path/to/subdomains.txt'
@@ -40,33 +42,23 @@ export const TOOL_GUIDES = [
     ]
   },
   {
-    id: 'wfuzz',
-    name: 'wfuzz',
+    id: 'subfinder',
+    name: 'subfinder and httpx',
     category: 'web recon',
-    description: 'Flexible web fuzzer for parameter discovery, payload testing, and response-based filtering.',
+    description: 'subfinder collects subdomains from public sources, and httpx shows which of them answer and what they run.',
     examples: [
-      'wfuzz -c -w /path/to/wordlist.txt --hc 404 https://target.example/FUZZ',
-      'wfuzz -c -z file,/path/to/payloads.txt -d "id=FUZZ" https://target.example/item'
+      'subfinder -d target.example -silent',
+      'subfinder -d target.example -silent | httpx -status-code -title -tech-detect'
     ]
   },
   {
-    id: 'dirb',
-    name: 'dirb',
+    id: 'arjun',
+    name: 'Arjun',
     category: 'web recon',
-    description: 'Simple directory brute-force utility for quick checks on common paths and hidden resources.',
+    description: 'Finds hidden GET, POST and JSON parameters on an endpoint.',
     examples: [
-      'dirb https://target.example/',
-      'dirb https://target.example/ /usr/share/wordlists/dirb/common.txt'
-    ]
-  },
-  {
-    id: 'dirbuster',
-    name: 'DirBuster',
-    category: 'web recon',
-    description: 'GUI-based directory and file brute-forcing tool useful for interactive discovery sessions.',
-    examples: [
-      'Select target URL, set wordlist, then run brute force in DirBuster GUI',
-      'Use extension list (php, asp, aspx, txt, bak) and review 200/301/403 results'
+      'arjun -u https://target.example/search',
+      'arjun -u https://target.example/api/items -m JSON'
     ]
   },
   {
@@ -96,6 +88,7 @@ export const TOOL_GUIDES = [
     name: 'Nikto',
     category: 'web testing',
     description: 'Web server scanner for identifying common misconfigurations, outdated software, and known risky files.',
+    warning: 'Sends thousands of requests and shows up in every log. Agree on it first.',
     examples: [
       'nikto -h https://target.example',
       'nikto -h target.example -p 80,443 -ssl'
@@ -106,6 +99,7 @@ export const TOOL_GUIDES = [
     name: 'sqlmap',
     category: 'web testing',
     description: 'Automated SQL injection testing tool for validating injectable parameters in authorized targets.',
+    warning: '--batch answers every question for you. Leave the level and risk low on live systems, and do not dump tables.',
     examples: [
       'sqlmap -u "https://target.example/item?id=1"',
       'sqlmap -r request.txt --batch'
@@ -116,6 +110,7 @@ export const TOOL_GUIDES = [
     name: 'Nuclei',
     category: 'web testing',
     description: 'Template-based scanner for detecting known exposures and misconfigurations using curated checks.',
+    warning: 'Some templates change data or cause load. Keep the default limits and leave out the dos and intrusive tags.',
     examples: [
       'nuclei -u https://target.example',
       'nuclei -u https://target.example -tags cve,misconfig'
@@ -139,6 +134,17 @@ export const TOOL_GUIDES = [
     examples: [
       'enum4linux-ng -A target.example',
       'enum4linux-ng -A -u guest -p "" target.example'
+    ]
+  },
+  {
+    id: 'netexec',
+    name: 'NetExec',
+    category: 'smb enumeration',
+    description: 'Checks accounts, shares and settings across many Windows hosts. It replaces CrackMapExec, which is no longer maintained.',
+    warning: 'Repeated wrong passwords can lock accounts. Know the lockout rules before you run it.',
+    examples: [
+      'nxc smb target.example -u {USER} -p {PASSWORD} --shares',
+      'nxc smb target.example -u {USER} -p {PASSWORD} --pass-pol'
     ]
   },
   {
@@ -169,6 +175,16 @@ export const TOOL_GUIDES = [
     examples: [
       'ldapsearch -x -H ldap://target.example -b "dc=example,dc=local"',
       'ldapsearch -x -H ldap://target.example -D "cn=admin,dc=example,dc=local" -W -b "dc=example,dc=local"'
+    ]
+  },
+  {
+    id: 'hashcat',
+    name: 'hashcat',
+    category: 'password testing',
+    description: 'Tests hashes and signed tokens against wordlists, on your own machine.',
+    examples: [
+      'hashcat --identify hashes.txt',
+      'hashcat -m 16500 token.txt /path/to/wordlist.txt'
     ]
   },
   {
