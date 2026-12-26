@@ -8,7 +8,7 @@ import { THEMES, THEME_LABELS } from './theme.js'
 export const VIEW_LABELS = {
   tools: 'Tools',
   'tool-guides': 'Pentesting tools',
-  skills: 'Agent skills',
+  skills: 'Skills',
   about: 'About',
 }
 

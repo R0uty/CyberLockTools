@@ -18,8 +18,7 @@ function slugify(value) {
 export default function ToolGuides({ initialToolName = '' }) {
   useSEO({
     title: 'Tool guides',
-    description: 'Short usage examples for common security testing tools.',
-    keywords: 'nmap, ffuf, burp suite, recon tools, security tool examples'
+    description: 'Short usage examples for common security testing tools.'
   })
 
   const [copiedExampleKey, setCopiedExampleKey] = useState('')

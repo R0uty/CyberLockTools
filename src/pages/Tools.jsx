@@ -80,9 +80,8 @@ export default function Tools({ tools, onToolClick, initialCategory = null }) {
   const [searchQuery, setSearchQuery] = useState('')
 
   useSEO({
-    title: 'General Tools & Payloads - Personal Lab Collection',
-    description: 'Browse my browser-based tool and payload collection for encoding, analysis, formatting, and practical security workflows.',
-    keywords: 'general tools, payload generators, encoder, decoder, formatter, generator, browser tools, utilities',
+    title: 'Tools',
+    description: 'Decoders, formatters, analyzers and payload lists that run in your browser.',
   })
 
   const categories = [...new Set(tools.map(tool => tool.category))].sort()

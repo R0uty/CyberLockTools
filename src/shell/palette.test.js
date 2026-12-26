@@ -88,7 +88,7 @@ describe('buildCommands', () => {
     expect(inGroup('Tools')).toHaveLength(toolCount)
     expect(inGroup('Tools').find((c) => c.label === 'JWT Debugger').run).toEqual({ type: 'tool', title: 'JWT Debugger' })
     expect(inGroup('Views')).toHaveLength(viewCount)
-    expect(inGroup('Views').find((c) => c.label === 'Agent skills').run).toEqual({ type: 'view', view: 'skills' })
+    expect(inGroup('Views').find((c) => c.label === 'Skills').run).toEqual({ type: 'view', view: 'skills' })
     expect(inGroup('Views').find((c) => c.label === 'Flow Map')).toBeUndefined()
     expect(LIBRARY).not.toContain('flow-map')
     expect(inGroup('Actions').map((c) => c.label)).toEqual(['New note'])
