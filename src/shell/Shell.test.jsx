@@ -808,6 +808,51 @@ describe('Shell', () => {
       expect(toggle.getAttribute('aria-expanded')).toBe('true')
     })
   })
+  describe('pages kept while another tab is shown', () => {
+    const openPage = async (title) => {
+      fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+      const box = await screen.findByRole('combobox', { name: 'Search commands' })
+      fireEvent.change(box, { target: { value: title } })
+      fireEvent.click(await screen.findByRole('option', { name: new RegExp(`^${title}`) }))
+    }
+
+    it('keeps the text of a tool until its tab is closed', async () => {
+      await setup()
+      await openPage('Base64')
+      fireEvent.change(await screen.findByRole('textbox', { name: 'Input Text' }), { target: { value: 'draft' } })
+      fireEvent.click(await screen.findByRole('treeitem', { name: 'F-03' }))
+      await screen.findByLabelText('Note text')
+      expect(screen.queryByRole('textbox', { name: 'Input Text' })).toBeNull()
+
+      fireEvent.click(screen.getByRole('tab', { name: 'Base64' }))
+      expect((await screen.findByRole('textbox', { name: 'Input Text' })).value).toBe('draft')
+
+      fireEvent.click(screen.getByRole('button', { name: 'Close Base64' }))
+      await openPage('Base64')
+      expect((await screen.findByRole('textbox', { name: 'Input Text' })).value).toBe('')
+    })
+
+    it('never writes the text to browser storage', async () => {
+      await setup()
+      await openPage('Base64')
+      fireEvent.change(await screen.findByRole('textbox', { name: 'Input Text' }), { target: { value: 'hunter2-secret' } })
+      fireEvent.click(await screen.findByRole('treeitem', { name: 'F-03' }))
+      await screen.findByLabelText('Note text')
+      expect(window.localStorage.getItem('rootbook-workspace-v1')).toContain('Base64')
+      expect(window.localStorage.getItem('rootbook-workspace-v1')).not.toContain('hunter2')
+      expect(JSON.stringify(window.history.state)).not.toContain('hunter2')
+    })
+
+    it('moves focus to the tab shown when the focused page gets hidden', async () => {
+      await setup()
+      await openPage('Base64')
+      const input = await screen.findByRole('textbox', { name: 'Input Text' })
+      input.focus()
+      await openPage('F-03')
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('tabpanel')))
+    })
+  })
+
   describe('the menu on a phone', () => {
     const files = () => screen.getByRole('button', { name: 'Files' })
     const isOpen = () => files().getAttribute('aria-expanded') === 'true'

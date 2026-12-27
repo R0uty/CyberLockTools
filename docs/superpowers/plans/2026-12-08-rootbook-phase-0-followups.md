@@ -9,11 +9,9 @@ These items came out of the phase 0 reviews and were deliberately left for later
 ## Phase 1 polish
 
 - **Tabs.**
-  - Only the active tab is rendered, so legacy pages lose their state when you switch tabs.
   - Legacy pages are still dark inside the light shell.
 - **Theme and drawer.**
   - Resolved: the Reading light switch overrides a dark operating system (`data-theme="light"`).
-- **Back button.** It now leaves the app, because browser history was replaced by tabs.
 - **File tree.**
   - There is no arrow-key navigation using roving tabindex.
   - `aria-expanded` is set on both the folder item and its toggle.

@@ -8,7 +8,7 @@ import FileTree from './FileTree.jsx'
 import NotePane from './NotePane.jsx'
 import SidePane from './SidePane.jsx'
 import TabBar from './TabBar.jsx'
-import LegacyView from './LegacyView.jsx'
+import KeptPage from './KeptPage.jsx'
 import TabErrorBoundary from './TabErrorBoundary.jsx'
 import CommandPalette from './CommandPalette.jsx'
 import ThemeSwitch from './ThemeSwitch.jsx'
@@ -20,6 +20,7 @@ import { useNoteSaves } from './useNoteSaves.js'
 import { useLock } from './useLock.js'
 import { useBackupReminder } from './useBackupReminder.js'
 import { usePersistentStorage } from './usePersistentStorage.js'
+import { useTabHistory } from './useTabHistory.js'
 import { loadWorkspace, saveWorkspace, tabKey, workspaceReducer } from './workspace.js'
 import { parseFrontmatter, sanitizeFileName, titleFromPath } from '../vault/note.js'
 import { resolveLink } from '../vault/links.js'
@@ -47,6 +48,9 @@ const TrashDialog = lazy(() => import('./TrashDialog.jsx'))
 const LockDialog = lazy(() => import('./LockDialog.jsx'))
 
 const NEW_VAULT = '__new_vault__'
+
+// Tool and library pages: they hold no notes and stay in place while another tab is shown.
+const isPage = (tab) => tab?.kind === 'tool' || tab?.kind === 'view'
 
 const byCreatedAt = (a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0)
 
@@ -282,6 +286,12 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
   }, [workspace.tabs, notesById])
 
   const activeTab = workspace.tabs.find((tab) => tabKey(tab) === workspace.activeKey) ?? null
+  // Pages shown since the app started; the others wait, so a start loads only the tab it shows.
+  const [shownPages, setShownPages] = useState([])
+  if (isPage(activeTab) && !shownPages.includes(workspace.activeKey)) {
+    setShownPages([...shownPages, workspace.activeKey])
+  }
+  const keptPages = workspace.tabs.filter((tab) => isPage(tab) && shownPages.includes(tabKey(tab)))
   const activeNote = activeTab?.kind === 'note' ? notesById.get(activeTab.noteId) ?? null : null
   useEffect(() => {
     activeNoteIdRef.current = activeNote?.id ?? null
@@ -624,8 +634,30 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
   useEffect(() => {
     if (!focusPanelRef.current) return
     focusPanelRef.current = false
-    if (!document.activeElement || document.activeElement === document.body) panelRef.current?.focus()
+    const focused = document.activeElement
+    // A page kept hidden still holds the focus at this point.
+    if (!focused || focused === document.body || focused.closest('[style*="display: none"]')) panelRef.current?.focus()
   }, [workspace.activeKey])
+
+  useTabHistory({
+    tabs: workspace.tabs,
+    activeKey: workspace.activeKey,
+    onActivate: (key) => {
+      focusPanelRef.current = true
+      dispatch({ type: 'activate', key })
+    },
+    intercept: () => {
+      if (paletteOpenRef.current) {
+        closePalette()
+        return true
+      }
+      // A dialog's own steps must finish first (e.g. saving a recovery key).
+      if (modalOpenRef.current || document.querySelector('[role="dialog"][aria-modal="true"]')) return true
+      if (!drawerOpen) return false
+      closeDrawer()
+      return true
+    },
+  })
 
   const runCommand = (command) => {
     closePalette()
@@ -1036,7 +1068,19 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
           role={activeTab ? 'tabpanel' : undefined}
           aria-label={activeTab ? titles[workspace.activeKey] : undefined}
         >
-          {activeTab ? (
+          {keptPages.map((tab) => (
+            <KeptPage
+              key={tabKey(tab)}
+              pageKey={tabKey(tab)}
+              active={tabKey(tab) === workspace.activeKey}
+              tab={tab}
+              onClose={(key) => dispatch({ type: 'close', key })}
+              onOpenTab={openTab}
+              onNewFlowNote={createFlowNote}
+              onCreateNote={createNamedNote}
+            />
+          ))}
+          {activeTab && !isPage(activeTab) ? (
             <TabErrorBoundary
               tabKey={workspace.activeKey}
               onClose={() => dispatch({ type: 'close', key: workspace.activeKey })}
@@ -1111,9 +1155,6 @@ export default function Shell({ store, storageKind, reload = reloadPage, initial
                     />
                   </Suspense>
                 )
-              ) : null}
-              {activeTab.kind !== 'note' && activeTab.kind !== 'report' && activeTab.kind !== 'graph' && activeTab.kind !== 'findings' ? (
-                <LegacyView tab={activeTab} onOpenTab={openTab} onNewFlowNote={createFlowNote} onCreateNote={createNamedNote} />
               ) : null}
             </TabErrorBoundary>
           ) : null}

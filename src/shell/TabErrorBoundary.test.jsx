@@ -56,9 +56,9 @@ describe('TabErrorBoundary', () => {
     expect(screen.getByText('tool exploded')).toBeTruthy()
     expect(await screen.findByRole('treeitem', { name: 'F-03' })).toBeTruthy()
 
-    // Switching tabs resets the boundary; switching back shows the error again.
+    // Another tab hides the failed page; switching back tries it again and shows the error.
     fireEvent.click(screen.getByRole('tab', { name: /About/ }))
-    expect(screen.queryByText('This tab could not be displayed.')).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
     expect(screen.getByText('legacy view')).toBeTruthy()
     fireEvent.click(screen.getByRole('tab', { name: /Boom/ }))
     expect(screen.getByText('This tab could not be displayed.')).toBeTruthy()
