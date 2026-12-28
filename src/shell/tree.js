@@ -1,6 +1,18 @@
 import { titleFromPath } from '../vault/note.js'
 
+// Names that differ only in case or accents still get a fixed order.
 const byName = (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })
+  || a.name.localeCompare(b.name) || (a.path < b.path ? -1 : 1)
+
+/** One key per row. A folder may be called like a note ("a.md"), and a renamed note stays itself. */
+export const itemKey = node => (node.type === 'folder' ? `folder:${node.path}` : `note:${node.noteId}`)
+
+/** The keys of the rows shown, from top to bottom. */
+export const visibleKeys = (nodes, collapsed) => nodes.flatMap(node => (
+  node.type === 'folder' && !collapsed.has(node.path)
+    ? [itemKey(node), ...visibleKeys(node.children, collapsed)]
+    : [itemKey(node)]
+))
 
 function sortLevel(nodes) {
   const folders = nodes.filter(n => n.type === 'folder').sort(byName)

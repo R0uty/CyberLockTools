@@ -117,7 +117,17 @@ body {
   opacity: 1;
 }
 
+/* A folder's item holds its notes too: ring only its own row, and show the button Tab goes to. */
+.rb-tree [role="treeitem"][aria-expanded]:focus-visible {
+  outline: none;
+}
+
+.rb-tree [role="treeitem"]:focus-visible > .rb-tree__folder .rb-tree__add {
+  opacity: 1;
+}
+
 /* Inset, so the scrolling contents column does not clip the ring. */
+.rb-tree [role="treeitem"]:focus-visible > .rb-tree__folder,
 .rb-tree__row:focus-visible,
 .rb-tree__toggle:focus-visible,
 .rb-tree__add:focus-visible,
