@@ -42,7 +42,20 @@ Then reload Rootbook in the browser and choose **Notes are kept in: Home server*
 
 ## Backups
 
-Every night after 03:00 UTC the server writes a complete copy to `~/rootbook/data/backups/notes-DATE.db` and keeps the newest 14. A missed night is made up at the next start. A failure shows in `docker logs rootbook-web-1` and in the app's left column. The copies are on the same disk as the notes, so copy that folder to another machine now and then.
+Every night after 03:00 UTC the server writes a complete copy to `~/rootbook/data/backups/notes-DATE.db` and keeps the newest 14. A missed night is made up at the next start. A failure shows in `docker logs rootbook-web-1` and in the app's left column. The copies are on the same disk as the notes, so keep a second set on another computer:
+
+```bash
+node deploy/copyBackups.js install USER@SERVER
+```
+
+Run this on that computer (Linux with systemd and Node 22, and an SSH key that needs no typed passphrase). Every four hours, and after a start, it fetches the backups it does not have yet into `~/Backups/rootbook`, checks each one, and keeps the newest 60. When the newest copy is more than three days old it shows a desktop warning once a day.
+
+- These files are not encrypted: whoever can read them can read the notes.
+- See what it did: `journalctl --user -u rootbook-backup-copy`. Copy now: `systemctl --user start rootbook-backup-copy`.
+- Run `install` again after changing the script or moving the server.
+- Turn it off: `systemctl --user disable --now rootbook-backup-copy.timer`. The copies stay.
+
+To use one of these copies, first send it back: `scp ~/Backups/rootbook/notes-DATE.db USER@SERVER:rootbook/data/backups/`
 
 To put a copy back, on the server:
 
